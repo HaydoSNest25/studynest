@@ -1,7 +1,8 @@
 "use client";
 import { useActionState, type ReactNode } from "react";
 import { Alert } from "@/components/form";
-import { Choice, Select, TextArea, TextField, YES_NO } from "@/components/fields";
+import { Checkboxes, Choice, Select, TextArea, TextField, YES_NO } from "@/components/fields";
+import { ACCESS_OFFER } from "@/modules/access/labels";
 import { ACCOMMODATION_TYPES, BATHROOM, FURNISHING, KITCHEN, PARKING } from "../../labels";
 import { saveListingForm } from "../actions";
 
@@ -14,9 +15,11 @@ function Group({ title, children }: { title: string; children: ReactNode }) {
   );
 }
 
-export function ListingForm({ id, defaults, maxPlaces }: { id: number; defaults: Record<string, string>; maxPlaces: number }) {
+export function ListingForm({ id, defaults, maxPlaces }: { id: number; defaults: Record<string, string | string[]>; maxPlaces: number }) {
   const [state, action, pending] = useActionState(saveListingForm.bind(null, id), null);
-  const v = state?.values ?? defaults;
+  const all = state?.values ?? defaults;
+  const v = Object.fromEntries(Object.entries(all).map(([k, x]) => [k, Array.isArray(x) ? "" : x])) as Record<string, string>;
+  const accessFeatures = Array.isArray(all.accessFeatures) ? all.accessFeatures : [];
   const e = state?.fieldErrors ?? {};
   return (
     <form key={state?.attempt ?? 0} action={action} noValidate>
@@ -55,7 +58,15 @@ export function ListingForm({ id, defaults, maxPlaces }: { id: number; defaults:
           <Choice name="laundry" legend="Laundry access?" options={YES_NO} defaultValue={v.laundry} error={e.laundry} />
           <Choice name="internet" legend="Wi-Fi or internet?" options={YES_NO} defaultValue={v.internet} error={e.internet} />
         </div>
-        <TextArea name="accessibility" label="Accessibility (optional)" hint="Steps, ramps, ground-floor room, rails." rows={3} maxLength={1000} defaultValue={v.accessibility} error={e.accessibility} />
+        <Checkboxes
+          name="accessFeatures"
+          legend="Access features (tick all that are true)"
+          hint="Students who need these can search for them. Only tick what's really there."
+          options={ACCESS_OFFER}
+          defaultValue={accessFeatures}
+          error={e.accessFeatures}
+        />
+        <TextArea name="accessibility" label="More about access (optional)" hint="Steps, ramps, door widths, rails." rows={3} maxLength={1000} defaultValue={v.accessibility} error={e.accessibility} />
       </Group>
 
       <Group title="Dates and stay length">

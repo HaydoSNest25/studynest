@@ -48,6 +48,7 @@ async function Content({ params }: PageProps<"/student/[section]">) {
     pet: str(s?.pet),
     rhythm: str(s?.rhythm),
     vibe: str(s?.vibe),
+    accessNeeds: s?.accessNeeds ?? [],
     accessibilityNeeds: str(s?.accessibilityNeeds),
     emergencyName: str(s?.emergencyName),
     emergencyPhone: str(s?.emergencyPhone),

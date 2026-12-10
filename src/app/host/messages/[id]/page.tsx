@@ -8,6 +8,7 @@ import { Thread } from "@/components/messages/thread";
 import { getDb } from "@/db";
 import { requireUser } from "@/modules/auth/server";
 import { openConversation } from "@/modules/messaging/messaging";
+import { verifiedStudents } from "@/modules/students/verification";
 import { replyToConversation, reportFromHost } from "../actions";
 
 export default function ConversationPage(props: PageProps<"/host/messages/[id]">) {
@@ -32,11 +33,13 @@ async function Conversation({ params, searchParams }: PageProps<"/host/messages/
   if (!data) notFound();
   const q = await searchParams;
   const c = data.conversation;
+  const studentVerified = c.kind === "enquiry" && c.studentId ? (await verifiedStudents(getDb(), [c.studentId])).has(c.studentId) : false;
   return (
     <>
       <h1 className="mt-4 mb-1 font-display text-2xl font-bold tracking-tight sm:text-3xl">{c.subject}</h1>
       <p className="mb-6 text-sm text-zinc-500">
         {c.kind === "support" ? "With the StudyNest team" : "Student enquiry"}
+        {c.kind === "enquiry" && (studentVerified ? " · Student verified" : " · Student not verified yet")}
         {c.status === "closed" ? " · Closed" : ""}
       </p>
       {typeof q.error === "string" && <Alert>{q.error}</Alert>}

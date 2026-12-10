@@ -20,6 +20,7 @@ import {
   studentProfiles,
 } from "@/db/schema";
 import { summariseChecks } from "@/modules/background-checks/background-checks";
+import { ACCESS_OFFER, accessListSchema, unmetNeeds } from "@/modules/access/access";
 import { approximateArea, type LatLng } from "@/modules/maps/maps";
 
 export type Listing = typeof listings.$inferSelect;
@@ -68,16 +69,18 @@ export const filtersSchema = z.object({
   smoking: optionalBool,
   parking: optionalBool,
   bathroom: optionalBool,
+  access: accessListSchema,
   sort: z
     .string()
     .optional()
     .transform((v) => (SORTS as readonly string[]).includes(v ?? "") ? (v as Sort) : undefined),
 });
 export type Filters = Partial<z.infer<typeof filtersSchema>> & { type: z.infer<typeof filtersSchema>["type"] };
+const LIST_PARAMS = ["type", "access"];
 
 export function parseFilters(params: Record<string, string | string[] | undefined>): Filters {
   const clean: Record<string, string | string[] | undefined> = {};
-  for (const [k, v] of Object.entries(params)) clean[k] = k === "type" ? v : Array.isArray(v) ? v[0] : v;
+  for (const [k, v] of Object.entries(params)) clean[k] = LIST_PARAMS.includes(k) ? v : Array.isArray(v) ? v[0] : v;
   const parsed = filtersSchema.safeParse(clean);
   return parsed.success ? parsed.data : { type: [] };
 }
@@ -181,6 +184,12 @@ export function matchListing(s: StudentProfile | null, l: Listing, distance: num
   if (s.needsFurnished) rule(5, l.furnishing == null ? null : l.furnishing !== "unfurnished", "Furnished", "Unfurnished");
   if (s.smokes != null && l.smokingAllowed != null && s.smokes) rule(10, l.smokingAllowed, "Smoking allowed", "No smoking at this home");
   if (s.pet && l.petsAllowed != null) rule(10, l.petsAllowed, "Pets welcome", "No pets at this home");
+  // Access needs weigh heavily: a home that can't be used isn't a match. An assistance
+  // animal is matched only against "assistance animals welcome", never against pets.
+  if (s.accessNeeds?.length) {
+    const missing = unmetNeeds(s.accessNeeds, l.accessFeatures);
+    rule(20, missing.length === 0, "Has the access features you need", `Not listed: ${missing.map((m) => ACCESS_OFFER[m].toLowerCase()).join(", ")}`);
+  }
   if (max === 0) return null;
   return { score: Math.round((got / max) * 100), good, check };
 }
@@ -242,6 +251,7 @@ export async function searchListings(
   if (f.smoking) conditions.push(eq(listings.smokingAllowed, true));
   if (f.parking) conditions.push(ne(listings.parking, "none"));
   if (f.bathroom) conditions.push(ne(listings.bathroom, "shared"));
+  if (f.access?.length) conditions.push(sql`${listings.accessFeatures} @> array[${sql.join(f.access.map((a) => sql`${a}`), sql`, `)}]::access_feature[]`);
 
   const rows = await db
     .select({ listing: listings, adults: hostProfiles.adultsInHome, hostFirstName: profiles.givenName })

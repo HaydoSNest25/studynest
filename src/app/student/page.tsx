@@ -7,6 +7,7 @@ import { getDb } from "@/db";
 import { formatAud } from "@/lib/money";
 import { requireUser } from "@/modules/auth/server";
 import { getStudentProfile, STUDENT_SECTIONS, type StudentSection } from "@/modules/students/profile";
+import { listVerifications, verificationState } from "@/modules/students/verification";
 import { STUDENT_SECTION_INFO, STUDY_TYPES } from "./labels";
 
 const longDate = (iso: string) => new Intl.DateTimeFormat("en-AU", { day: "numeric", month: "long", year: "numeric", timeZone: "UTC" }).format(new Date(`${iso}T00:00:00Z`));
@@ -24,7 +25,9 @@ export default function StudentHome(props: PageProps<"/student">) {
 async function Overview({ searchParams }: PageProps<"/student">) {
   const me = await requireUser({ roles: ["student"] });
   const params = await searchParams;
-  const state = await getStudentProfile(getDb(), me.id);
+  const [state, verifications] = await Promise.all([getStudentProfile(getDb(), me.id), listVerifications(getDb(), me.id)]);
+  const verified = verificationState(verifications);
+  const docWaiting = verifications.some((v) => v.method === "document" && v.status === "pending");
   const done = STUDENT_SECTIONS.filter((s) => state.sections[s]).length;
   const first = (state.personal.givenName ?? me.name).split(" ")[0];
   const s = state.student;
@@ -53,6 +56,23 @@ async function Overview({ searchParams }: PageProps<"/student">) {
           <Alert tone="info">Saved: {STUDENT_SECTION_INFO[params.saved as StudentSection].title}.</Alert>
         </div>
       )}
+
+      <Panel className="mb-6" title="Student check" icon="shield">
+        <div className="flex flex-wrap items-center justify-between gap-3">
+          <p className="text-zinc-700">
+            {verified.state === "verified"
+              ? `Student verified until ${new Intl.DateTimeFormat("en-AU", { day: "numeric", month: "long", year: "numeric", timeZone: "Australia/Sydney" }).format(verified.expiresAt)}.${verified.renewSoon ? " It runs out soon." : ""}`
+              : docWaiting
+                ? "Our team is checking your document. We'll email you."
+                : "Show you're a student with your uni or TAFE email, or a document. Hosts look for the badge."}
+          </p>
+          {(verified.state !== "verified" || verified.renewSoon) && (
+            <Link href="/student/verify" className="rounded-md px-4 py-2 text-sm font-semibold text-brand-700 ring-1 ring-brand-200 hover:bg-brand-50">
+              {docWaiting ? "See details" : verified.state === "verified" ? "Confirm again" : "Verify now"}
+            </Link>
+          )}
+        </div>
+      </Panel>
 
       <Panel className="mb-6" title={<>Your profile <span className="font-normal text-zinc-500">({done} of {STUDENT_SECTIONS.length} done)</span></>}>
         <div className="mb-4 h-2 overflow-hidden rounded-full bg-zinc-100" aria-hidden>

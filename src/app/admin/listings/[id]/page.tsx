@@ -1,4 +1,5 @@
 import Link from "next/link";
+import { ACCESS_OFFER } from "@/modules/access/labels";
 import { notFound } from "next/navigation";
 import { Suspense, type ReactNode } from "react";
 import { getDb } from "@/db";
@@ -90,6 +91,7 @@ async function Detail({ params, searchParams }: PageProps<"/admin/listings/[id]"
           <Item label="Available">{l.availableFrom ?? "—"}{l.availableTo ? ` to ${l.availableTo}` : ""}</Item>
           <Item label="Stay length (weeks)">{l.minWeeks ?? "—"}{l.maxWeeks ? ` to ${l.maxWeeks}` : "+"}</Item>
           <Item label="Pets / smoking outside">{yesNo(l.petsAllowed)} / {yesNo(l.smokingAllowed)}</Item>
+          <Item label="Access features">{l.accessFeatures?.length ? l.accessFeatures.map((a) => ACCESS_OFFER[a]).join(", ") : null}</Item>
           <Item label="Accessibility">{l.accessibility}</Item>
           <Item label="Nearby">{l.nearby}</Item>
           <Item label="House rules">{l.houseRules}</Item>

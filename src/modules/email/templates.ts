@@ -165,3 +165,25 @@ export function teamMessageEmail(to: string, from: string, subject: string, url:
     html: `<p>${escapeHtml(from)} sent a message to the StudyNest team: &ldquo;${escapeHtml(subject)}&rdquo;.</p><p><a href="${escapeHtml(url)}">Open the inbox</a></p>`,
   };
 }
+
+export function studentCodeEmail(to: string, name: string, code: string): Email {
+  const text = `Hi ${name},\n\nYour StudyNest student email code is ${code}.\n\nIt works for 30 minutes. If you didn't ask for it, you can ignore this email.\n\nStudyNest`;
+  return {
+    to,
+    subject: `${code} is your StudyNest student code`,
+    text,
+    html: `<p>Hi ${escapeHtml(name)},</p><p>Your StudyNest student email code is</p><p style="font-size:24px;font-weight:bold;letter-spacing:4px">${escapeHtml(code)}</p><p>It works for 30 minutes. If you didn't ask for it, you can ignore this email.</p><p>StudyNest</p>`,
+  };
+}
+
+export function studentDocumentDecisionEmail(to: string, name: string, accepted: boolean, note: string | null, url: string): Email {
+  const body = accepted
+    ? "Our team checked your document and you're now a verified student on StudyNest. We've deleted the file."
+    : `Our team couldn't verify you from the document you sent, and we've deleted the file.${note ? ` What to fix: ${note}` : ""}`;
+  return {
+    to,
+    subject: accepted ? "You're a verified student on StudyNest" : "We couldn't verify your student document",
+    text: `Hi ${name},\n\n${body}\n\n${url}\n\nStudyNest`,
+    html: `<p>Hi ${escapeHtml(name)},</p><p>${escapeHtml(body)}</p><p><a href="${escapeHtml(url)}">${accepted ? "Find a room" : "Try again"}</a></p><p>StudyNest</p>`,
+  };
+}

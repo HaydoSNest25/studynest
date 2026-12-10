@@ -398,6 +398,17 @@ export const listingStatus = pgEnum("listing_status", ["draft", "submitted", "ch
 // Room in the host's home: usually a lodger (outside the Residential Tenancies Act).
 // Granny flat / self-contained: likely a full tenancy (bond, standard lease). See compliance notes.
 export const accommodationType = pgEnum("accommodation_type", ["room_in_home", "granny_flat", "self_contained"]);
+// Structured access features (D-019): students say what they need, listings say what
+// they offer, so search can filter and matching can explain. An assistance animal is
+// not a pet and is never matched against "pets allowed".
+export const accessFeature = pgEnum("access_feature", [
+  "step_free",
+  "wheelchair",
+  "accessible_bathroom",
+  "ground_floor",
+  "hearing_vision",
+  "assistance_animal",
+]);
 export const furnishing = pgEnum("furnishing", ["furnished", "partly_furnished", "unfurnished"]);
 export const bathroomType = pgEnum("bathroom_type", ["ensuite", "private", "shared"]);
 export const kitchenAccess = pgEnum("kitchen_access", ["full", "shared", "own_kitchen", "limited"]);
@@ -437,6 +448,7 @@ export const listings = pgTable(
     smokingAllowed: boolean("smoking_allowed"),
     houseRules: text("house_rules"),
     accessibility: text("accessibility"),
+    accessFeatures: accessFeature("access_features").array(),
     nearby: text("nearby"),
     submittedAt: timestamp("submitted_at", { withTimezone: true }),
     reviewedAt: timestamp("reviewed_at", { withTimezone: true }),
@@ -800,6 +812,7 @@ export const studentProfiles = pgTable(
     rhythm: dailyRhythm("rhythm"),
     vibe: homeVibe("vibe"),
     accessibilityNeeds: text("accessibility_needs"),
+    accessNeeds: accessFeature("access_needs").array(),
     emergencyName: text("emergency_name"),
     emergencyPhone: text("emergency_phone"),
     emergencyRelationship: text("emergency_relationship"),
@@ -826,4 +839,60 @@ export const savedListings = pgTable(
     createdAt: createdAt(),
   },
   (t) => [primaryKey({ columns: [t.userId, t.listingId] })],
+);
+
+// ---- Student verification (D-019) ----
+
+export const studentVerificationMethod = pgEnum("student_verification_method", ["institution_email", "document"]);
+export const studentDocumentType = pgEnum("student_document_type", ["enrolment_letter", "confirmation_of_enrolment", "student_id_card", "placement_letter"]);
+export const studentVerificationStatus = pgEnum("student_verification_status", ["pending", "verified", "rejected"]);
+
+// Proof a person is a student: a code sent to their institution email (.edu.au), or a
+// document staff look at. Like every document we check, the FILE IS DELETED once staff
+// record the outcome; we keep only the type, outcome, date and who checked. A
+// verification lasts 12 months (expires_at), then the student proves it again.
+export const studentVerifications = pgTable(
+  "student_verifications",
+  {
+    id: bigserial("id", { mode: "number" }).primaryKey(),
+    userId: text("user_id")
+      .notNull()
+      .references(() => users.id, { onDelete: "cascade" }),
+    method: studentVerificationMethod("method").notNull(),
+    status: studentVerificationStatus("status").notNull().default("pending"),
+    // Institution email method: the address, a hash of the 6-digit code, its expiry and tries.
+    institutionEmail: text("institution_email"),
+    codeHash: text("code_hash"),
+    codeExpiresAt: timestamp("code_expires_at", { withTimezone: true }),
+    attempts: integer("attempts").notNull().default(0),
+    // Document method: what it was and, until checked, where the file is.
+    documentType: studentDocumentType("document_type"),
+    storageKey: text("storage_key"),
+    contentType: text("content_type"),
+    sizeBytes: integer("size_bytes"),
+    createdAt: createdAt(),
+    reviewedBy: text("reviewed_by").references(() => users.id, { onDelete: "set null" }),
+    reviewedAt: timestamp("reviewed_at", { withTimezone: true }),
+    reviewNote: text("review_note"),
+    fileDeletedAt: timestamp("file_deleted_at", { withTimezone: true }),
+    verifiedAt: timestamp("verified_at", { withTimezone: true }),
+    expiresAt: timestamp("expires_at", { withTimezone: true }),
+  },
+  (t) => [
+    index("student_verifications_user_idx").on(t.userId, t.createdAt),
+    index("student_verifications_pending_idx").on(t.status, t.method),
+    check("student_verifications_note_length", sql`length(coalesce(${t.reviewNote}, '')) <= 300`),
+    check("student_verifications_attempts", sql`${t.attempts} between 0 and 10`),
+    check(
+      "student_verifications_method_fields",
+      sql`(${t.method} = 'institution_email' and ${t.institutionEmail} is not null and ${t.documentType} is null and ${t.storageKey} is null)
+        or (${t.method} = 'document' and ${t.documentType} is not null and ${t.institutionEmail} is null and ${t.contentType} in ('application/pdf', 'image/jpeg', 'image/png') and ${t.sizeBytes} between 1 and 4194304)`,
+    ),
+    // A document waiting for staff still has its file; once checked, the file is gone.
+    check(
+      "student_verifications_file_lifecycle",
+      sql`${t.method} <> 'document' or (${t.status} = 'pending' and ${t.storageKey} is not null) or (${t.status} <> 'pending' and ${t.storageKey} is null and ${t.reviewedAt} is not null)`,
+    ),
+    check("student_verifications_verified", sql`${t.status} <> 'verified' or (${t.verifiedAt} is not null and ${t.expiresAt} is not null)`),
+  ],
 );

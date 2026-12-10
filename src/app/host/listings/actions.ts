@@ -45,11 +45,17 @@ export async function addListing() {
   redirect(`/host/listings/${id}`);
 }
 
-export type ListingFormState = { error: string; fieldErrors?: FieldErrors; values: Record<string, string>; attempt: number } | null;
+export type ListingFormState = { error: string; fieldErrors?: FieldErrors; values: Record<string, string | string[]>; attempt: number } | null;
 
 export async function saveListingForm(id: number, previous: ListingFormState, form: FormData): Promise<ListingFormState> {
   const me = await requireUser({ roles: ["host"] });
-  const raw = Object.fromEntries([...form.entries()].filter(([k]) => !k.startsWith("$")).map(([k, v]) => [k, String(v)]));
+  const raw: Record<string, string | string[]> = { accessFeatures: [] };
+  for (const [k, v] of form.entries()) {
+    if (k.startsWith("$")) continue;
+    // Checkbox groups send the same name more than once.
+    if (k === "accessFeatures") raw[k] = [...(raw[k] as string[]), String(v)];
+    else raw[k] = String(v);
+  }
   const result = await saveListing(getDb(), me.id, id, raw);
   if (!result.ok) return { error: result.error, fieldErrors: result.fieldErrors, values: raw, attempt: (previous?.attempt ?? 0) + 1 };
   // Look the address up on the map when it changed (once per change, server-side only).
