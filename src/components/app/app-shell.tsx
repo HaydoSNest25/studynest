@@ -22,6 +22,7 @@ async function navItems(): Promise<{ items: Item[]; name: string } | null> {
     items.push(
       { href: "/host", label: "Hosting", icon: "home", exact: true },
       { href: "/host/applications", label: "Applications", icon: "receipt" },
+      { href: "/host/bookings", label: "Bookings", icon: "bed" },
       { href: "/host/messages", label: "Messages", icon: "message", badge: unread },
       { href: "/host/payments", label: "Payments", icon: "wallet" },
     );
@@ -32,6 +33,7 @@ async function navItems(): Promise<{ items: Item[]; name: string } | null> {
       { href: "/rooms", label: "Find a room", icon: "search" },
       { href: "/student/saved", label: "Saved", icon: "heart" },
       { href: "/student/applications", label: "Applications", icon: "receipt" },
+      { href: "/student/bookings", label: "Bookings", icon: "bed" },
       ...(user.roles.includes("host") ? [] : [{ href: "/student/messages", label: "Messages", icon: "message" as const, badge: unread }]),
       { href: "/student", label: "My profile", icon: "user", exact: true },
     );

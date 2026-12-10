@@ -359,3 +359,44 @@ export async function hostFinancialYears(db: Db, hostId: string, now = new Date(
   const starts = new Set([financialYearOf(sydneyToday(now)).start, ...rows.map((r) => financialYearOf(r.d).start)]);
   return [...starts].sort((a, b) => b - a).map(financialYear);
 }
+
+// ---- Rent from bookings (milestone 23) ----
+
+/**
+ * Records a rent payment that reached the host's Stripe account: the rent received
+ * and StudyNest's fee taken from it, each with its own receipt number. Called inside
+ * the transaction that marks the charge paid; the unique Stripe id makes it run once.
+ */
+export async function recordRentPayment(
+  tx: Db,
+  input: { hostId: string; rentCents: Cents; feeCents: Cents; occurredOn: string; bookingRef: string; paymentIntentId: string; description: string },
+) {
+  const rent = await tx
+    .insert(ledgerEntries)
+    .values({
+      hostId: input.hostId,
+      kind: "rent_received",
+      amountCents: input.rentCents,
+      gstCents: 0,
+      description: input.description.slice(0, 200),
+      occurredOn: input.occurredOn,
+      paymentMethod: "Card (Stripe)",
+      bookingRef: input.bookingRef,
+      stripeObjectId: input.paymentIntentId,
+    })
+    .returning();
+  if (input.feeCents > 0) {
+    await tx.insert(ledgerEntries).values({
+      hostId: input.hostId,
+      kind: "management_fee",
+      amountCents: input.feeCents,
+      gstCents: await gstFor(tx, "management_fee", input.feeCents, input.occurredOn),
+      description: `StudyNest fee on ${input.description}`.slice(0, 200),
+      occurredOn: input.occurredOn,
+      paymentMethod: "Taken from the payment",
+      bookingRef: input.bookingRef,
+      stripeObjectId: `${input.paymentIntentId}:fee`,
+    });
+  }
+  return rent[0]!;
+}

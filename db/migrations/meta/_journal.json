@@ -141,6 +141,27 @@
       "when": 1796898629701,
       "tag": "0019_applications_affordability",
       "breakpoints": true
+    },
+    {
+      "idx": 20,
+      "version": "7",
+      "when": 1796941434846,
+      "tag": "0020_agreements",
+      "breakpoints": true
+    },
+    {
+      "idx": 21,
+      "version": "7",
+      "when": 1796942144075,
+      "tag": "0021_bookings",
+      "breakpoints": true
+    },
+    {
+      "idx": 22,
+      "version": "7",
+      "when": 1796942852964,
+      "tag": "0022_stays",
+      "breakpoints": true
     }
   ]
 }

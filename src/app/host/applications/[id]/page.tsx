@@ -7,11 +7,14 @@ import { Alert } from "@/components/form";
 import { getDb } from "@/db";
 import { formatAud } from "@/lib/money";
 import { ACCESS_NEED } from "@/modules/access/labels";
-import { applicationForHost, OPEN, STATUS_LABEL } from "@/modules/applications/applications";
+import { applicationForHost, STATUS_LABEL, UNDECIDED } from "@/modules/applications/applications";
+import { agreementForApplication, CONSENT_TEXT } from "@/modules/agreements/agreements";
+import { makeOfferAction } from "@/app/agreements/actions";
 import { requireUser } from "@/modules/auth/server";
 import { RHYTHMS, STUDY_TYPES, VIBES } from "@/app/student/labels";
 import { decideApplicationAction } from "../actions";
 import { StudentBadges } from "../badges";
+import { reviewsAboutStudent } from "@/modules/stays/stays";
 
 const longDate = (iso: string) => new Intl.DateTimeFormat("en-AU", { day: "numeric", month: "long", year: "numeric", timeZone: "UTC" }).format(new Date(`${iso}T00:00:00Z`));
 
@@ -47,6 +50,10 @@ async function Application({ params, searchParams }: PageProps<"/host/applicatio
   const q = await searchParams;
   const a = view.application;
   const s = view.student;
+  const agreement = await agreementForApplication(getDb(), a.id);
+  const pastReviews = await reviewsAboutStudent(getDb(), a.studentId);
+  const today = new Intl.DateTimeFormat("en-CA", { timeZone: "Australia/Sydney" }).format(new Date());
+  const field = "block w-full rounded-md border border-zinc-300 bg-surface px-3 py-2";
   return (
     <>
       <h1 className="mt-4 mb-1 font-display text-2xl font-bold tracking-tight sm:text-3xl">{s.firstName} wants to stay in {view.title}</h1>
@@ -83,29 +90,73 @@ async function Application({ params, searchParams }: PageProps<"/host/applicatio
             </dl>
             <p className="mt-4 text-xs text-zinc-500">Phone, email and emergency contact are shared once a stay is agreed.</p>
           </Panel>
+          <Panel title="Reviews from past hosts" icon="sparkle">
+            {pastReviews.length === 0 ? (
+              <p className="text-zinc-600">No reviews yet. Most students are new to StudyNest.</p>
+            ) : (
+              <ul className="space-y-3">
+                {pastReviews.map((r) => (
+                  <li key={r.id}>
+                    <p className="text-sm text-zinc-600">{r.rating} out of 5 · {new Intl.DateTimeFormat("en-AU", { month: "long", year: "numeric", timeZone: "Australia/Sydney" }).format(r.at)}</p>
+                    <p className="whitespace-pre-wrap text-zinc-800">{r.body}</p>
+                  </li>
+                ))}
+              </ul>
+            )}
+          </Panel>
         </div>
         <aside>
-          {OPEN.includes(a.status) ? (
-            <Panel title="Your decision" icon="check">
-              {a.status === "submitted" && (
-                <form action={decideApplicationAction} className="mb-4">
+          {UNDECIDED.includes(a.status) ? (
+            <div className="space-y-6">
+              <Panel title="Make an offer" icon="key">
+                <div id="offer" />
+                {view.accommodationType !== "room_in_home" ? (
+                  <p className="text-sm text-zinc-700">Granny flats and self-contained places need the NSW standard residential tenancy agreement, which StudyNest doesn&apos;t support yet.</p>
+                ) : (
+                  <form action={makeOfferAction} className="space-y-3 text-sm">
+                    <input type="hidden" name="applicationId" value={a.id} />
+                    <p className="text-zinc-600">Stays of 13 weeks or less are short-term rentals in NSW: the student pays it all up front, and your listing needs its STRA registration number. Longer stays are paid weekly. You need payouts set up first.</p>
+                    <label className="block"><span className="mb-1 block font-medium">Start date</span>
+                      <input type="date" name="startsOn" required min={today} defaultValue={a.moveInOn >= today ? a.moveInOn : today} className={field} />
+                    </label>
+                    <label className="block"><span className="mb-1 block font-medium">Length (weeks)</span>
+                      <input type="number" name="weeks" required min={1} max={104} defaultValue={a.weeks} className={field} />
+                    </label>
+                    <label className="block"><span className="mb-1 block font-medium">Notice to end (weeks)</span>
+                      <input type="number" name="noticeWeeks" required min={1} max={8} defaultValue={2} className={field} />
+                    </label>
+                    <p className="text-zinc-600">Rent stays at {formatAud(a.weeklyPriceCents)} a week, as applied for. We fill the agreement from your listing (address, bills, house rules).</p>
+                    <label className="block"><span className="mb-1 block font-medium">Type your full name to sign</span>
+                      <input name="typedName" required maxLength={120} autoComplete="name" className={field} />
+                    </label>
+                    <label className="flex items-start gap-2"><input type="checkbox" name="consent" required className="mt-1" /><span>{CONSENT_TEXT}</span></label>
+                    <button type="submit" className="w-full rounded-md bg-brand-600 px-4 py-2 font-medium text-white hover:bg-brand-hover">Sign and send offer</button>
+                    <p className="text-xs text-zinc-500">{s.firstName} gets 7 days to sign. You can withdraw the offer until then.</p>
+                  </form>
+                )}
+              </Panel>
+              <Panel title="Or" icon="check">
+                {a.status === "submitted" && (
+                  <form action={decideApplicationAction} className="mb-4">
+                    <input type="hidden" name="applicationId" value={a.id} />
+                    <button name="decision" value="shortlist" className="w-full rounded-md px-4 py-2 font-medium text-brand-700 ring-1 ring-brand-200 hover:bg-brand-50">Shortlist</button>
+                    <p className="mt-1 text-xs text-zinc-500">Tells {s.firstName} you&apos;re interested. You can still decline later.</p>
+                  </form>
+                )}
+                <form action={decideApplicationAction} className="space-y-2">
                   <input type="hidden" name="applicationId" value={a.id} />
-                  <button name="decision" value="shortlist" className="w-full rounded-md bg-brand-600 px-4 py-2 font-medium text-white hover:bg-brand-hover">Shortlist</button>
-                  <p className="mt-1 text-xs text-zinc-500">Tells {s.firstName} you&apos;re interested. You can still decline later.</p>
+                  <label className="block text-sm">
+                    <span className="mb-1 block font-medium">Reason (optional, {s.firstName} sees it)</span>
+                    <input name="reason" maxLength={300} className={field} />
+                  </label>
+                  <button name="decision" value="decline" className="w-full rounded-md px-4 py-2 font-medium text-red-700 ring-1 ring-inset ring-red-300 hover:bg-red-50">Decline</button>
                 </form>
-              )}
-              <form action={decideApplicationAction} className="space-y-2">
-                <input type="hidden" name="applicationId" value={a.id} />
-                <label className="block text-sm">
-                  <span className="mb-1 block font-medium">Reason (optional, {s.firstName} sees it)</span>
-                  <input name="reason" maxLength={300} className="block w-full rounded-md border border-zinc-300 bg-surface px-3 py-2" />
-                </label>
-                <button name="decision" value="decline" className="w-full rounded-md px-4 py-2 font-medium text-red-700 ring-1 ring-inset ring-red-300 hover:bg-red-50">Decline</button>
-              </form>
-            </Panel>
+              </Panel>
+            </div>
           ) : (
-            <Panel title="Closed" icon="check">
-              <p className="text-sm text-zinc-700">{STATUS_LABEL[a.status]}{a.declineReason ? `: ${a.declineReason}` : "."}</p>
+            <Panel title={STATUS_LABEL[a.status]} icon="check">
+              {a.declineReason && <p className="text-sm text-zinc-700">{a.declineReason}</p>}
+              {agreement && <Link href={`/agreements/${agreement.id}`} className="font-medium text-brand-700 underline">Open the agreement</Link>}
             </Panel>
           )}
         </aside>

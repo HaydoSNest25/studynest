@@ -1,0 +1,117 @@
+"use server";
+import { redirect } from "next/navigation";
+import { getDb } from "@/db";
+import { requireUser } from "@/modules/auth/server";
+import { BookingError, confirmPayment, getBooking, payerSchema, setPayer } from "@/modules/bookings/bookings";
+import { checkoutClient } from "@/modules/bookings/server";
+import { stripeLogDetail } from "@/modules/payouts/stripe";
+import { eq } from "drizzle-orm";
+import { users } from "@/db/schema";
+import { siteConfig } from "@/lib/site";
+import { emailSender, teamNotifier } from "@/modules/email/server";
+import { escapeHtml } from "@/modules/email/templates";
+import { cancelUnpaid, giveNotice, issueSchema, ISSUE_LABEL, noticeSchema, raiseIssue, reviewSchema, StayError, writeReview } from "@/modules/stays/stays";
+
+export async function setPayerAction(form: FormData) {
+  const me = await requireUser({ roles: ["student"] });
+  const id = String(form.get("bookingId") ?? "");
+  const back = (q: string): never => redirect(`/bookings/${encodeURIComponent(id)}?${q}#payer`);
+  const parsed = payerSchema.safeParse(Object.fromEntries(form));
+  if (!parsed.success) return back(`error=${encodeURIComponent(parsed.error.issues[0]!.message)}`);
+  try {
+    await setPayer(getDb(), me.id, parsed.data);
+  } catch (error) {
+    if (error instanceof BookingError) return back(`error=${encodeURIComponent(error.message)}`);
+    throw error;
+  }
+  back("payer=1");
+}
+
+/** "I've paid, check again": asks Stripe about the last payment page opened for this amount. */
+export async function checkPaymentAction(form: FormData) {
+  const me = await requireUser();
+  const bookingId = Number(form.get("bookingId"));
+  const chargeId = Number(form.get("chargeId"));
+  const data = Number.isSafeInteger(bookingId) ? await getBooking(getDb(), me, bookingId) : null;
+  if (!data || !data.charges.some((c) => c.id === chargeId)) redirect("/account");
+  const checkout = checkoutClient();
+  let paid = false;
+  if (checkout) {
+    try {
+      paid = (await confirmPayment(getDb(), checkout, chargeId)).paid;
+    } catch (error) {
+      if (!(error instanceof BookingError)) console.error("Rent payment check failed:", stripeLogDetail(error));
+    }
+  }
+  redirect(`/bookings/${bookingId}?${paid ? "paid=1" : "pending=1"}`);
+}
+
+// ---- Stays: notice, cancelling, reviews, problems (M24) ----
+
+async function stayAction(form: FormData, anchor: string, run: (userId: string) => Promise<string>) {
+  const me = await requireUser();
+  const id = String(form.get("bookingId") ?? "");
+  let q: string;
+  try {
+    q = await run(me.id);
+  } catch (error) {
+    if (error instanceof StayError || error instanceof BookingError) q = `error=${encodeURIComponent(error.message)}`;
+    else throw error;
+  }
+  redirect(`/bookings/${encodeURIComponent(id)}?${q}#${anchor}`);
+}
+
+const fail = (message: string): never => {
+  throw new StayError(message);
+};
+
+async function tell(userId: string, subject: string, text: string) {
+  const send = emailSender("Booking email not sent");
+  const [u] = await getDb().select({ email: users.email, name: users.name }).from(users).where(eq(users.id, userId));
+  if (!send || !u) return;
+  const first = u.name.split(" ")[0] ?? u.name;
+  await send({ to: u.email, subject, text: `Hi ${first},\n\n${text}\n\nStudyNest`, html: `<p>Hi ${escapeHtml(first)},</p><p>${escapeHtml(text)}</p><p>StudyNest</p>` }).catch(() => console.error("Booking email not sent"));
+}
+
+export async function giveNoticeAction(form: FormData) {
+  await stayAction(form, "notice", async (userId) => {
+    const p = noticeSchema.safeParse(Object.fromEntries(form));
+    if (!p.success) return fail(p.error.issues[0]!.message);
+    const { booking, otherId } = await giveNotice(getDb(), userId, p.data);
+    const url = new URL(`/bookings/${booking.id}`, siteConfig().url).toString();
+    await tell(otherId, "Notice given on a StudyNest stay", `Notice has been given on your stay. It now ends on ${booking.endsOn}. See the booking: ${url}`);
+    return "notice=1";
+  });
+}
+
+export async function cancelBookingAction(form: FormData) {
+  await stayAction(form, "top", async (userId) => {
+    const { otherId } = await cancelUnpaid(getDb(), userId, Number(form.get("bookingId")));
+    await tell(otherId, "A StudyNest booking was cancelled", "A booking was cancelled before any rent was paid. Nothing was charged.");
+    return "cancelled=1";
+  });
+}
+
+export async function reviewAction(form: FormData) {
+  await stayAction(form, "review", async (userId) => {
+    const p = reviewSchema.safeParse(Object.fromEntries(form));
+    if (!p.success) return fail(p.error.issues[0]!.message);
+    await writeReview(getDb(), userId, p.data);
+    return "reviewed=1";
+  });
+}
+
+export async function raiseIssueAction(form: FormData) {
+  await stayAction(form, "problem", async (userId) => {
+    const p = issueSchema.safeParse(Object.fromEntries(form));
+    if (!p.success) return fail(p.error.issues[0]!.message);
+    const issue = await raiseIssue(getDb(), userId, p.data);
+    const team = teamNotifier("Problem email not sent");
+    if (team) {
+      const url = new URL("/admin/problems", siteConfig().url).toString();
+      const text = `A ${ISSUE_LABEL[issue.category].toLowerCase()} problem was reported on booking ${issue.bookingId}. Open the queue: ${url}`;
+      await team.send({ to: team.to, subject: `Problem reported${issue.category === "safety" ? " (SAFETY)" : ""}`, text, html: `<p>${escapeHtml(text)}</p>` }).catch(() => console.error("Problem email not sent"));
+    }
+    return "problem=1";
+  });
+}

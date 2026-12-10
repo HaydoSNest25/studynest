@@ -450,6 +450,9 @@ export const listings = pgTable(
     accessibility: text("accessibility"),
     accessFeatures: accessFeature("access_features").array(),
     nearby: text("nearby"),
+    // NSW short-term rental accommodation register number (PID-STRA-...), needed for
+    // stays of 3 months or less and shown on the listing (D-022).
+    straNumber: text("stra_number"),
     submittedAt: timestamp("submitted_at", { withTimezone: true }),
     reviewedAt: timestamp("reviewed_at", { withTimezone: true }),
     reviewedBy: text("reviewed_by").references(() => users.id, { onDelete: "set null" }),
@@ -473,6 +476,7 @@ export const listings = pgTable(
     check("listings_price_range", sql`${t.weeklyPriceCents} is null or ${t.weeklyPriceCents} between 5000 and 200000`),
     check("listings_weeks_range", sql`(${t.minWeeks} is null or ${t.minWeeks} between 1 and 104) and (${t.maxWeeks} is null or ${t.maxWeeks} between 1 and 104)`),
     check("listings_description_length", sql`length(coalesce(${t.description}, '')) <= 4000`),
+    check("listings_stra_format", sql`${t.straNumber} is null or ${t.straNumber} ~ '^PID-STRA-[0-9]{1,10}(-[0-9A-Z]{1,6})?$'`),
   ],
 );
 
@@ -899,7 +903,7 @@ export const studentVerifications = pgTable(
 
 // ---- Applications and affordability (milestone 21, D-020) ----
 
-export const applicationStatus = pgEnum("application_status", ["submitted", "shortlisted", "declined", "withdrawn"]);
+export const applicationStatus = pgEnum("application_status", ["submitted", "shortlisted", "declined", "withdrawn", "offered", "accepted"]);
 
 // A student asking to stay in a room. Only what a host needs: dates, a short note and
 // the student's profile. Never photos, social media or anything about children (NSW
@@ -1026,5 +1030,277 @@ export const affordabilityLines = pgTable(
     index("affordability_lines_assessment_idx").on(t.assessmentId),
     check("affordability_lines_amounts", sql`${t.amountCents} > 0 and ${t.weeklyCents} >= 0`),
     check("affordability_lines_description", sql`length(coalesce(${t.description}, '')) <= 80`),
+  ],
+);
+
+// ---- Offers and agreements (milestone 22, D-021) ----
+
+export const agreementKind = pgEnum("agreement_kind", ["lodger"]);
+export const templateStatus = pgEnum("agreement_template_status", ["draft_not_final", "lawyer_approved"]);
+
+// Which agreement wording is in use. The wording itself lives in the code
+// (src/modules/agreements/templates), reviewed in git; this row records whether a
+// lawyer has approved that version. Until then every agreement made from it is
+// marked DRAFT and is for testing only (Hayden, 10 Dec 2026).
+export const agreementTemplates = pgTable(
+  "agreement_templates",
+  {
+    id: bigserial("id", { mode: "number" }).primaryKey(),
+    kind: agreementKind("kind").notNull(),
+    version: integer("version").notNull(),
+    status: templateStatus("status").notNull().default("draft_not_final"),
+    active: boolean("active").notNull().default(true),
+    approvedBy: text("approved_by").references(() => users.id, { onDelete: "set null" }),
+    approvedAt: timestamp("approved_at", { withTimezone: true }),
+    approvalNote: text("approval_note"),
+    createdAt: createdAt(),
+  },
+  (t) => [
+    uniqueIndex("agreement_templates_kind_version_uq").on(t.kind, t.version),
+    check("agreement_templates_approval", sql`${t.status} = 'draft_not_final' or (${t.approvedAt} is not null and length(coalesce(${t.approvalNote}, '')) between 5 and 500)`),
+  ],
+);
+
+export const agreementStatus = pgEnum("agreement_status", ["offered", "signed", "declined", "withdrawn", "expired"]);
+
+// One offer per application. The host fills in the terms and signs when sending;
+// the student reads and signs. The full text is frozen at the moment it is sent
+// (body + SHA-256 hash), so both people sign exactly the same words.
+export const agreements = pgTable(
+  "agreements",
+  {
+    id: bigserial("id", { mode: "number" }).primaryKey(),
+    applicationId: bigint("application_id", { mode: "number" })
+      .notNull()
+      .references(() => applications.id, { onDelete: "cascade" }),
+    listingId: bigint("listing_id", { mode: "number" })
+      .notNull()
+      .references(() => listings.id, { onDelete: "cascade" }),
+    hostId: text("host_id")
+      .notNull()
+      .references(() => users.id, { onDelete: "cascade" }),
+    studentId: text("student_id")
+      .notNull()
+      .references(() => users.id, { onDelete: "cascade" }),
+    templateId: bigint("template_id", { mode: "number" })
+      .notNull()
+      .references(() => agreementTemplates.id),
+    // Copied from the template when sent, so later approval never changes an old agreement.
+    draftTemplate: boolean("draft_template").notNull(),
+    status: agreementStatus("status").notNull().default("offered"),
+    startsOn: date("starts_on", { mode: "string" }).notNull(),
+    endsOn: date("ends_on", { mode: "string" }).notNull(),
+    weeklyRentCents: integer("weekly_rent_cents").notNull(),
+    noticeWeeks: integer("notice_weeks").notNull(),
+    body: text("body").notNull(),
+    bodySha256: text("body_sha256").notNull(),
+    offeredAt: timestamp("offered_at", { withTimezone: true }).notNull().defaultNow(),
+    expiresAt: timestamp("expires_at", { withTimezone: true }).notNull(),
+    closedAt: timestamp("closed_at", { withTimezone: true }),
+    createdAt: createdAt(),
+  },
+  (t) => [
+    index("agreements_host_idx").on(t.hostId, t.createdAt),
+    index("agreements_student_idx").on(t.studentId, t.createdAt),
+    uniqueIndex("agreements_one_live_uq").on(t.applicationId).where(sql`${t.status} in ('offered', 'signed')`),
+    check("agreements_dates", sql`${t.endsOn} > ${t.startsOn}`),
+    check("agreements_rent_positive", sql`${t.weeklyRentCents} > 0`),
+    check("agreements_notice", sql`${t.noticeWeeks} between 1 and 8`),
+    check("agreements_hash", sql`length(${t.bodySha256}) = 64`),
+  ],
+);
+
+export const signerRole = pgEnum("signer_role", ["host", "student"]);
+
+// An electronic signature: who, the full name they typed, that they ticked the
+// consent statement, when, from where, and the hash of the exact text they signed.
+// Append-only.
+export const agreementSignatures = pgTable(
+  "agreement_signatures",
+  {
+    id: bigserial("id", { mode: "number" }).primaryKey(),
+    agreementId: bigint("agreement_id", { mode: "number" })
+      .notNull()
+      .references(() => agreements.id, { onDelete: "cascade" }),
+    userId: text("user_id")
+      .notNull()
+      .references(() => users.id, { onDelete: "cascade" }),
+    role: signerRole("role").notNull(),
+    typedName: text("typed_name").notNull(),
+    consentText: text("consent_text").notNull(),
+    bodySha256: text("body_sha256").notNull(),
+    ipAddress: text("ip_address"),
+    userAgent: text("user_agent"),
+    signedAt: timestamp("signed_at", { withTimezone: true }).notNull().defaultNow(),
+  },
+  (t) => [
+    uniqueIndex("agreement_signatures_one_per_role_uq").on(t.agreementId, t.role),
+    check("agreement_signatures_name", sql`length(trim(${t.typedName})) between 2 and 120`),
+    check("agreement_signatures_ua_length", sql`length(coalesce(${t.userAgent}, '')) <= 300`),
+  ],
+);
+
+// ---- Bookings and rent (Phase 3, milestone 23, D-022) ----
+
+// A booking starts when both people sign. Stays of 13 weeks or less (NSW short-term
+// rental: 3 months or less) are paid in one payment up front; longer stays are paid
+// week by week in advance. Money goes straight to the host's own Stripe account,
+// with StudyNest's fee taken on the way (D-010). TEST MODE ONLY.
+export const bookingStatus = pgEnum("booking_status", ["awaiting_payment", "confirmed", "completed", "cancelled"]);
+export const paymentPlan = pgEnum("payment_plan", ["weekly", "upfront"]);
+export const payerType = pgEnum("payer_type", ["student", "organisation"]);
+export const rentChargeStatus = pgEnum("rent_charge_status", ["due", "paid", "cancelled"]);
+
+// Financial and short-term rental records are kept (3 years for STRA, 5 for tax), so
+// people and agreements can't be deleted from under a booking.
+export const bookings = pgTable(
+  "bookings",
+  {
+    id: bigserial("id", { mode: "number" }).primaryKey(),
+    agreementId: bigint("agreement_id", { mode: "number" })
+      .notNull()
+      .references(() => agreements.id, { onDelete: "restrict" }),
+    listingId: bigint("listing_id", { mode: "number" })
+      .notNull()
+      .references(() => listings.id, { onDelete: "restrict" }),
+    hostId: text("host_id")
+      .notNull()
+      .references(() => users.id, { onDelete: "restrict" }),
+    studentId: text("student_id")
+      .notNull()
+      .references(() => users.id, { onDelete: "restrict" }),
+    status: bookingStatus("status").notNull().default("awaiting_payment"),
+    startsOn: date("starts_on", { mode: "string" }).notNull(),
+    endsOn: date("ends_on", { mode: "string" }).notNull(),
+    weeks: integer("weeks").notNull(),
+    weeklyRentCents: integer("weekly_rent_cents").notNull(),
+    plan: paymentPlan("plan").notNull(),
+    // Copied from the listing for short stays: the NSW STRA register number.
+    straNumber: text("stra_number"),
+    payer: payerType("payer").notNull().default("student"),
+    payerName: text("payer_name"),
+    // Anyone with this link can pay the rent (for example a university paying for a
+    // placement). It shows the amount and the room's town only.
+    payToken: text("pay_token").notNull(),
+    // Notice to end early (weekly stays): who gave it, when, and the end date before it.
+    noticeBy: signerRole("notice_by"),
+    noticeAt: timestamp("notice_at", { withTimezone: true }),
+    originalEndsOn: date("original_ends_on", { mode: "string" }),
+    cancelledBy: text("cancelled_by").references(() => users.id, { onDelete: "set null" }),
+    createdAt: createdAt(),
+    updatedAt: updatedAt(),
+  },
+  (t) => [
+    uniqueIndex("bookings_agreement_uq").on(t.agreementId),
+    uniqueIndex("bookings_pay_token_uq").on(t.payToken),
+    index("bookings_host_idx").on(t.hostId, t.startsOn),
+    index("bookings_student_idx").on(t.studentId, t.startsOn),
+    check("bookings_dates", sql`${t.endsOn} > ${t.startsOn}`),
+    check("bookings_weeks", sql`${t.weeks} between 1 and 104`),
+    check("bookings_rent_positive", sql`${t.weeklyRentCents} > 0`),
+    check("bookings_payer_name", sql`(${t.payer} = 'organisation') = (${t.payerName} is not null)`),
+    check("bookings_short_stay_registered", sql`${t.plan} = 'weekly' or ${t.straNumber} is not null`),
+  ],
+);
+
+// Each amount the student owes: one for an upfront stay, one per week otherwise.
+export const rentCharges = pgTable(
+  "rent_charges",
+  {
+    id: bigserial("id", { mode: "number" }).primaryKey(),
+    bookingId: bigint("booking_id", { mode: "number" })
+      .notNull()
+      .references(() => bookings.id, { onDelete: "restrict" }),
+    seq: integer("seq").notNull(),
+    periodFrom: date("period_from", { mode: "string" }).notNull(),
+    periodTo: date("period_to", { mode: "string" }).notNull(),
+    weeks: integer("weeks").notNull(),
+    dueOn: date("due_on", { mode: "string" }).notNull(),
+    amountCents: integer("amount_cents").notNull(),
+    status: rentChargeStatus("status").notNull().default("due"),
+    // The Stripe Checkout session last opened for it, and the payment once made.
+    checkoutSessionId: text("checkout_session_id"),
+    paymentIntentId: text("payment_intent_id"),
+    feeCents: integer("fee_cents"),
+    paidAt: timestamp("paid_at", { withTimezone: true }),
+    createdAt: createdAt(),
+  },
+  (t) => [
+    uniqueIndex("rent_charges_seq_uq").on(t.bookingId, t.seq),
+    uniqueIndex("rent_charges_payment_uq").on(t.paymentIntentId),
+    index("rent_charges_due_idx").on(t.status, t.dueOn),
+    check("rent_charges_amount_positive", sql`${t.amountCents} > 0`),
+    check("rent_charges_period", sql`${t.periodTo} > ${t.periodFrom}`),
+    check("rent_charges_paid", sql`(${t.status} = 'paid') = (${t.paidAt} is not null and ${t.paymentIntentId} is not null and ${t.feeCents} is not null)`),
+  ],
+);
+
+// ---- Stays: notice, reviews and problems (Phase 3, milestone 24, D-023) ----
+
+// After a stay, each side may review the other once. Reviews are hidden until both
+// have written one or 14 days pass after the stay, so neither can reply in kind.
+// Staff can hide a review that breaks the rules; it is never edited.
+export const reviews = pgTable(
+  "reviews",
+  {
+    id: bigserial("id", { mode: "number" }).primaryKey(),
+    bookingId: bigint("booking_id", { mode: "number" })
+      .notNull()
+      .references(() => bookings.id, { onDelete: "restrict" }),
+    authorRole: signerRole("author_role").notNull(),
+    authorId: text("author_id")
+      .notNull()
+      .references(() => users.id, { onDelete: "restrict" }),
+    subjectId: text("subject_id")
+      .notNull()
+      .references(() => users.id, { onDelete: "restrict" }),
+    listingId: bigint("listing_id", { mode: "number" })
+      .notNull()
+      .references(() => listings.id, { onDelete: "restrict" }),
+    rating: integer("rating").notNull(),
+    body: text("body").notNull(),
+    publishAfter: timestamp("publish_after", { withTimezone: true }).notNull(),
+    hiddenAt: timestamp("hidden_at", { withTimezone: true }),
+    hiddenBy: text("hidden_by").references(() => users.id, { onDelete: "set null" }),
+    hiddenReason: text("hidden_reason"),
+    createdAt: createdAt(),
+  },
+  (t) => [
+    uniqueIndex("reviews_one_per_side_uq").on(t.bookingId, t.authorRole),
+    index("reviews_subject_idx").on(t.subjectId, t.createdAt),
+    index("reviews_listing_idx").on(t.listingId, t.createdAt),
+    check("reviews_rating_range", sql`${t.rating} between 1 and 5`),
+    check("reviews_body_length", sql`length(${t.body}) between 20 and 1000`),
+    check("reviews_hidden_reason", sql`(${t.hiddenAt} is null) = (${t.hiddenReason} is null)`),
+  ],
+);
+
+export const issueCategory = pgEnum("issue_category", ["payment", "condition", "behaviour", "safety", "other"]);
+export const issueStatus = pgEnum("issue_status", ["open", "resolved"]);
+
+// A problem either side raises about a booking, for StudyNest staff to help with.
+export const bookingIssues = pgTable(
+  "booking_issues",
+  {
+    id: bigserial("id", { mode: "number" }).primaryKey(),
+    bookingId: bigint("booking_id", { mode: "number" })
+      .notNull()
+      .references(() => bookings.id, { onDelete: "restrict" }),
+    raisedBy: text("raised_by")
+      .notNull()
+      .references(() => users.id, { onDelete: "restrict" }),
+    category: issueCategory("category").notNull(),
+    description: text("description").notNull(),
+    status: issueStatus("status").notNull().default("open"),
+    resolution: text("resolution"),
+    resolvedBy: text("resolved_by").references(() => users.id, { onDelete: "set null" }),
+    resolvedAt: timestamp("resolved_at", { withTimezone: true }),
+    createdAt: createdAt(),
+  },
+  (t) => [
+    index("booking_issues_status_idx").on(t.status, t.createdAt),
+    index("booking_issues_booking_idx").on(t.bookingId),
+    check("booking_issues_description_length", sql`length(${t.description}) between 20 and 2000`),
+    check("booking_issues_resolved", sql`(${t.status} = 'resolved') = (${t.resolvedAt} is not null and ${t.resolution} is not null)`),
   ],
 );

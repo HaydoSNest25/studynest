@@ -2,6 +2,49 @@
 
 Newest first. Each entry: date, decision, who approved, why, cost.
 
+## D-023 · 10 Dec 2026 · Ending stays, reviews and problem reports (build)
+Part of Hayden's ask to build the whole student side. Weekly stays can be ended early by either
+side with the agreement's notice; the stay ends at the end of a rent week, later unpaid rent is
+cancelled, and the end can't fall before rent already paid. Short (upfront) stays can't be ended
+in the app: ending one early means a refund, which staff arrange with the host in the host's own
+Stripe account (refunds are not automated). A booking with nothing paid can be cancelled by either
+side. Stays finish on their end date. Reviews: each side can review once, for 30 days after the
+stay; reviews stay hidden until both are written or 14 days pass, contact details are refused, and
+staff can hide (never edit) a review with a reason. Students' reviews show on the room page (first
+name and month); hosts' reviews of a student show only to hosts the student applies to. Problems:
+either side reports one (payments, condition, behaviour, safety, other) from the booking page; the
+team inbox is emailed (marked SAFETY when relevant), staff resolve it in Admin > Problems with a note
+the reporter sees. Each side sees only the problems they raised.
+
+## D-022 · 10 Dec 2026 · Bookings, rent payments and short stays (build, test mode)
+Follows Hayden's asks for paid-upfront short stays (NSW STRA rules) and a payer field for
+organisations. A booking is made when the student signs. Stays of 13 weeks or less (NSW short-term
+rental: 3 months or less) are paid in one payment when signed; longer stays weekly in advance, first
+week on signing. Payment is Stripe Checkout as a direct charge on the host's own Stripe account,
+with StudyNest's fee (versioned `management_fee_bps` at the moment of payment) as the application
+fee (D-010). A payment is recorded only after the server asks Stripe (return page or "check again"),
+then the host gets rent and fee receipts in the ledger. Short stays need the listing's STRA number
+(PID-STRA-...), copied to the booking and shown on the room page; the exclusion-register check stays
+manual for staff. A student can say an organisation pays and share a pay link (amounts, room headline
+and town only). Hosts must have payouts ready before making an offer. No bond is taken (the draft
+agreement says so) until legal advice on holding bonds. Refunds, cancellations and move-out are M24.
+TEST MODE ONLY: live Stripe keys are refused in code.
+
+## D-021 · 10 Dec 2026 · Offers and in-app signing with draft wording (Hayden)
+Hayden chose (card) to build offers and signing now with a plain-English DRAFT lodger agreement,
+clearly marked not final and for testing only, until a lawyer approves the wording. The wording
+lives in `src/modules/agreements/templates/lodger-v1.ts`; `agreement_templates` records whether a
+lawyer approved that version (an admin records who and when in Admin > Agreements). Every
+agreement made from a draft version shows a DRAFT warning on screen and in print, forever.
+Flow: host makes an offer from an open application (start, weeks, notice 1-8 weeks; rent fixed
+at what the student applied for), which freezes the full text with a SHA-256 fingerprint and
+records the host's signature; the student has 7 days to sign or decline. A signature is the
+typed full name (must match the account), a ticked consent statement, time, IP, browser and the
+hash of the text signed (Electronic Transactions Act style: identifies the person, shows intent,
+consented). Once both sign, each sees the other's email and phone. Only rooms in the host's home
+(lodgers) are supported: granny flats and self-contained places need the NSW standard residential
+tenancy agreement, which isn't built. No bond is taken (bond and rent payment come in M23).
+
 ## D-020 · 10 Dec 2026 · Applications, proof of income and affordability (Hayden)
 Students apply with dates and a note once their profile is complete and they are a verified
 student (D-019). Hosts see the profile (not phone, email or emergency contact), the Student

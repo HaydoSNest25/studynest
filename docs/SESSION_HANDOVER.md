@@ -14,8 +14,23 @@ Student verification + access needs (D-019, migration 0018): `src/modules/studen
 M21 (D-020, migration 0019): `src/modules/applications/`, `src/modules/affordability/` (calc.ts is
 pure and client-safe; the staff calculator at `/admin/students/[id]` uses it live and the server
 recomputes on save). Student pages `/student/applications`, `/student/income`; host
-`/host/applications`; staff-only file route `/api/income-docs/[id]`. Next: M22 offers, agreements + in-app signing, M23 rent/bond + paid-upfront
-short stays (STRA), M24 stays/move-out/reviews/disputes, M25 student dashboard.
+`/host/applications`; staff-only file route `/api/income-docs/[id]`.
+M22 (D-021, migration 0020): `src/modules/agreements/` (draft lodger wording in templates/),
+offer form on the host application page, shared agreement page `/agreements/[id]` (print/PDF),
+Admin > Agreements (wording, lawyer approval, recent offers).
+M23 (D-022, migration 0021): `src/modules/bookings/` (bookings.ts schedule/pay/confirm, checkout.ts
+Stripe Checkout direct charges). Pages `/bookings/[id]` (shared), `/student/bookings`,
+`/host/bookings`, `/admin/bookings`, public pay link `/pay/[token]`, GET routes `/pay/start` (redirects
+to Stripe; a link, not a form, because of CSP form-action) and `/pay/return` (asks Stripe, records
+once). Listing field `stra_number`. No webhooks yet: a payment made but never returned from is picked
+up by "check again" on the booking page.
+M24 (D-023, migration 0022): `src/modules/stays/` (notice, cancel unpaid, finishStays on read,
+reviews with a blind period, problems). Booking page sections for each; room page reviews; host
+application page shows past hosts' reviews; Admin > Problems and Admin > Reviews.
+M25: student overview `/student` has a "What's next" panel (offer to sign, first rent to pay, current
+stay and next rent, open applications). Phase 3 student side is code complete. Open items need
+Hayden or a lawyer: agreement wording approval, bonds, refunds/cancellation policy, Stripe webhooks
+(only if return + "check again" proves unreliable), going live with payments (licence question).
 
 ## Latest: 10 Dec 2026 evening (Stripe payouts live in test mode, dark mode)
 - Stripe: new Connect platforms must use Accounts v2. Host accounts are created with

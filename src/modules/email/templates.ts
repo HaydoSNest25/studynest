@@ -208,3 +208,30 @@ export function applicationDecisionEmail(to: string, name: string, title: string
     html: `<p>Hi ${escapeHtml(name)},</p><p>${escapeHtml(body)}</p><p><a href="${escapeHtml(url)}">See your applications</a></p><p>StudyNest</p>`,
   };
 }
+
+export function offerEmail(to: string, name: string, title: string, url: string): Email {
+  return {
+    to,
+    subject: `You have an offer: ${title}`,
+    text: `Hi ${name},\n\nThe host of "${title}" has offered you the room and signed the agreement. Read it and sign within 7 days to accept.\n\n${url}\n\nStudyNest`,
+    html: `<p>Hi ${escapeHtml(name)},</p><p>The host of &ldquo;${escapeHtml(title)}&rdquo; has offered you the room and signed the agreement. Read it and sign within 7 days to accept.</p><p><a href="${escapeHtml(url)}">Read the offer</a></p><p>StudyNest</p>`,
+  };
+}
+
+export function agreementSignedEmail(to: string, name: string, title: string, url: string): Email {
+  return {
+    to,
+    subject: `Agreement signed: ${title}`,
+    text: `Hi ${name},\n\nThe agreement for "${title}" is now signed by both of you. You can read, print or save it here, along with each other's contact details:\n\n${url}\n\nStudyNest`,
+    html: `<p>Hi ${escapeHtml(name)},</p><p>The agreement for &ldquo;${escapeHtml(title)}&rdquo; is now signed by both of you. You can read, print or save it, along with each other's contact details.</p><p><a href="${escapeHtml(url)}">Open the agreement</a></p><p>StudyNest</p>`,
+  };
+}
+
+export function rentPaidEmail(to: string, name: string, title: string, amount: string, url: string): Email {
+  return {
+    to,
+    subject: `Rent paid: ${title}`,
+    text: `Hi ${name},\n\n${amount} rent for "${title}" has been paid into your Stripe account, less StudyNest's fee. Your receipts are in Payments. See the booking here:\n\n${url}\n\nStudyNest`,
+    html: `<p>Hi ${escapeHtml(name)},</p><p>${escapeHtml(amount)} rent for &ldquo;${escapeHtml(title)}&rdquo; has been paid into your Stripe account, less StudyNest's fee. Your receipts are in Payments.</p><p><a href="${escapeHtml(url)}">Open the booking</a></p><p>StudyNest</p>`,
+  };
+}

@@ -76,6 +76,14 @@ export function ListingForm({ id, defaults, maxPlaces }: { id: number; defaults:
           <TextField name="minWeeks" label="Shortest stay (weeks)" type="number" min={1} max={104} defaultValue={v.minWeeks} error={e.minWeeks} />
           <TextField name="maxWeeks" label="Longest stay (weeks, optional)" type="number" min={1} max={104} defaultValue={v.maxWeeks} error={e.maxWeeks} />
         </div>
+        <TextField
+          name="straNumber"
+          label="NSW short-term rental registration number (needed for stays of 13 weeks or less)"
+          hint="Stays of 3 months or less are short-term rentals in NSW. Register free on the NSW Planning Portal, then enter the number, like PID-STRA-12345. Leave blank if you only take longer stays."
+          maxLength={30}
+          defaultValue={v.straNumber}
+          error={e.straNumber}
+        />
       </Group>
 
       <Group title="House rules">
