@@ -12,7 +12,7 @@ const fail = (message: string): never => redirect(`/host?error=${encodeURICompon
 function handle(error: unknown): never {
   if (error instanceof IdentityError) fail(error.message);
   if (error instanceof StripeError) {
-    console.error("Stripe Identity request failed:", error.message);
+    console.error("Stripe Identity request failed:", error.logDetail);
     fail(stripeFailureMessage(error));
   }
   throw error;
