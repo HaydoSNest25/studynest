@@ -9,7 +9,8 @@ import { getPayoutAccount, payoutState } from "@/modules/payouts/payouts";
 import { getIdentitySession, identityState } from "@/modules/identity/identity";
 import { checkHostIdentity, checkHostPayouts, recordHostIdentityCheck, reviewHostApplication } from "../../actions";
 import { listBackgroundChecks, summariseChecks, type CheckSummary } from "@/modules/background-checks/background-checks";
-import { recordPoliceCheck, withdrawPoliceCheck } from "./police-check-actions";
+import { decideHostPhoto, recordPoliceCheck, withdrawPoliceCheck } from "./host-actions";
+import { hostPhotoState } from "@/modules/hosts/host-photo";
 import { AdminPage, Badge, Notice, SmallButton, sydney } from "../../ui";
 
 const STRIPE_ID_LABEL = {
@@ -77,6 +78,7 @@ async function Detail({ params, searchParams }: PageProps<"/admin/hosts/[id]">) 
           </span>
         </div>
         <h2 className="mb-3 font-semibold">About</h2>
+        <HostPhoto userId={userId} state={hostPhotoState(p)} isSelf={isSelf} />
         <dl className="mb-6 grid gap-3 sm:grid-cols-2">
           <Item label="Name on account">{h.name}</Item>
           <Item label="Legal name">{[h.personal.givenName, h.personal.familyName].filter(Boolean).join(" ") || null}</Item>
@@ -294,5 +296,38 @@ function CheckBadge({ s }: { s: CheckSummary }) {
     <Badge tone="amber">
       {s.covered} of {s.required} adults checked{s.hostCovered ? "" : " (host still needed)"}{s.expiredOn ? ` · a check expired ${s.expiredOn}` : ""}: rooms can&apos;t go live yet
     </Badge>
+  );
+}
+
+function HostPhoto({ userId, state, isSelf }: { userId: string; state: "none" | "pending" | "approved"; isSelf: boolean }) {
+  if (state === "none") return <p className="mb-4 text-sm text-zinc-500">No profile photo yet.</p>;
+  return (
+    <div className="mb-4 flex flex-wrap items-center gap-4">
+      {/* Plain img: private photo served by our own checked route. */}
+      {/* eslint-disable-next-line @next/next/no-img-element */}
+      <img src={`/api/host-photos/${encodeURIComponent(userId)}`} alt="Host's profile photo" className="size-24 rounded-full object-cover" />
+      <div>
+        <p className="mb-2 text-sm">
+          {state === "approved" ? <Badge tone="brand">Photo approved</Badge> : <Badge tone="amber">Photo waiting for a check</Badge>}
+        </p>
+        {!isSelf && (
+          <div className="flex flex-wrap gap-2">
+            {state === "pending" && (
+              <form action={decideHostPhoto}>
+                <input type="hidden" name="userId" value={userId} />
+                <input type="hidden" name="decision" value="approve" />
+                <SmallButton>Approve photo</SmallButton>
+              </form>
+            )}
+            <form action={decideHostPhoto}>
+              <input type="hidden" name="userId" value={userId} />
+              <input type="hidden" name="decision" value="reject" />
+              <SmallButton danger>Remove photo</SmallButton>
+            </form>
+          </div>
+        )}
+        <p className="mt-2 text-xs text-zinc-500">Approve a clear, friendly photo of the host&apos;s face. Remove anything else.</p>
+      </div>
+    </div>
   );
 }

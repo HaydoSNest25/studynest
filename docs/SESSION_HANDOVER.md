@@ -53,6 +53,11 @@ Milestone 14 (listing workflows): `MATERIAL_FIELDS`, `changedFields`, `duplicate
 Milestone 15a (police checks, D-012): `src/modules/background-checks/`; gate in `assertPoliceChecks`
 (listings.ts) on approve and resume; staff form on the admin host page. Migration 0011.
 
+Milestone 15b (host photo): `src/modules/hosts/host-photo.ts`, `src/app/host/profile-photo/`,
+`/api/host-photos/[hostId]`, staff controls on the admin host page. Migration 0012.
+E2E tip: with cacheComponents, earlier pages stay mounted (hidden), so prefer labelled locators over
+`input[type=file]`; wait for networkidle before using a client component right after `goto`.
+
 Gotcha: if a page errors straight after a merge, check Vercel logs for "relation ... does not exist":
 Hayden hasn't run Migrate database yet.
 

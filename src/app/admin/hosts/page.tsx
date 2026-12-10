@@ -19,16 +19,18 @@ export default function HostsPage({ searchParams }: PageProps<"/admin/hosts">) {
 
 async function List({ searchParams }: Pick<PageProps<"/admin/hosts">, "searchParams">) {
   await requireUser({ roles: ["staff", "admin"] });
-  const raw = (await searchParams).status;
-  const status = hostStatus.enumValues.find((s) => s === raw);
-  const rows = await listHosts(getDb(), status);
+  const q = await searchParams;
+  const status = hostStatus.enumValues.find((s) => s === q.status);
+  const photo = q.photo === "pending";
+  const rows = await listHosts(getDb(), status, photo);
   return (
     <>
       <div className="mb-4 flex flex-wrap gap-2">
-        <Tab href="/admin/hosts" active={!status}>All</Tab>
+        <Tab href="/admin/hosts" active={!status && !photo}>All</Tab>
         {hostStatus.enumValues.map((s) => (
           <Tab key={s} href={`/admin/hosts?status=${s}`} active={status === s}>{STATUS_INFO[s].label}</Tab>
         ))}
+        <Tab href="/admin/hosts?photo=pending" active={photo}>Photos to check</Tab>
       </div>
       {rows.length === 0 ? (
         <p className="rounded-xl border border-dashed border-zinc-300 p-8 text-center text-zinc-600">No hosts here.</p>
@@ -41,6 +43,7 @@ async function List({ searchParams }: Pick<PageProps<"/admin/hosts">, "searchPar
                 <span className="flex-1">
                   <span className="font-medium">{h.name}</span>{" "}
                   <span className="text-zinc-500">· {[h.suburb, h.town].filter(Boolean).join(", ") || "No town yet"}</span>
+                  {h.photoPending && <> <Badge tone="amber">Photo to check</Badge></>}
                 </span>
                 <span className="flex-none text-sm text-zinc-500">
                   {h.submittedAt ? `Sent ${sydney(h.submittedAt)}` : `Updated ${sydney(h.updatedAt)}`}

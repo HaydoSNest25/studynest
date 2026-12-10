@@ -14,6 +14,10 @@ import { getPayoutAccount, payoutState, type PayoutAccount } from "@/modules/pay
 import { payoutsClient } from "@/modules/payouts/server";
 import { getIdentitySession, identityState, type IdentityState } from "@/modules/identity/identity";
 import { identityClient } from "@/modules/identity/server";
+import { hostPhotoState } from "@/modules/hosts/host-photo";
+import { photoStore } from "@/modules/photos/store";
+import { deleteHostPhoto } from "./profile-photo/actions";
+import { HostPhotoUploader } from "./profile-photo/uploader";
 import { listBackgroundChecks, summariseChecks, type CheckSummary } from "@/modules/background-checks/background-checks";
 import { submitHostApplication } from "./actions";
 import { LISTING_STATUS, SECTION_INFO, STATUS_INFO } from "./labels";
@@ -165,6 +169,17 @@ async function Overview({ searchParams }: PageProps<"/host">) {
         </div>
       </details>
 
+      {state.host && state.status !== "declined" && (
+        <YourProfile
+          hostId={me.id}
+          firstName={first}
+          host={state.host}
+          approved={approved}
+          policeClear={police.state === "clear"}
+          photosOn={photoStore() !== null}
+        />
+      )}
+
       {idOn && ["draft", "submitted", "changes_requested"].includes(state.status) && <PhotoId state={identityState(idSession)} />}
 
       {state.editable && (
@@ -258,6 +273,65 @@ function PoliceChecks({ s }: { s: CheckSummary }) {
         before a room goes live. Our team will contact you to arrange it. We record only the outcome and date, never a copy
         of the certificate. Checks are renewed every 3 years.
       </p>
+    </Panel>
+  );
+}
+
+type HostRow = NonNullable<Awaited<ReturnType<typeof getHostOnboarding>>["host"]>;
+
+function YourProfile(props: { hostId: string; firstName: string; host: HostRow; approved: boolean; policeClear: boolean; photosOn: boolean }) {
+  const { host } = props;
+  const photo = hostPhotoState(host);
+  const place = [host.suburb, host.town].filter(Boolean).join(", ");
+  return (
+    <Panel className="mb-6" title="Your profile" icon="user" id="your-profile">
+      <p className="mb-4 text-sm text-zinc-600">
+        This is how students will see you once StudyNest opens in your town. A friendly, clear photo of your face helps
+        students feel at ease. Your surname, phone and address are never shown.
+      </p>
+      <div className="flex flex-col gap-5 sm:flex-row sm:items-start">
+        <div className="flex flex-1 items-start gap-4 rounded-xl border border-zinc-200 p-4">
+          {photo === "none" ? (
+            <span aria-hidden className="flex size-20 shrink-0 items-center justify-center rounded-full bg-brand-100 font-display text-2xl font-bold text-brand-800">
+              {props.firstName.slice(0, 1).toUpperCase()}
+            </span>
+          ) : (
+            // Plain img: the photo is private and served by our own checked route.
+            // eslint-disable-next-line @next/next/no-img-element
+            <img
+              src={`/api/host-photos/${encodeURIComponent(props.hostId)}?v=${encodeURIComponent(host.photoKey!.slice(-12))}`}
+              alt="Your profile photo"
+              className="size-20 shrink-0 rounded-full object-cover"
+            />
+          )}
+          <div className="min-w-0">
+            <p className="font-semibold text-zinc-900">{props.firstName}</p>
+            {place && <p className="text-sm text-zinc-500">Host in {place}</p>}
+            <div className="mt-2 flex flex-wrap gap-1.5 text-xs font-medium">
+              {props.approved && <span className="rounded-full bg-brand-50 px-2.5 py-0.5 text-brand-800 ring-1 ring-brand-200">ID checked</span>}
+              {props.policeClear && <span className="rounded-full bg-brand-50 px-2.5 py-0.5 text-brand-800 ring-1 ring-brand-200">Police checked</span>}
+            </div>
+            {host.about && <p className="mt-2 line-clamp-4 whitespace-pre-wrap text-sm text-zinc-700">{host.about}</p>}
+          </div>
+        </div>
+        <div className="sm:w-56">
+          <p className={`mb-3 text-sm font-medium ${photo === "approved" ? "text-brand-700" : "text-amber-700"}`}>
+            {photo === "none" ? "No photo yet" : photo === "pending" ? "Photo waiting for our team to check" : "✓ Photo approved"}
+          </p>
+          {props.photosOn ? (
+            <div className="flex flex-wrap items-center gap-3">
+              <HostPhotoUploader hasPhoto={photo !== "none"} />
+              {photo !== "none" && (
+                <form action={deleteHostPhoto}>
+                  <button type="submit" className="text-sm font-medium text-red-700 hover:underline">Remove photo</button>
+                </form>
+              )}
+            </div>
+          ) : (
+            <p className="text-sm text-zinc-500">Photo uploads aren&apos;t switched on yet.</p>
+          )}
+        </div>
+      </div>
     </Panel>
   );
 }

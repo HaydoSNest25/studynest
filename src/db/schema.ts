@@ -253,6 +253,10 @@ export const hostProfiles = pgTable(
     suburb: text("suburb"),
     postcode: text("postcode"),
     about: text("about"),
+    // Profile photo students will see (private storage key). Shown only once staff approve it.
+    photoKey: text("photo_key"),
+    photoApprovedAt: timestamp("photo_approved_at", { withTimezone: true }),
+    photoApprovedBy: text("photo_approved_by").references(() => users.id, { onDelete: "set null" }),
     // Your home and household
     propertyType: propertyType("property_type"),
     adultsInHome: integer("adults_in_home"),

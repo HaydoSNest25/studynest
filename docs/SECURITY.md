@@ -108,6 +108,11 @@
   listing module, not just the page. Only staff record checks, never their own.
 - Only the outcome, certificate date and expiry are kept; no copies, numbers or offence details.
 
+## In place (milestone 15b: host profile photo)
+- Same handling as listing photos (real JPEG check, location data stripped, private storage, served only
+  through a checked route to the host and staff). Each new photo needs staff approval before students
+  will see it; rejected photos are deleted.
+
 ## Planned
 - Launch: database encryption at rest (RDS), automated backups with a tested restore, TLS everywhere,
   least-privilege AWS IAM, uptime monitoring.
