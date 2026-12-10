@@ -42,6 +42,12 @@ export function redactStripeMessage(message: unknown): string | undefined {
     .slice(0, 300);
 }
 
+/** A log line for any failure in Stripe code: full safe detail for Stripe errors. */
+export function stripeLogDetail(error: unknown): string {
+  if (error instanceof StripeError) return error.logDetail;
+  return error instanceof Error ? error.message : "unknown";
+}
+
 /**
  * What to tell a person when a Stripe call fails. A refused key (401/403) is a
  * setup problem on our side, not an outage, so don't send them away to retry.
@@ -247,15 +253,30 @@ export function stripeConnect(secretKey: string, fetchImpl: typeof fetch = fetch
 
     async createOnboardingLink({ accountId, refreshUrl, returnUrl }) {
       if (!ACCOUNT_ID.test(accountId)) throw new StripeError("Invalid account id", 400);
-      const link = await callV2<{ url?: string }>("POST", "/v2/core/account_links", {
-        json: {
-          account: accountId,
-          use_case: {
-            type: "account_onboarding",
-            account_onboarding: { configurations: ["merchant"], refresh_url: refreshUrl, return_url: returnUrl },
+      // Accounts v2 links first. If Stripe refuses the v2 link for this account,
+      // fall back to a v1 Account Link (Stripe accepts those for v2 accounts with
+      // the full Dashboard) and log why, so one Stripe quirk doesn't strand a host.
+      let link: { url?: string };
+      try {
+        link = await callV2<{ url?: string }>("POST", "/v2/core/account_links", {
+          json: {
+            account: accountId,
+            use_case: {
+              type: "account_onboarding",
+              account_onboarding: { configurations: ["merchant"], refresh_url: refreshUrl, return_url: returnUrl },
+            },
           },
-        },
-      });
+        });
+      } catch (error) {
+        if (!(error instanceof StripeError) || error.status !== 400) throw error;
+        console.error("Stripe v2 account link refused, trying v1:", error.logDetail);
+        link = await call<{ url?: string }>("POST", "/v1/account_links", {
+          account: accountId,
+          refresh_url: refreshUrl,
+          return_url: returnUrl,
+          type: "account_onboarding",
+        });
+      }
       if (!link.url || !/^https:\/\/(connect|accounts)\.stripe\.com\//.test(link.url)) {
         throw new StripeError("Stripe returned an unexpected onboarding link", 502);
       }

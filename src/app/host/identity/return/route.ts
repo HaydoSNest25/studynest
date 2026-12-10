@@ -1,3 +1,4 @@
+import { stripeLogDetail } from "@/modules/payouts/stripe";
 import { redirect } from "next/navigation";
 import { getDb } from "@/db";
 import { requireUser } from "@/modules/auth/server";
@@ -13,7 +14,7 @@ export async function GET() {
     try {
       await refreshIdentityCheck(getDb(), stripe, me.id);
     } catch (error) {
-      console.error("Stripe Identity check failed:", error instanceof Error ? error.message : "unknown");
+      console.error("Stripe Identity check failed:", stripeLogDetail(error));
     }
   }
   redirect("/host?identity=checked");
