@@ -52,7 +52,7 @@ test("an approved host adds a room, staff approve it, and the host can pause it"
     const blob = await new Promise<Blob>((r) => canvas.toBlob((b) => r(b!), "image/jpeg", 0.9));
     return Array.from(new Uint8Array(await blob.arrayBuffer()));
   });
-  await page.locator('input[type="file"]').setInputFiles({ name: "room.jpg", mimeType: "image/jpeg", buffer: Buffer.from(photo) });
+  await page.getByLabel("Add photos").setInputFiles({ name: "room.jpg", mimeType: "image/jpeg", buffer: Buffer.from(photo) });
   await expect(page.getByText("1 photo uploaded.")).toBeVisible();
   const img = page.getByRole("img", { name: "Photo 1 of this listing" });
   await expect(img).toBeVisible();
@@ -126,6 +126,13 @@ test("an approved host adds a room, staff approve it, and the host can pause it"
   await expect(page.getByText("This is a copy of your other listing.")).toBeVisible();
   await expect(page.getByText("Status: Draft")).toBeVisible();
   await expect(page.getByLabel("Headline")).toHaveValue(`${title} (copy)`);
+
+  // A profile photo waits for the team to check it.
+  await page.goto("/host");
+  await page.waitForLoadState("networkidle"); // the uploader works once the page is interactive
+  await page.getByLabel("Add a photo of you").setInputFiles({ name: "me.jpg", mimeType: "image/jpeg", buffer: Buffer.from(photo) });
+  await expect(page.getByText("Photo waiting for our team to check")).toBeVisible({ timeout: 15_000 });
+  await expect(page.getByRole("img", { name: "Your profile photo" })).toBeVisible();
 });
 
 test("hosts who aren't approved yet can't add rooms", async ({ page }) => {

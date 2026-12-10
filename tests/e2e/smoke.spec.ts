@@ -26,3 +26,13 @@ test("robots.txt blocks crawlers while private", async ({ request }) => {
   const body = await (await request.get("/robots.txt")).text();
   expect(body).toMatch(/Disallow: \//);
 });
+
+test("the map frame has its own policy and is closed to strangers", async ({ request }) => {
+  const res = await request.get("/maps/area?lat=-35.1&lng=147.3&r=900");
+  expect(res.status()).toBe(404);
+  expect(res.headers()["content-security-policy"]).toContain("frame-ancestors 'self'");
+  expect(res.headers()["x-frame-options"]).toBe("SAMEORIGIN");
+  // Every other page keeps the strict policy without Google's allowances.
+  const home = await request.get("/");
+  expect(home.headers()["content-security-policy"]).not.toContain("googleapis");
+});

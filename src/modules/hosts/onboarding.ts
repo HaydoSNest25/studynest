@@ -2,7 +2,7 @@
 // can come back later), then submits for review. Staff check photo ID on a call,
 // record that they saw it (never a copy), and approve, ask for changes or decline.
 // Every step is written to the audit log in the same transaction.
-import { desc, eq, sql } from "drizzle-orm";
+import { and, desc, eq, sql } from "drizzle-orm";
 import { z } from "zod";
 import type { Database } from "@/db/client";
 import {
@@ -192,7 +192,7 @@ export async function submitForReview(db: Database, userId: string, now = new Da
 
 // ---- Staff review ----
 
-export async function listHosts(db: Database, status?: HostStatus) {
+export async function listHosts(db: Database, status?: HostStatus, photoPending = false) {
   return db
     .select({
       userId: hostProfiles.userId,
@@ -203,10 +203,16 @@ export async function listHosts(db: Database, status?: HostStatus) {
       status: hostProfiles.status,
       submittedAt: hostProfiles.submittedAt,
       updatedAt: hostProfiles.updatedAt,
+      photoPending: sql<boolean>`(${hostProfiles.photoKey} is not null and ${hostProfiles.photoApprovedAt} is null)`,
     })
     .from(hostProfiles)
     .innerJoin(users, eq(users.id, hostProfiles.userId))
-    .where(status ? eq(hostProfiles.status, status) : undefined)
+    .where(
+      and(
+        status ? eq(hostProfiles.status, status) : undefined,
+        photoPending ? sql`${hostProfiles.photoKey} is not null and ${hostProfiles.photoApprovedAt} is null` : undefined,
+      ),
+    )
     // Oldest submission first, so nobody waits at the back of the queue.
     .orderBy(sql`${hostProfiles.submittedAt} asc nulls last`, desc(hostProfiles.updatedAt))
     .limit(200);

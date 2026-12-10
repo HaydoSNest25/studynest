@@ -22,6 +22,9 @@ import { listPhotos, MAX_PHOTOS } from "@/modules/photos/listing-photos";
 import { photoStore } from "@/modules/photos/store";
 import { confirmListingDetails, copyListing, coverListingPhoto, deleteListingPhoto, pauseListing, removeListing, sendListing } from "../actions";
 import { ListingForm } from "./listing-form";
+import { AreaMap } from "@/components/maps/area-map";
+import { approximateArea } from "@/modules/maps/maps";
+import { mapsBrowserKey } from "@/modules/maps/server";
 import { PhotoUploader } from "./photo-uploader";
 
 export default function ListingPage(props: PageProps<"/host/listings/[id]">) {
@@ -58,6 +61,7 @@ async function Content({ params, searchParams }: PageProps<"/host/listings/[id]"
   const canSend = (l.status === "draft" || l.status === "changes_requested") && missing.length === 0;
   const [rates, maxPlaces] = await Promise.all([currentFeeRates(), getPlatformSetting(db, "max_student_rooms_per_host")]);
   const check = reconfirmState(l);
+  const mapsKey = mapsBrowserKey();
   const live = l.status === "approved" || l.status === "paused";
   const weeklyFee = l.weeklyPriceCents ? feeOn(l.weeklyPriceCents * l.studentPlaces, rates) : null;
 
@@ -216,6 +220,27 @@ async function Content({ params, searchParams }: PageProps<"/host/listings/[id]"
           <p className="mt-2 text-sm text-zinc-500">Changing photos sends the listing back to our team to check.</p>
         )}
       </section>
+
+      {mapsKey && (
+        <section id="location" className={box}>
+          <h2 className="mb-1 text-lg font-semibold">Location</h2>
+          {l.latitude != null && l.longitude != null ? (
+            <>
+              <p className="mb-3 text-sm text-zinc-600">
+                Students will see roughly this area, never your street address. We share the address only once a stay
+                is agreed.
+              </p>
+              <AreaMap area={approximateArea({ lat: l.latitude, lng: l.longitude })} label="Map of the area students will see" />
+            </>
+          ) : (
+            <p className="text-sm text-zinc-600">
+              {l.geocodedAddress
+                ? "We couldn't find this address on the map. Check the street address and suburb, then save again."
+                : "Add the street address and suburb, then save, to see the area students will see."}
+            </p>
+          )}
+        </section>
+      )}
 
       {editable ? (
         <div className={box}>

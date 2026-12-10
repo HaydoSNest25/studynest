@@ -228,3 +228,27 @@ describe("host listings", () => {
     await expect(db.update(platformSettings).set({ value: 9 })).rejects.toThrow();
   });
 });
+
+describe("map location", () => {
+  it("looks the address up once per change, and clears it when the address goes", async () => {
+    const { updateListingLocation } = await import("@/modules/maps/maps");
+    const id = await createListing(db, "cat");
+    await saveListing(db, "cat", id, { ...complete, studentPlaces: "1" });
+    const asked: string[] = [];
+    const geocode = async (a: string) => (asked.push(a), { lat: -35.12, lng: 147.36 });
+    await updateListingLocation(db, "cat", id, geocode);
+    await updateListingLocation(db, "cat", id, geocode); // unchanged address: no second lookup
+    expect(asked).toEqual(["12 Example Street, Turvey Park, Wagga Wagga NSW 2650, Australia"]);
+    expect(await getHostListing(db, "cat", id)).toMatchObject({ latitude: -35.12, longitude: 147.36 });
+    await updateListingLocation(db, "ann", id, geocode); // not their listing
+    await saveListing(db, "cat", id, { ...complete, streetAddress: "", studentPlaces: "1" });
+    await updateListingLocation(db, "cat", id, geocode);
+    expect(await getHostListing(db, "cat", id)).toMatchObject({ latitude: null, longitude: null, geocodedAddress: null });
+    // A failed lookup leaves things as they are, to retry on the next save.
+    await saveListing(db, "cat", id, { ...complete, studentPlaces: "1" });
+    await updateListingLocation(db, "cat", id, async () => {
+      throw new Error("OVER_QUERY_LIMIT");
+    });
+    expect((await getHostListing(db, "cat", id))!.geocodedAddress).toBeNull();
+  });
+});

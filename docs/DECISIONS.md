@@ -2,6 +2,14 @@
 
 Newest first. Each entry: date, decision, who approved, why, cost.
 
+## D-013 · 10 Dec 2026 · Google Maps, capped at the free tier (Hayden)
+- Google Maps Platform: Geocoding (server key, once per address change), Maps JavaScript (browser key
+  limited to our site), Places for address autocomplete later. Daily quotas of 300 requests per API
+  keep us under the free 10,000 a month; A$1 budget alert. Students see only a ~1 km area, never the
+  exact point; staff see both.
+- Maps run inside a same-origin frame (/maps/area, signed-in only) with Google's content policy, so the
+  rest of the site keeps the strict policy (D-008). Without keys, maps are hidden.
+
 ## D-012 · 10 Dec 2026 · Police checks before rooms go live (Hayden)
 - No room goes live (approved, or resumed after a pause) until every adult in the home, the host
   included, has a current clear National Police Check. Hosts can still be approved and set up rooms.

@@ -56,8 +56,13 @@ Status key: done · in progress · next · later
 15a. done — Police checks (D-012): staff record a check per adult (outcome and dates only, 3-year
    validity); rooms can't be approved or resumed until the household is clear; host sees status and a
    timeline step. Provider integration slot ready (interface only) pending Hayden's provider choice.
-Next in Phase 2 (Hayden asked 10 Dec 2026 to build out the whole host side):
-M15b background-check slot + host public profile, M16 Google Maps (free tier, capped), M17 ledger,
+15b. done — Host profile: photo of the host (private storage, location data stripped, staff approve
+   each new photo), "how students will see you" preview with first name, area, intro and ID/police
+   badges. Staff queue "Photos to check".
+16. done — Google Maps (D-013): addresses looked up on save (server-side, once per change); hosts see
+   the area students will see; staff see the exact point and the area. Switches on when Hayden adds the
+   two keys. Address autocomplete is a later polish.
+Next in Phase 2 (Hayden asked 10 Dec 2026 to build out the whole host side): M17 ledger,
 receipts and exports.
 Not in Phase 2: charging rent (needs bookings, Phase 3), host agreement (needs lawyer-reviewed
 wording), phone verification by SMS (paid), under-18 placements.
