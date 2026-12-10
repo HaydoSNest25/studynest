@@ -1,3 +1,7 @@
 ignoredBuiltDependencies:
   - sharp
   - unrs-resolver
+# Security: force patched versions of packages pulled in by our dependencies.
+overrides:
+  # GHSA-mrhx-c7xc-m3w5 (via @vercel/blob > @vercel/oidc > @vercel/cli-config)
+  zod@<4.6.6: ^4.6.6
