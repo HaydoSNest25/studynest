@@ -4,6 +4,8 @@
 - https://studynest-ten-zeta.vercel.app, protected by Vercel Authentication. Every merge to `main`
   redeploys it. Hobby is non-commercial: it must not host the public business site.
 - Settings live in Vercel > Project > Settings > Environment Variables (see the table below).
+- Server code runs in Sydney (`syd1`, set in `vercel.json`) next to the Neon database in Sydney.
+  Vercel's default is Washington DC, which made every database call cross the Pacific and time out.
 - Database changes: GitHub > Actions > **Migrate database** > Run workflow > type `migrate`.
 - Photo storage: a **private** Vercel Blob store connected to the project (Storage > Create > Blob >
   Private, connect to all environments, then redeploy). Vercel then sets `BLOB_STORE_ID` and the app signs
