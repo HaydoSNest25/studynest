@@ -17,7 +17,8 @@ Next.js in this repo is newer than most training data: see `AGENTS.md` and `node
 - Record decisions in `docs/DECISIONS.md`; update `docs/SESSION_HANDOVER.md` at the end of each session.
 
 ## Commands
-`pnpm dev` · `pnpm check` (lint + typecheck + unit tests) · `pnpm build` · `pnpm test:e2e`
+`pnpm dev` · `pnpm check` (lint + typecheck + unit tests) · `pnpm test:db` (needs TEST_DATABASE_URL, a *_test db) ·
+`pnpm build` · `pnpm test:e2e` · `pnpm db:generate` / `pnpm db:migrate` (see docs/DATABASE_SCHEMA.md)
 
 ## Layout
 `src/app` routes (public, student, host, admin route groups as they are built) ·

@@ -5,9 +5,9 @@ Status key: done · in progress · next · later
 ## Phase 1: Foundation
 1. done — Scaffold: Next.js app, CI, lint, type check, unit + e2e test harness, core docs,
    security headers, health check, Dockerfile, money helpers (integer cents).
-2. next — Database foundation: Postgres + Drizzle migrations; users, roles, profiles, audit log,
+2. done — Database foundation: Postgres + Drizzle migrations; users, roles, profiles, audit log,
    versioned commercial settings (management fee as effective-dated basis points).
-3. Authentication and authorisation: Better Auth; student, host, staff, admin roles; MFA for staff.
+3. next — Authentication and authorisation: Better Auth; student, host, staff, admin roles; MFA for staff.
 4. Design system and public website: core pages, working host earnings calculator using stored
    fee settings, contact form saved to the database. Needs brand assets or approved neutral design.
 5. Basic administration: users, enquiries inbox, commercial settings with audit trail.

@@ -5,7 +5,7 @@ import { z } from "zod";
 // Add new variables here and to .env.example together.
 const envSchema = z.object({
   NODE_ENV: z.enum(["development", "test", "production"]).default("development"),
-  DATABASE_URL: z.url().optional(), // required from milestone 2
+  DATABASE_URL: z.url().optional(), // required once pages read the database (milestone 3)
 });
 
 export type Env = z.infer<typeof envSchema>;
