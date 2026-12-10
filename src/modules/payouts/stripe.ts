@@ -16,6 +16,17 @@ export class StripeError extends Error {
   }
 }
 
+/**
+ * What to tell a person when a Stripe call fails. A refused key (401/403) is a
+ * setup problem on our side, not an outage, so don't send them away to retry.
+ */
+export function stripeFailureMessage(error: StripeError): string {
+  if (error.status === 401 || error.status === 403) {
+    return "This isn't working on our side right now. We're fixing it; please try again later or send us a message.";
+  }
+  return "Stripe couldn't be reached. Please try again in a few minutes.";
+}
+
 export type StripeAccount = {
   id: string;
   livemode: boolean;
@@ -25,11 +36,49 @@ export type StripeAccount = {
   requirementsDue: number;
 };
 
+export type StripePayout = {
+  id: string;
+  amountCents: number;
+  currency: string;
+  arrivalDate: string; // YYYY-MM-DD
+  status: "paid" | "pending" | "in_transit" | "canceled" | "failed";
+  automatic: boolean;
+};
+
+export type StripeBalance = {
+  // AUD only: hosts' accounts are Australian. Other currencies are ignored.
+  availableCents: number;
+  pendingCents: number;
+};
+
 export type StripeConnect = {
   createAccount(input: { email: string; userId: string }): Promise<StripeAccount>;
   retrieveAccount(accountId: string): Promise<StripeAccount>;
   createOnboardingLink(input: { accountId: string; refreshUrl: string; returnUrl: string }): Promise<string>;
+  /** Most recent payouts from the host's Stripe balance to their bank, newest first. */
+  listPayouts(accountId: string, limit?: number): Promise<StripePayout[]>;
+  retrieveBalance(accountId: string): Promise<StripeBalance>;
 };
+
+type RawPayout = { id: string; amount: number; currency: string; arrival_date: number; status: string; automatic?: boolean };
+type RawBalance = { available?: { amount: number; currency: string }[]; pending?: { amount: number; currency: string }[] };
+
+const PAYOUT_STATUSES = new Set(["paid", "pending", "in_transit", "canceled", "failed"]);
+
+function toPayout(raw: RawPayout): StripePayout {
+  if (!/^po_[A-Za-z0-9]+$/.test(raw.id) || !Number.isSafeInteger(raw.amount)) throw new StripeError("Stripe returned an unexpected payout", 502);
+  return {
+    id: raw.id,
+    amountCents: raw.amount,
+    currency: raw.currency.toUpperCase(),
+    arrivalDate: new Intl.DateTimeFormat("en-CA", { timeZone: "Australia/Sydney" }).format(new Date(raw.arrival_date * 1000)),
+    status: (PAYOUT_STATUSES.has(raw.status) ? raw.status : "pending") as StripePayout["status"],
+    automatic: raw.automatic !== false,
+  };
+}
+
+const sumAud = (list: { amount: number; currency: string }[] | undefined) =>
+  (list ?? []).filter((b) => b.currency === "aud").reduce((n, b) => n + b.amount, 0);
 
 type RawAccount = {
   id: string;
@@ -60,6 +109,7 @@ export type StripeCall = <T>(
   path: string,
   params?: Record<string, string>,
   idempotencyKey?: string,
+  onBehalfOf?: string,
 ) => Promise<T>;
 
 /** A minimal Stripe API caller. TEST keys only until legal advice is in (D-010). */
@@ -67,24 +117,29 @@ export function stripeCaller(secretKey: string, fetchImpl: typeof fetch = fetch)
   // Belt and braces with env.ts: this code must never touch live money until the
   // licence question is answered.
   if (!/^(sk|rk)_test_/.test(secretKey)) throw new Error("Only Stripe test keys are allowed");
-  return async function call<T>(method: "GET" | "POST", path: string, params?: Record<string, string>, idempotencyKey?: string): Promise<T> {
-    const response = await fetchImpl(`https://api.stripe.com${path}`, {
+  return async function call<T>(method: "GET" | "POST", path: string, params?: Record<string, string>, idempotencyKey?: string, onBehalfOf?: string): Promise<T> {
+    // GET parameters go in the query string; POST parameters in the body.
+    const query = method === "GET" && params ? `?${new URLSearchParams(params)}` : "";
+    const body = method === "POST" && params ? new URLSearchParams(params).toString() : undefined;
+    const response = await fetchImpl(`https://api.stripe.com${path}${query}`, {
       method,
       headers: {
         Authorization: `Bearer ${secretKey}`,
-        ...(params ? { "Content-Type": "application/x-www-form-urlencoded" } : {}),
+        ...(body ? { "Content-Type": "application/x-www-form-urlencoded" } : {}),
         ...(idempotencyKey ? { "Idempotency-Key": idempotencyKey } : {}),
+        // Read from the host's own connected account (their balance and payouts).
+        ...(onBehalfOf ? { "Stripe-Account": onBehalfOf } : {}),
       },
-      body: params ? new URLSearchParams(params).toString() : undefined,
+      body,
       cache: "no-store",
     });
-    const body = (await response.json().catch(() => null)) as (T & { error?: { code?: string; type?: string } }) | null;
-    if (!response.ok || !body) {
+    const json = (await response.json().catch(() => null)) as (T & { error?: { code?: string; type?: string } }) | null;
+    if (!response.ok || !json) {
       // Status and error code only: Stripe's messages can echo personal details.
-      const code = body?.error?.code ?? body?.error?.type;
+      const code = json?.error?.code ?? json?.error?.type;
       throw new StripeError(`Stripe request failed (HTTP ${response.status}${code ? `, ${code}` : ""})`, response.status, code);
     }
-    return body;
+    return json;
   };
 }
 
@@ -129,6 +184,18 @@ export function stripeConnect(secretKey: string, fetchImpl: typeof fetch = fetch
         throw new StripeError("Stripe returned an unexpected onboarding link", 502);
       }
       return link.url;
+    },
+
+    async listPayouts(accountId, limit = 24) {
+      if (!ACCOUNT_ID.test(accountId)) throw new StripeError("Invalid account id", 400);
+      const list = await call<{ data?: RawPayout[] }>("GET", "/v1/payouts", { limit: String(Math.min(Math.max(limit, 1), 100)) }, undefined, accountId);
+      return (list.data ?? []).map(toPayout);
+    },
+
+    async retrieveBalance(accountId) {
+      if (!ACCOUNT_ID.test(accountId)) throw new StripeError("Invalid account id", 400);
+      const raw = await call<RawBalance>("GET", "/v1/balance", undefined, undefined, accountId);
+      return { availableCents: sumAud(raw.available), pendingCents: sumAud(raw.pending) };
     },
   };
 }

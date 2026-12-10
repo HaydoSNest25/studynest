@@ -495,6 +495,9 @@ function Payouts({ account, managementFeeBps }: { account: PayoutAccount | null;
             <button type="submit" className={quiet}>Check status</button>
           </form>
         )}
+        <Link href="/host/payments" className="self-center text-sm font-medium text-brand-700 underline">
+          Payouts, receipts and statements
+        </Link>
       </div>
     </Panel>
   );

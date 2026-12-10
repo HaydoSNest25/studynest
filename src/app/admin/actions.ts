@@ -12,6 +12,7 @@ import {
   settingChangeSchema,
 } from "@/modules/admin/admin";
 import { requireUser } from "@/modules/auth/server";
+import { changeGstRegistration, gstRegistrationSchema, LedgerError } from "@/modules/ledger/ledger";
 import { siteConfig } from "@/lib/site";
 import { emailSender } from "@/modules/email/server";
 import { hostDecisionEmail } from "@/modules/email/templates";
@@ -155,6 +156,19 @@ export async function reviewListingApplication(form: FormData) {
       : false;
     if (!emailed) throw new AdminError("Decision saved, but the email to the host failed. Please contact them directly.");
   });
+}
+
+export async function updateGstRegistration(form: FormData) {
+  const me = await requireUser({ roles: ["admin"] });
+  const parsed = gstRegistrationSchema.safeParse(Object.fromEntries(form));
+  if (!parsed.success) back("/admin/settings", { error: parsed.error.issues[0]!.message });
+  try {
+    await changeGstRegistration(getDb(), me, parsed.data);
+  } catch (error) {
+    if (error instanceof LedgerError) back("/admin/settings", { error: error.message });
+    throw error;
+  }
+  back("/admin/settings", { ok: "GST registration saved. Receipts dated from then will show GST." });
 }
 
 export async function updateRoomLimit(form: FormData) {

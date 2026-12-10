@@ -2,6 +2,20 @@
 
 Newest first. Each entry: date, decision, who approved, why, cost.
 
+## D-014 · 10 Dec 2026 · Money ledger, receipts and GST wording (Claude, within Hayden's host build-out ask)
+- Every amount between StudyNest and a host goes in an append-only ledger (`ledger_entries`, database
+  trigger): integer cents, a numbered document (SN-000001...), corrections as new entries, never edits.
+  Rent and the management fee from bookings (Phase 3) use the same table and receipts.
+- StudyNest isn't registered for GST, so documents are "Receipts" that say no GST is included. Only once
+  an admin records GST registration (Fees and rates, from a date, no backdating) do our fees become
+  "Tax invoices" showing the GST inside (GST-inclusive, D-007). Business name and ABN come from
+  BUSINESS_LEGAL_NAME / BUSINESS_ABN.
+- Police check fees (D-012) are recorded by staff when paid and refunded after the host's first
+  successful hosting; nothing is charged by card yet (no provider contract or price yet).
+- Statements per Australian financial year, printable (browser "Save as PDF", no PDF library) and CSV.
+- Host Payments page reads the host's own Stripe balance and payouts live (test mode, D-010); nothing
+  from Stripe is stored.
+
 ## D-013 · 10 Dec 2026 · Google Maps, capped at the free tier (Hayden)
 - Google Maps Platform: Geocoding (server key, once per address change), Maps JavaScript (browser key
   limited to our site), Places for address autocomplete later. Daily quotas of 300 requests per API

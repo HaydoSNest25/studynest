@@ -25,6 +25,7 @@ Source of truth: `src/db/schema.ts` plus migrations in `db/migrations` (never ed
 | `conversation_reads` | Last message each person has read | One row per person per conversation; a null user means the StudyNest team. Drives unread counts. |
 | `message_reports` | A member's report about a message | Reason, status (open, resolved), who resolved it. One report per person per message. |
 | `host_background_checks` | Police checks for a host and the other adults in the home (milestone 15) | Name, host or other adult, provider (manual for now), status (requested, in progress, clear, needs review, withdrawn), certificate date, expiry (3 years), short note, who recorded it. Never the certificate or its number. Withdrawn rows are kept. |
+| `ledger_entries` | Money between StudyNest and a host, one numbered receipt each (milestone 17b, D-014) | Kind (rent received, management fee, police check fee, its refund, correction), amount and GST in cents, date, how paid, document number SN-000001…, link to the fee a refund repays or the entry a correction cancels. Append-only (trigger); hosts can't be deleted while they have entries. |
 | `listing_photos` | Photos of a listing | Storage key (file in private storage), size, width, height, order (first is the cover). |
 | `commercial_settings` | Fees and rates in basis points | Versioned by `effective_from`; append-only; value 0–10000; reason required. Seeded: management fee 1300 (13%), GST 1000 (10%). |
 

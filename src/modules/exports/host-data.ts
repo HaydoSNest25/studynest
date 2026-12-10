@@ -10,6 +10,7 @@ import {
   hostPayoutAccounts,
   hostProfiles,
   identityChecks,
+  ledgerEntries,
   listingPhotos,
   listings,
   messages,
@@ -30,7 +31,7 @@ export async function personalDataExport(db: Database, userId: string, now = new
     .from(users)
     .where(eq(users.id, userId));
   if (!user) return null;
-  const [roles, [profile], [host], myListings, checks, [idCheck], [payout], ids, convos] = await Promise.all([
+  const [roles, [profile], [host], myListings, checks, [idCheck], [payout], ids, convos, money] = await Promise.all([
     db.select({ role: userRoles.role, grantedAt: userRoles.grantedAt }).from(userRoles).where(eq(userRoles.userId, userId)),
     db.select({ givenName: profiles.givenName, familyName: profiles.familyName, phone: profiles.phone }).from(profiles).where(eq(profiles.userId, userId)),
     db.select().from(hostProfiles).where(eq(hostProfiles.userId, userId)),
@@ -49,6 +50,19 @@ export async function personalDataExport(db: Database, userId: string, now = new
       .where(eq(hostPayoutAccounts.userId, userId)),
     db.select({ method: identityChecks.method, documentType: identityChecks.documentType, checkedAt: identityChecks.checkedAt }).from(identityChecks).where(eq(identityChecks.userId, userId)),
     db.select().from(conversations).where(or(eq(conversations.hostId, userId), eq(conversations.studentId, userId))).orderBy(asc(conversations.id)),
+    db
+      .select({
+        documentNumber: ledgerEntries.documentNumber,
+        kind: ledgerEntries.kind,
+        date: ledgerEntries.occurredOn,
+        amountCents: ledgerEntries.amountCents,
+        gstCents: ledgerEntries.gstCents,
+        description: ledgerEntries.description,
+        paymentMethod: ledgerEntries.paymentMethod,
+      })
+      .from(ledgerEntries)
+      .where(eq(ledgerEntries.hostId, userId))
+      .orderBy(asc(ledgerEntries.id)),
   ]);
   const listingIds = myListings.map((l) => l.id);
   const photoCounts = listingIds.length
@@ -76,6 +90,7 @@ export async function personalDataExport(db: Database, userId: string, now = new
           stripeIdentity: idCheck ?? null,
           policeChecks: checks,
           payoutAccount: payout ?? null,
+          moneyRecords: money,
         }
       : null,
     listings: myListings.map((l) => ({ ...omit(l, ["reviewedBy", "hostId"]), photos: photoCounts.filter((p) => p.listingId === l.id).length })),

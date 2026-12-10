@@ -4,14 +4,17 @@ import { getDb } from "@/db";
 import { requireUser } from "@/modules/auth/server";
 import { PayoutError, refreshPayoutStatus, startPayoutSetup } from "@/modules/payouts/payouts";
 import { payoutsClient } from "@/modules/payouts/server";
-import { StripeError } from "@/modules/payouts/stripe";
+import { StripeError, stripeFailureMessage } from "@/modules/payouts/stripe";
 
-const fail = (message: string) => redirect(`/host?error=${encodeURIComponent(message)}`);
+// Buttons live on Hosting and on Payments; send people back to the page they used.
+const pageOf = (form?: FormData) => (form?.get("from") === "payments" ? "/host/payments" : "/host");
+const failOn = (page: string) => (message: string) => redirect(`${page}?error=${encodeURIComponent(message)}`);
 
 // Creates the host's Stripe account (first time only; later clicks reuse it), then hands over to the
 // /host/payouts/start route, which sends the browser to Stripe. Done in two steps
 // because the site's security policy only lets forms submit to StudyNest itself.
-export async function beginPayoutSetup() {
+export async function beginPayoutSetup(form?: FormData) {
+  const fail = failOn(pageOf(form));
   const me = await requireUser({ roles: ["host"] });
   const stripe = payoutsClient();
   if (!stripe) fail("Payout setup isn't switched on yet.");
@@ -21,14 +24,15 @@ export async function beginPayoutSetup() {
     if (error instanceof PayoutError) fail(error.message);
     if (error instanceof StripeError) {
       console.error("Payout setup failed:", error.message);
-      fail("Stripe couldn't be reached. Please try again in a few minutes.");
+      fail(stripeFailureMessage(error));
     }
     throw error;
   }
   redirect("/host/payouts/start");
 }
 
-export async function checkPayoutStatus() {
+export async function checkPayoutStatus(form?: FormData) {
+  const fail = failOn(pageOf(form));
   const me = await requireUser({ roles: ["host"] });
   const stripe = payoutsClient();
   if (!stripe) fail("Payout setup isn't switched on yet.");
@@ -41,5 +45,5 @@ export async function checkPayoutStatus() {
     }
     throw error;
   }
-  redirect("/host?payouts=checked");
+  redirect(`${pageOf(form)}?payouts=checked`);
 }

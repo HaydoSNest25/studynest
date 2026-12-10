@@ -17,6 +17,7 @@ import {
   text,
   timestamp,
   uniqueIndex,
+  type AnyPgColumn,
 } from "drizzle-orm/pg-core";
 
 const createdAt = () => timestamp("created_at", { withTimezone: true }).notNull().defaultNow();
@@ -319,7 +320,7 @@ export const identityChecks = pgTable(
 
 // ---- Operating rules (milestone 8) ----
 
-export const platformSettingKey = pgEnum("platform_setting_key", ["max_student_rooms_per_host"]);
+export const platformSettingKey = pgEnum("platform_setting_key", ["max_student_rooms_per_host", "gst_registered"]);
 
 // Versioned operating rules that aren't money, e.g. the most student rooms one host
 // may offer (NSW: 5+ unrelated residents can make a home a registrable boarding
@@ -630,5 +631,63 @@ export const hostBackgroundChecks = pgTable(
     check("host_background_checks_name_length", sql`length(${t.subjectName}) between 2 and 120`),
     check("host_background_checks_note_length", sql`${t.note} is null or length(${t.note}) <= 500`),
     check("host_background_checks_dates", sql`${t.status} <> 'clear' or (${t.checkedOn} is not null and ${t.expiresOn} > ${t.checkedOn})`),
+  ],
+);
+
+// ---- Money ledger (milestone 17b) ----
+
+// Every amount of money between StudyNest and a host, in integer cents, from the
+// host's point of view. Append-only (database trigger): a mistake is fixed with a
+// "correction" entry that cancels the original, never by editing it. Each entry
+// has its own document number, which is what appears on the host's receipt.
+// Rent and the management fee arrive with bookings (Phase 3); police check fees
+// and refunds are recorded by staff now.
+export const ledgerEntryKind = pgEnum("ledger_entry_kind", [
+  "rent_received",
+  "management_fee",
+  "police_check_fee",
+  "police_check_refund",
+  "correction",
+]);
+
+export const ledgerEntries = pgTable(
+  "ledger_entries",
+  {
+    id: bigserial("id", { mode: "number" }).primaryKey(),
+    // Financial records must outlive a closed account (tax records are kept 5 years).
+    hostId: text("host_id")
+      .notNull()
+      .references(() => users.id, { onDelete: "restrict" }),
+    kind: ledgerEntryKind("kind").notNull(),
+    amountCents: integer("amount_cents").notNull(),
+    // GST included in the amount. Zero while StudyNest isn't registered for GST.
+    gstCents: integer("gst_cents").notNull().default(0),
+    description: text("description").notNull(),
+    occurredOn: date("occurred_on", { mode: "string" }).notNull(),
+    paymentMethod: text("payment_method"),
+    documentNumber: text("document_number")
+      .notNull()
+      .default(sql`('SN-' || lpad(nextval('ledger_document_seq')::text, 6, '0'))`),
+    // A correction points at the entry it cancels; a refund at the fee it refunds.
+    reversesEntryId: bigint("reverses_entry_id", { mode: "number" }).references((): AnyPgColumn => ledgerEntries.id),
+    refundsEntryId: bigint("refunds_entry_id", { mode: "number" }).references((): AnyPgColumn => ledgerEntries.id),
+    // Phase 3: the booking and Stripe object this came from (for idempotent imports).
+    bookingRef: text("booking_ref"),
+    stripeObjectId: text("stripe_object_id"),
+    recordedBy: text("recorded_by").references(() => users.id, { onDelete: "set null" }),
+    createdAt: createdAt(),
+  },
+  (t) => [
+    index("ledger_entries_host_idx").on(t.hostId, t.occurredOn),
+    uniqueIndex("ledger_entries_document_uq").on(t.documentNumber),
+    uniqueIndex("ledger_entries_stripe_uq").on(t.stripeObjectId),
+    uniqueIndex("ledger_entries_reverses_uq").on(t.reversesEntryId),
+    index("ledger_entries_refunds_idx").on(t.refundsEntryId),
+    check("ledger_entries_amount_positive", sql`${t.amountCents} > 0`),
+    check("ledger_entries_gst_range", sql`${t.gstCents} >= 0 and ${t.gstCents} <= ${t.amountCents}`),
+    check("ledger_entries_description_length", sql`length(${t.description}) between 2 and 200`),
+    check("ledger_entries_method_length", sql`${t.paymentMethod} is null or length(${t.paymentMethod}) <= 60`),
+    check("ledger_entries_correction_link", sql`(${t.kind} = 'correction') = (${t.reversesEntryId} is not null)`),
+    check("ledger_entries_refund_link", sql`(${t.kind} = 'police_check_refund') = (${t.refundsEntryId} is not null)`),
   ],
 );

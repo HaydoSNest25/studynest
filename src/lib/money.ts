@@ -41,3 +41,25 @@ export function formatAud(amount: Cents): string {
     amount / 100,
   );
 }
+
+/**
+ * The GST contained in a GST-inclusive amount, e.g. 1/11th at a 10% rate:
+ * amount * rate / (10000 + rate), rounded half up to the cent. Integer maths only.
+ */
+export function gstIncluded(amount: Cents, gstRate: BasisPoints): Cents {
+  assertWholeNonNegative(amount, "amount");
+  assertWholeNonNegative(gstRate, "gstRate");
+  if (gstRate > 10_000) throw new RangeError(`gstRate cannot exceed 10000 bps, got ${gstRate}`);
+  const divisor = 10_000 + gstRate;
+  const product = amount * gstRate;
+  if (!Number.isSafeInteger(product * 2)) throw new RangeError("amount too large");
+  return Math.floor((product * 2 + divisor) / (divisor * 2));
+}
+
+/** Parses a dollar amount typed by a person ("60", "59.90", "$1,234.50") into cents, or null. */
+export function parseAudToCents(input: string): Cents | null {
+  const clean = input.trim().replace(/^\$/, "").replace(/,/g, "");
+  if (!/^\d{1,7}(\.\d{1,2})?$/.test(clean)) return null;
+  const [dollars, fraction = ""] = clean.split(".");
+  return Number(dollars) * 100 + Number(fraction.padEnd(2, "0"));
+}

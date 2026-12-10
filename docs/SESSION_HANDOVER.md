@@ -63,7 +63,16 @@ frame route `src/app/maps/area`, `AreaMap` iframe component. Env GOOGLE_MAPS_SER
 NEXT_PUBLIC_GOOGLE_MAPS_BROWSER_KEY (Hayden sets them in Vercel). Migration 0013.
 
 Milestone 17a (exports): `src/modules/exports/` (toCsv with formula-injection guard, personalDataExport),
-routes `/host/listings-export` and `/account/my-data`. Ledger/receipts wait for Phase 3 bookings.
+routes `/host/listings-export` and `/account/my-data`.
+
+Milestone 17b (money, D-014): `src/modules/ledger/` (append-only ledger, receipts, GST registration,
+financial years, totals), host `/host/payments` (+ `documents/[id]`, `statement`, `statement/download`),
+staff "Money" panel on the admin host page, GST setting on Fees and rates. Stripe client reads the
+host's balance and payouts with the Stripe-Account header. Migration 0014 (note: a new enum value can't
+be used in the same migration, so `gst_registered` has no seed row; "no row" means not registered).
+Env BUSINESS_LEGAL_NAME / BUSINESS_ABN (optional). Vercel functions run in syd1 (vercel.json).
+Gotcha: a restricted Stripe key (rk_test_) without Connect/Identity write permissions gives 403
+more_permissions_required; use the standard sk_test_ secret key.
 
 Gotcha: if a page errors straight after a merge, check Vercel logs for "relation ... does not exist":
 Hayden hasn't run Migrate database yet.

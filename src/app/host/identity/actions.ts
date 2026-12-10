@@ -5,7 +5,7 @@ import { siteConfig } from "@/lib/site";
 import { requireUser } from "@/modules/auth/server";
 import { IdentityError, refreshIdentityCheck, startIdentityCheck } from "@/modules/identity/identity";
 import { identityClient } from "@/modules/identity/server";
-import { StripeError } from "@/modules/payouts/stripe";
+import { StripeError, stripeFailureMessage } from "@/modules/payouts/stripe";
 
 const fail = (message: string): never => redirect(`/host?error=${encodeURIComponent(message)}`);
 
@@ -13,7 +13,7 @@ function handle(error: unknown): never {
   if (error instanceof IdentityError) fail(error.message);
   if (error instanceof StripeError) {
     console.error("Stripe Identity request failed:", error.message);
-    fail("Stripe couldn't be reached. Please try again in a few minutes.");
+    fail(stripeFailureMessage(error));
   }
   throw error;
 }
