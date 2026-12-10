@@ -5,3 +5,8 @@
 - CI (`.github/workflows/ci.yml`) runs lint, type check, unit tests, build and e2e on every push
   and pull request.
 - Test failure cases, not just the happy path. Money logic must prove amounts always reconcile.
+- Database tests (`*.db.test.ts`, `pnpm test:db`) run login rules against real Postgres: sign-up roles,
+  email confirmation, wrong passwords, suspension, password reset, authenticator codes, audit records.
+- Browser tests (`tests/e2e/auth.spec.ts`) walk the real pages: sign-up, confirm, sign in, turn on an
+  authenticator app, sign in with a code, staff forced to set one up, rate limiting. CI gives them their
+  own `studynest_e2e` database. Each test uses its own visitor address so rate limits don't collide.

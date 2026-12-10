@@ -1,0 +1,103 @@
+import { base32 } from "@better-auth/utils/base32";
+import { createOTP } from "@better-auth/utils/otp";
+import { expect, test, type Page } from "@playwright/test";
+import postgres from "postgres";
+
+// Full login journey against a real database. Emails aren't readable here, so the
+// test confirms the address directly in the database (the email link itself is
+// covered by the database tests).
+const sql = postgres(process.env.DATABASE_URL!, { max: 1, onnotice: () => {} });
+test.afterAll(async () => sql.end());
+
+// Sign-in attempts are rate limited per visitor address. Give each test its own
+// address so reruns don't trip the limit (the limit itself is tested separately).
+test.beforeEach(async ({ page }) => {
+  const ip = `10.${Math.floor(Math.random() * 250)}.${Math.floor(Math.random() * 250)}.${Math.floor(Math.random() * 250)}`;
+  await page.setExtraHTTPHeaders({ "x-forwarded-for": ip });
+});
+
+const password = "a long and memorable test password";
+const uniqueEmail = (label: string) => `${label}-${Date.now()}-${Math.floor(Math.random() * 1e6)}@example.com`;
+
+async function signUp(page: Page, email: string, type: "a student" | "a host with a room") {
+  await page.goto("/sign-up");
+  await page.getByLabel(type).check();
+  await page.getByLabel("Full name").fill("Casey Tester");
+  await page.getByLabel("Email").fill(email);
+  await page.getByLabel("Password").fill(password);
+  await page.getByRole("button", { name: "Create account" }).click();
+  await expect(page.getByRole("status")).toContainText("Check your inbox");
+}
+
+async function signIn(page: Page, email: string) {
+  await page.goto("/sign-in");
+  await page.getByLabel("Email").fill(email);
+  await page.getByLabel("Password").fill(password);
+  await page.getByRole("button", { name: "Sign in" }).click();
+}
+
+const confirmEmail = (email: string) => sql`update users set email_verified = true where lower(email) = lower(${email})`;
+
+async function codeFor(key: string) {
+  return createOTP(new TextDecoder().decode(base32.decode(key))).totp();
+}
+
+test("signed-out visitors are sent to sign in", async ({ page }) => {
+  await page.goto("/account");
+  await expect(page).toHaveURL(/\/sign-in$/);
+});
+
+test("host signs up, confirms email, turns on an authenticator app and signs in with it", async ({ page }) => {
+  const email = uniqueEmail("host");
+  await signUp(page, email, "a host with a room");
+
+  await signIn(page, email);
+  await expect(page.getByRole("alert").filter({ hasText: /./ })).toContainText("confirm your email");
+
+  await confirmEmail(email);
+  await signIn(page, email);
+  await expect(page).toHaveURL(/\/account$/);
+  await expect(page.getByText("Host", { exact: true })).toBeVisible();
+
+  await page.getByRole("link", { name: "Set up" }).click();
+  await page.getByLabel("Your password").fill(password);
+  await page.getByRole("button", { name: "Set up authenticator app" }).click();
+  const key = (await page.locator("code").textContent())!.trim();
+  await page.getByLabel("6-digit code").fill(await codeFor(key));
+  await page.getByRole("button", { name: "Turn on" }).click();
+  await expect(page).toHaveURL(/\/account$/);
+  await expect(page.getByText(/^On ·/)).toBeVisible();
+
+  await page.getByRole("button", { name: "Sign out", exact: true }).click();
+  await expect(page).toHaveURL(/\/sign-in$/);
+
+  await signIn(page, email);
+  await expect(page).toHaveURL(/\/sign-in\/two-factor$/);
+  await page.getByLabel("6-digit code").fill(await codeFor(key));
+  await page.getByRole("button", { name: "Continue" }).click();
+  await expect(page).toHaveURL(/\/account$/);
+});
+
+test("staff without an authenticator app must set one up first", async ({ page }) => {
+  const email = uniqueEmail("staff");
+  await signUp(page, email, "a student");
+  await confirmEmail(email);
+  await sql`insert into user_roles (user_id, role) select id, 'staff' from users where lower(email) = lower(${email})`;
+  await signIn(page, email);
+  await expect(page).toHaveURL(/\/account\/security\?required=1$/);
+  await expect(page.getByRole("alert").filter({ hasText: /./ })).toContainText("must use an authenticator app");
+});
+
+test("repeated wrong passwords are slowed down", async ({ page }) => {
+  const email = uniqueEmail("nobody");
+  await page.goto("/sign-in");
+  const alert = page.getByRole("alert").filter({ hasText: /./ });
+  for (let attempt = 0; attempt < 6; attempt++) {
+    await page.getByLabel("Email").fill(email);
+    await page.getByLabel("Password").fill("not the right password");
+    await page.getByRole("button", { name: "Sign in" }).click();
+    await expect(alert).toBeVisible();
+    if ((await alert.textContent())?.includes("Too many attempts")) return;
+  }
+  throw new Error("expected the sixth attempt to be refused");
+});

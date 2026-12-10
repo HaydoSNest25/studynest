@@ -14,20 +14,26 @@
     "check": "pnpm lint && pnpm typecheck && pnpm test",
     "test:db": "vitest run --project db",
     "db:generate": "drizzle-kit generate",
-    "db:migrate": "tsx db/migrate.ts"
+    "db:migrate": "tsx db/migrate.ts",
+    "db:grant-role": "tsx db/grant-role.ts"
   },
   "dependencies": {
+    "better-auth": "1.7.30",
     "drizzle-orm": "^0.45.4",
     "next": "16.5.1",
     "postgres": "^4.3.0",
+    "qrcode": "^1.5.4",
     "react": "19.3.1",
     "react-dom": "19.3.1",
+    "server-only": "^0.0.1",
     "zod": "^4.6.7"
   },
   "devDependencies": {
+    "@better-auth/utils": "0.5.2",
     "@playwright/test": "^1.65.2",
     "@tailwindcss/turbopack": "4.3.3",
     "@types/node": "^20",
+    "@types/qrcode": "^1.5.6",
     "@types/react": "^19",
     "@types/react-dom": "^19",
     "@vitest/coverage-v8": "^5.1.2",

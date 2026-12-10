@@ -1,0 +1,46 @@
+# "Grant role" button: GitHub > Actions > Grant role > Run workflow.
+# Gives an existing account a role such as admin (or removes it), and records it
+# in the audit log. Uses the DATABASE_URL repository secret.
+name: Grant role
+
+on:
+  workflow_dispatch:
+    inputs:
+      email:
+        description: "Email of an existing account"
+        required: true
+      role:
+        description: "Role"
+        required: true
+        type: choice
+        options: [admin, staff, host, student]
+      action:
+        description: "Grant or revoke"
+        required: true
+        type: choice
+        options: [grant, revoke]
+
+permissions:
+  contents: read
+
+jobs:
+  grant:
+    if: github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+      - uses: pnpm/action-setup@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: pnpm
+      - run: pnpm install --frozen-lockfile
+      - name: Update role
+        # Inputs are passed as environment variables, never pasted into the command.
+        run: pnpm db:grant-role "$EMAIL" "$ROLE" "$ACTION"
+        env:
+          DATABASE_URL: ${{ secrets.DATABASE_URL }}
+          EMAIL: ${{ inputs.email }}
+          ROLE: ${{ inputs.role }}
+          ACTION: ${{ inputs.action }}

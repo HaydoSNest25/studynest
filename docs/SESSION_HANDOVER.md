@@ -1,19 +1,21 @@
 # Session handover
 
-## Last session: 10 Dec 2026
-Phase 1 milestones 1 and 2 complete (see ROADMAP.md).
+## Last session: 10 Dec 2026 (milestone 3)
+- Repo now lives at `HaydoSNest25/studynest`; CI green there. Neon connected via `DATABASE_URL`
+  secret; first two migrations applied.
+- Milestone 3 (logins) built: see ROADMAP.md and SECURITY.md. Pages: /sign-up, /sign-in,
+  /sign-in/two-factor, /forgot-password, /reset-password, /email-confirmed, /account,
+  /account/security. Server helpers: `requireUser()` in `src/modules/auth/server.ts` (use on every
+  protected page and action). New "Grant role" workflow makes the first admin.
+- Brand logo and teal palette applied to the login pages (D-006).
 
-- Milestone 1 CI passed on GitHub, including the browser test.
-- Milestone 2: Drizzle schema and migrations (users, roles, profiles, append-only audit log,
-  versioned commercial settings), settings lookup by date, 8 database tests against real Postgres
-  (CI runs them with a Postgres service), and the "Migrate database" workflow.
-- The hosted Neon database exists only once Hayden has created it and stored `DATABASE_URL` as a
-  GitHub secret; then run the Migrate database workflow.
+## After merging milestone 3
+1. Run **Migrate database** (adds the login tables).
+2. Email: Hayden is verifying `mail.studynest.au` in Resend (D-005). The API key goes into the hosting
+   settings when previews are set up, never chat.
+3. Previews (Vercel Hobby, private) need: DATABASE_URL, BETTER_AUTH_SECRET (new random value),
+   BETTER_AUTH_URL, EMAIL_FROM, RESEND_API_KEY.
+4. Hayden signs up, then runs **Grant role** with his email and `admin`, then sets up an authenticator app.
 
 ## Next
-Milestone 3: authentication and authorisation with Better Auth (email + password, email
-verification, MFA for staff and admin), server-side role checks. Needs an email sender for
-verification emails (Resend free tier, needs DNS records on the domain).
-
-## Open decisions for Hayden
-- Brand assets (logo, colours, fonts) before milestone 4, or approve a neutral design.
+Milestone 4: design system and public website using the brand (D-006).

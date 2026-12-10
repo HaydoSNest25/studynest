@@ -7,9 +7,12 @@ Status key: done · in progress · next · later
    security headers, health check, Dockerfile, money helpers (integer cents).
 2. done — Database foundation: Postgres + Drizzle migrations; users, roles, profiles, audit log,
    versioned commercial settings (management fee as effective-dated basis points).
-3. next — Authentication and authorisation: Better Auth; student, host, staff, admin roles; MFA for staff.
-4. Design system and public website: core pages, working host earnings calculator using stored
-   fee settings, contact form saved to the database. Needs brand assets or approved neutral design.
+3. done — Authentication and authorisation: Better Auth (email + password, email confirmation,
+   password reset, authenticator app with backup codes), student/host chosen at sign-up, staff/admin
+   granted by the Grant role workflow, staff/admin forced to use an authenticator app, server-side
+   role checks, database rate limits, audit log of sign-ins and role changes.
+4. next — Design system and public website: core pages, working host earnings calculator using stored
+   fee settings, contact form saved to the database. Brand: logo and teal received 10 Dec 2026.
 5. Basic administration: users, enquiries inbox, commercial settings with audit trail.
 6. Security and deployment foundations: CSP, rate limiting, secrets handling, AWS runbook.
 

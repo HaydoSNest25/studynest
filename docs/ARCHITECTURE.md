@@ -18,7 +18,7 @@ notifications, institutions, advertising, affiliates, reporting, settings, audit
 | Launch | AWS Lightsail, Docker (`Dockerfile`), Sydney | AWS RDS PostgreSQL, encrypted, automated backups, Sydney | AWS SES | AWS S3 private buckets |
 
 Portability rules: standard Postgres only; auth (Better Auth) stores users and sessions in our own
-database; email and file storage sit behind small adapters in `src/lib`.
+database; email (`src/modules/email`) and file storage sit behind small adapters.
 
 ## Planned libraries
 Drizzle ORM + SQL migrations (milestone 2) · Better Auth (milestone 3) · Zod validation ·
