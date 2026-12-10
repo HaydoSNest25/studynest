@@ -441,7 +441,14 @@ function Rooms({ rows, max }: { rows: HostListing[]; max: number }) {
           ))}
         </ul>
       )}
-      <p className="mt-3 text-sm text-zinc-500">{used} of {max} student places used.</p>
+      <div className="mt-3 flex flex-wrap items-center justify-between gap-2 text-sm text-zinc-500">
+        <p>{used} of {max} student places used.</p>
+        {rows.length > 0 && (
+          <a href="/host/listings-export" download className="font-medium text-brand-700 hover:underline">
+            Download as spreadsheet (CSV)
+          </a>
+        )}
+      </div>
     </Panel>
   );
 }

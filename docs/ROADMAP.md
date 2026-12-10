@@ -62,8 +62,10 @@ Status key: done · in progress · next · later
 16. done — Google Maps (D-013): addresses looked up on save (server-side, once per change); hosts see
    the area students will see; staff see the exact point and the area. Switches on when Hayden adds the
    two keys. Address autocomplete is a later polish.
-Next in Phase 2 (Hayden asked 10 Dec 2026 to build out the whole host side): M17 ledger,
-receipts and exports.
+17a. done — Exports: hosts download their listings as CSV (spreadsheet-safe); everyone can "Download my
+   data" (JSON, Australian Privacy Principle 12) from their account.
+Host side is complete for Phase 2. Rent ledger, receipts and statements (M17b) are built with bookings
+and payments in Phase 3, because they're generated from real payments (no empty screens).
 Not in Phase 2: charging rent (needs bookings, Phase 3), host agreement (needs lawyer-reviewed
 wording), phone verification by SMS (paid), under-18 placements.
 

@@ -119,6 +119,11 @@
 - Exact coordinates are staff-only; hosts and (later) students see a ~1 km grid area.
 - Server key is Geocoding-only; browser key is limited to our site; daily quotas cap usage at the free tier.
 
+## In place (milestone 17a: exports)
+- Exports are served only to the signed-in owner, never cached (no-store). CSV cells that look like
+  formulas are prefixed so spreadsheets show them as text. "Download my data" leaves out security
+  internals (sessions, password hashes, authenticator secrets, audit log) and storage keys.
+
 ## Planned
 - Launch: database encryption at rest (RDS), automated backups with a tested restore, TLS everywhere,
   least-privilege AWS IAM, uptime monitoring.

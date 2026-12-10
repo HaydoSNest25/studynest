@@ -133,6 +133,15 @@ test("an approved host adds a room, staff approve it, and the host can pause it"
   await page.getByLabel("Add a photo of you").setInputFiles({ name: "me.jpg", mimeType: "image/jpeg", buffer: Buffer.from(photo) });
   await expect(page.getByText("Photo waiting for our team to check")).toBeVisible({ timeout: 15_000 });
   await expect(page.getByRole("img", { name: "Your profile photo" })).toBeVisible();
+
+  // Hosts can download their listings and everything we hold about them.
+  await expect(page.getByRole("link", { name: "Download as spreadsheet (CSV)" })).toBeVisible();
+  const csv = await page.request.get("/host/listings-export");
+  expect(csv.headers()["content-type"]).toContain("text/csv");
+  expect(await csv.text()).toContain(title);
+  const mine = await (await page.request.get("/account/my-data")).json();
+  expect(mine.account.email).toBe(hostEmail);
+  expect(mine.listings.length).toBe(2);
 });
 
 test("hosts who aren't approved yet can't add rooms", async ({ page }) => {

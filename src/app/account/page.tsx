@@ -91,6 +91,15 @@ async function Details({ searchParams }: Pick<PageProps<"/account">, "searchPara
         </div>
       </Panel>
 
+      <Panel title="Your data" icon="sparkle" className="mb-6">
+        <p className="mb-4 text-sm text-zinc-600">
+          Download a copy of everything StudyNest holds about you: your details, listings, checks and messages.
+        </p>
+        <a href="/account/my-data" download className="inline-block rounded-full px-5 py-2.5 text-sm font-semibold text-brand-700 ring-1 ring-brand-200 hover:bg-brand-50">
+          Download my data
+        </a>
+      </Panel>
+
       <Panel title="Sign out" icon="logout">
         <p className="mb-4 text-sm text-zinc-600">Lost a phone or used a shared computer? Sign out everywhere to be safe.</p>
         <SignOutButtons />

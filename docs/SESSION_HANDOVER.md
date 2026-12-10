@@ -62,6 +62,9 @@ Milestone 16 (maps, D-013): `src/modules/maps/` (geocoder, approximateArea, upda
 frame route `src/app/maps/area`, `AreaMap` iframe component. Env GOOGLE_MAPS_SERVER_KEY and
 NEXT_PUBLIC_GOOGLE_MAPS_BROWSER_KEY (Hayden sets them in Vercel). Migration 0013.
 
+Milestone 17a (exports): `src/modules/exports/` (toCsv with formula-injection guard, personalDataExport),
+routes `/host/listings-export` and `/account/my-data`. Ledger/receipts wait for Phase 3 bookings.
+
 Gotcha: if a page errors straight after a merge, check Vercel logs for "relation ... does not exist":
 Hayden hasn't run Migrate database yet.
 
