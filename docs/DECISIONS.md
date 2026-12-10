@@ -2,6 +2,20 @@
 
 Newest first. Each entry: date, decision, who approved, why, cost.
 
+## D-023 · 10 Dec 2026 · Ending stays, reviews and problem reports (build)
+Part of Hayden's ask to build the whole student side. Weekly stays can be ended early by either
+side with the agreement's notice; the stay ends at the end of a rent week, later unpaid rent is
+cancelled, and the end can't fall before rent already paid. Short (upfront) stays can't be ended
+in the app: ending one early means a refund, which staff arrange with the host in the host's own
+Stripe account (refunds are not automated). A booking with nothing paid can be cancelled by either
+side. Stays finish on their end date. Reviews: each side can review once, for 30 days after the
+stay; reviews stay hidden until both are written or 14 days pass, contact details are refused, and
+staff can hide (never edit) a review with a reason. Students' reviews show on the room page (first
+name and month); hosts' reviews of a student show only to hosts the student applies to. Problems:
+either side reports one (payments, condition, behaviour, safety, other) from the booking page; the
+team inbox is emailed (marked SAFETY when relevant), staff resolve it in Admin > Problems with a note
+the reporter sees. Each side sees only the problems they raised.
+
 ## D-022 · 10 Dec 2026 · Bookings, rent payments and short stays (build, test mode)
 Follows Hayden's asks for paid-upfront short stays (NSW STRA rules) and a payer field for
 organisations. A booking is made when the student signs. Stays of 13 weeks or less (NSW short-term

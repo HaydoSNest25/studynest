@@ -4,6 +4,7 @@ import { BookingList } from "@/components/bookings/booking-list";
 import { getDb } from "@/db";
 import { requireUser } from "@/modules/auth/server";
 import { listBookingsForStudent } from "@/modules/bookings/bookings";
+import { finishStays } from "@/modules/stays/stays";
 
 export default function StudentBookingsPage() {
   return (
@@ -18,6 +19,7 @@ export default function StudentBookingsPage() {
 
 async function List() {
   const me = await requireUser({ roles: ["student"] });
+  await finishStays(getDb());
   const rows = await listBookingsForStudent(getDb(), me.id);
   return <BookingList rows={rows} show="room" empty={{ title: "No bookings yet", body: "When you sign an agreement for a room, your booking and rent payments appear here." }} />;
 }

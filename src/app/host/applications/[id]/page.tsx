@@ -14,6 +14,7 @@ import { requireUser } from "@/modules/auth/server";
 import { RHYTHMS, STUDY_TYPES, VIBES } from "@/app/student/labels";
 import { decideApplicationAction } from "../actions";
 import { StudentBadges } from "../badges";
+import { reviewsAboutStudent } from "@/modules/stays/stays";
 
 const longDate = (iso: string) => new Intl.DateTimeFormat("en-AU", { day: "numeric", month: "long", year: "numeric", timeZone: "UTC" }).format(new Date(`${iso}T00:00:00Z`));
 
@@ -50,6 +51,7 @@ async function Application({ params, searchParams }: PageProps<"/host/applicatio
   const a = view.application;
   const s = view.student;
   const agreement = await agreementForApplication(getDb(), a.id);
+  const pastReviews = await reviewsAboutStudent(getDb(), a.studentId);
   const today = new Intl.DateTimeFormat("en-CA", { timeZone: "Australia/Sydney" }).format(new Date());
   const field = "block w-full rounded-md border border-zinc-300 bg-surface px-3 py-2";
   return (
@@ -87,6 +89,20 @@ async function Application({ params, searchParams }: PageProps<"/host/applicatio
               <Row label="Access needs">{s.accessNeeds.length ? s.accessNeeds.map((n) => ACCESS_NEED[n]).join("; ") : "None given"}</Row>
             </dl>
             <p className="mt-4 text-xs text-zinc-500">Phone, email and emergency contact are shared once a stay is agreed.</p>
+          </Panel>
+          <Panel title="Reviews from past hosts" icon="sparkle">
+            {pastReviews.length === 0 ? (
+              <p className="text-zinc-600">No reviews yet. Most students are new to StudyNest.</p>
+            ) : (
+              <ul className="space-y-3">
+                {pastReviews.map((r) => (
+                  <li key={r.id}>
+                    <p className="text-sm text-zinc-600">{r.rating} out of 5 · {new Intl.DateTimeFormat("en-AU", { month: "long", year: "numeric", timeZone: "Australia/Sydney" }).format(r.at)}</p>
+                    <p className="whitespace-pre-wrap text-zinc-800">{r.body}</p>
+                  </li>
+                ))}
+              </ul>
+            )}
           </Panel>
         </div>
         <aside>

@@ -13,6 +13,7 @@ import { getDb } from "@/db";
 import { getCurrentUser } from "@/modules/auth/server";
 import { mapsBrowserKey } from "@/modules/maps/server";
 import { campusDistanceKm, getLiveListing, listSaved, matchListing } from "@/modules/search/search";
+import { reviewsForListing } from "@/modules/stays/stays";
 import { getStudentProfile } from "@/modules/students/profile";
 import { applyBlockers, openApplicationFor, STATUS_LABEL } from "@/modules/applications/applications";
 import { ApplyForm } from "@/components/rooms/apply-form";
@@ -55,6 +56,7 @@ async function Room({ params }: PageProps<"/rooms/[id]">) {
     ? await Promise.all([getStudentProfile(db, user!.id), listSaved(db, user!.id), applyBlockers(db, user!.id), openApplicationFor(db, user!.id, id)])
     : [null, [], [], null];
   const l = room.listing;
+  const reviews = await reviewsForListing(db, l.id);
   const distance = profile?.campus ? campusDistanceKm(l, profile.campus) : null;
   const match = matchListing(profile?.student ?? null, l, distance);
   const title = l.title ?? "Room";
@@ -152,6 +154,24 @@ async function Room({ params }: PageProps<"/rooms/[id]">) {
               <p className="whitespace-pre-wrap text-zinc-700">{l.nearby}</p>
             </section>
           )}
+
+          <section aria-labelledby="reviews-title">
+            <h2 id="reviews-title" className="mb-2 text-xl font-semibold">
+              Reviews from students{reviews.count > 0 ? ` · ${reviews.average} out of 5 (${reviews.count})` : ""}
+            </h2>
+            {reviews.count === 0 ? (
+              <p className="text-zinc-600">No reviews yet. Students can review a room after their stay.</p>
+            ) : (
+              <ul className="space-y-3">
+                {reviews.rows.map((r) => (
+                  <li key={r.id} className="rounded-lg bg-zinc-50 p-4 ring-1 ring-zinc-200">
+                    <p className="text-sm text-zinc-600">{r.name ?? "A student"} · {new Intl.DateTimeFormat("en-AU", { month: "long", year: "numeric", timeZone: "Australia/Sydney" }).format(r.at)} · {r.rating} out of 5</p>
+                    <p className="mt-1 whitespace-pre-wrap text-zinc-800">{r.body}</p>
+                  </li>
+                ))}
+              </ul>
+            )}
+          </section>
 
           <section aria-labelledby="map-title">
             <h2 id="map-title" className="mb-2 text-xl font-semibold">Where it is</h2>

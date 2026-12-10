@@ -1182,6 +1182,11 @@ export const bookings = pgTable(
     // Anyone with this link can pay the rent (for example a university paying for a
     // placement). It shows the amount and the room's town only.
     payToken: text("pay_token").notNull(),
+    // Notice to end early (weekly stays): who gave it, when, and the end date before it.
+    noticeBy: signerRole("notice_by"),
+    noticeAt: timestamp("notice_at", { withTimezone: true }),
+    originalEndsOn: date("original_ends_on", { mode: "string" }),
+    cancelledBy: text("cancelled_by").references(() => users.id, { onDelete: "set null" }),
     createdAt: createdAt(),
     updatedAt: updatedAt(),
   },
@@ -1227,5 +1232,75 @@ export const rentCharges = pgTable(
     check("rent_charges_amount_positive", sql`${t.amountCents} > 0`),
     check("rent_charges_period", sql`${t.periodTo} > ${t.periodFrom}`),
     check("rent_charges_paid", sql`(${t.status} = 'paid') = (${t.paidAt} is not null and ${t.paymentIntentId} is not null and ${t.feeCents} is not null)`),
+  ],
+);
+
+// ---- Stays: notice, reviews and problems (Phase 3, milestone 24, D-023) ----
+
+// After a stay, each side may review the other once. Reviews are hidden until both
+// have written one or 14 days pass after the stay, so neither can reply in kind.
+// Staff can hide a review that breaks the rules; it is never edited.
+export const reviews = pgTable(
+  "reviews",
+  {
+    id: bigserial("id", { mode: "number" }).primaryKey(),
+    bookingId: bigint("booking_id", { mode: "number" })
+      .notNull()
+      .references(() => bookings.id, { onDelete: "restrict" }),
+    authorRole: signerRole("author_role").notNull(),
+    authorId: text("author_id")
+      .notNull()
+      .references(() => users.id, { onDelete: "restrict" }),
+    subjectId: text("subject_id")
+      .notNull()
+      .references(() => users.id, { onDelete: "restrict" }),
+    listingId: bigint("listing_id", { mode: "number" })
+      .notNull()
+      .references(() => listings.id, { onDelete: "restrict" }),
+    rating: integer("rating").notNull(),
+    body: text("body").notNull(),
+    publishAfter: timestamp("publish_after", { withTimezone: true }).notNull(),
+    hiddenAt: timestamp("hidden_at", { withTimezone: true }),
+    hiddenBy: text("hidden_by").references(() => users.id, { onDelete: "set null" }),
+    hiddenReason: text("hidden_reason"),
+    createdAt: createdAt(),
+  },
+  (t) => [
+    uniqueIndex("reviews_one_per_side_uq").on(t.bookingId, t.authorRole),
+    index("reviews_subject_idx").on(t.subjectId, t.createdAt),
+    index("reviews_listing_idx").on(t.listingId, t.createdAt),
+    check("reviews_rating_range", sql`${t.rating} between 1 and 5`),
+    check("reviews_body_length", sql`length(${t.body}) between 20 and 1000`),
+    check("reviews_hidden_reason", sql`(${t.hiddenAt} is null) = (${t.hiddenReason} is null)`),
+  ],
+);
+
+export const issueCategory = pgEnum("issue_category", ["payment", "condition", "behaviour", "safety", "other"]);
+export const issueStatus = pgEnum("issue_status", ["open", "resolved"]);
+
+// A problem either side raises about a booking, for StudyNest staff to help with.
+export const bookingIssues = pgTable(
+  "booking_issues",
+  {
+    id: bigserial("id", { mode: "number" }).primaryKey(),
+    bookingId: bigint("booking_id", { mode: "number" })
+      .notNull()
+      .references(() => bookings.id, { onDelete: "restrict" }),
+    raisedBy: text("raised_by")
+      .notNull()
+      .references(() => users.id, { onDelete: "restrict" }),
+    category: issueCategory("category").notNull(),
+    description: text("description").notNull(),
+    status: issueStatus("status").notNull().default("open"),
+    resolution: text("resolution"),
+    resolvedBy: text("resolved_by").references(() => users.id, { onDelete: "set null" }),
+    resolvedAt: timestamp("resolved_at", { withTimezone: true }),
+    createdAt: createdAt(),
+  },
+  (t) => [
+    index("booking_issues_status_idx").on(t.status, t.createdAt),
+    index("booking_issues_booking_idx").on(t.bookingId),
+    check("booking_issues_description_length", sql`length(${t.description}) between 20 and 2000`),
+    check("booking_issues_resolved", sql`(${t.status} = 'resolved') = (${t.resolvedAt} is not null and ${t.resolution} is not null)`),
   ],
 );

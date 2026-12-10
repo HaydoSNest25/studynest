@@ -23,8 +23,11 @@ Stripe Checkout direct charges). Pages `/bookings/[id]` (shared), `/student/book
 `/host/bookings`, `/admin/bookings`, public pay link `/pay/[token]`, GET routes `/pay/start` (redirects
 to Stripe; a link, not a form, because of CSP form-action) and `/pay/return` (asks Stripe, records
 once). Listing field `stra_number`. No webhooks yet: a payment made but never returned from is picked
-up by "check again" on the booking page. Next: M24 stays/move-out/reviews/disputes/refunds, M25
-student dashboard.
+up by "check again" on the booking page.
+M24 (D-023, migration 0022): `src/modules/stays/` (notice, cancel unpaid, finishStays on read,
+reviews with a blind period, problems). Booking page sections for each; room page reviews; host
+application page shows past hosts' reviews; Admin > Problems and Admin > Reviews. Next: M25 student
+dashboard and polish.
 
 ## Latest: 10 Dec 2026 evening (Stripe payouts live in test mode, dark mode)
 - Stripe: new Connect platforms must use Accounts v2. Host accounts are created with

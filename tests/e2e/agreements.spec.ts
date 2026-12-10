@@ -73,6 +73,11 @@ test("a host makes an offer, the student signs, and contact details are shared",
   await page.getByRole("textbox", { name: /Organisation name/ }).fill("Charles Sturt University");
   await page.getByRole("button", { name: "Save" }).click();
   await expect(page.getByText("Pay link for Charles Sturt University")).toBeVisible();
+  await page.getByLabel("What is it about?").selectOption("condition");
+  await page.getByLabel("What happened?").fill("The window in my room won't lock properly.");
+  await page.getByRole("button", { name: "Send to StudyNest" }).click();
+  await expect(page.getByText("Thanks for telling us.", { exact: false })).toBeVisible();
+  await expect(page.getByText("The window in my room won't lock properly.")).toBeVisible();
   for (const scheme of ["light", "dark"] as const) {
     await page.emulateMedia({ colorScheme: scheme });
     const axe = await new AxeBuilder({ page }).withTags(["wcag2a", "wcag2aa", "wcag21a", "wcag21aa", "wcag22aa"]).analyze();

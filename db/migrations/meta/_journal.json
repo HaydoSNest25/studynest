@@ -155,6 +155,13 @@
       "when": 1796942144075,
       "tag": "0021_bookings",
       "breakpoints": true
+    },
+    {
+      "idx": 22,
+      "version": "7",
+      "when": 1796942852964,
+      "tag": "0022_stays",
+      "breakpoints": true
     }
   ]
 }

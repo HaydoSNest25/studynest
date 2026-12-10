@@ -10,7 +10,12 @@ import { siteConfig } from "@/lib/site";
 import { requireUser } from "@/modules/auth/server";
 import { bookingRef, getBooking, PLAN_LABEL, STATUS_LABEL } from "@/modules/bookings/bookings";
 import { sydneyToday } from "@/modules/ledger/ledger";
-import { checkPaymentAction, setPayerAction } from "../actions";
+import { eq } from "drizzle-orm";
+import { agreements } from "@/db/schema";
+import { earliestNoticeEnd, finishStays, ISSUE_LABEL, issuesForBooking, reviewOpen, reviewsForBooking } from "@/modules/stays/stays";
+import { cancelBookingAction, checkPaymentAction, giveNoticeAction, raiseIssueAction, reviewAction, setPayerAction } from "../actions";
+
+const field = "block w-full max-w-sm rounded-md border border-zinc-300 bg-surface px-3 py-2";
 
 const longDate = (iso: string) => new Intl.DateTimeFormat("en-AU", { day: "numeric", month: "long", year: "numeric", timeZone: "UTC" }).format(new Date(`${iso}T00:00:00Z`));
 
@@ -26,6 +31,7 @@ async function BookingView({ params, searchParams }: PageProps<"/bookings/[id]">
   const me = await requireUser();
   const id = Number((await params).id);
   if (!Number.isSafeInteger(id) || id <= 0) notFound();
+  await finishStays(getDb());
   const data = await getBooking(getDb(), me, id);
   if (!data) notFound();
   const q = await searchParams;
@@ -33,6 +39,15 @@ async function BookingView({ params, searchParams }: PageProps<"/bookings/[id]">
   const open = b.status === "awaiting_payment" || b.status === "confirmed";
   const pending = charges.find((c) => c.status === "due" && c.checkoutSessionId);
   const payLink = new URL(`/pay/${b.payToken}`, siteConfig().url).toString();
+  const today = sydneyToday();
+  const [{ noticeWeeks } = { noticeWeeks: 2 }] = await getDb().select({ noticeWeeks: agreements.noticeWeeks }).from(agreements).where(eq(agreements.id, b.agreementId));
+  const side = role === "staff" ? null : role;
+  const myReviews = await reviewsForBooking(getDb(), b.id);
+  const mine = myReviews.find((r) => r.authorRole === side);
+  const theirs = myReviews.find((r) => r.authorRole !== side && r.publishAfter <= new Date() && !r.hiddenAt);
+  const issues = await issuesForBooking(getDb(), me, b.id);
+  const canNotice = side && b.status === "confirmed" && b.plan === "weekly" && !b.noticeAt && b.endsOn > today;
+  const earliest = earliestNoticeEnd(b, noticeWeeks, today);
   const back = role === "host" ? "/host/bookings" : role === "student" ? "/student/bookings" : "/admin/bookings";
 
   return (
@@ -44,6 +59,10 @@ async function BookingView({ params, searchParams }: PageProps<"/bookings/[id]">
         {q.paid && <Alert tone="info">Payment received. Thank you.{b.status === "confirmed" && role === "student" ? " Your booking is confirmed." : ""}</Alert>}
         {q.pending && <Alert tone="info">Stripe hasn&apos;t confirmed that payment yet. If you finished paying, check again in a minute.</Alert>}
         {q.payer && <Alert tone="info">Saved.</Alert>}
+        {q.notice && <Alert tone="info">Notice given. The stay now ends on {longDate(b.endsOn)}, and later rent has been cancelled. We&apos;ve emailed the other person.</Alert>}
+        {q.cancelled && <Alert tone="info">Booking cancelled. Nothing was charged.</Alert>}
+        {q.reviewed && <Alert tone="info">Thanks for your review. It will show once the other person has reviewed too, or 14 days after the stay.</Alert>}
+        {q.problem && <Alert tone="info">Thanks for telling us. Our team will be in touch. If anyone is in danger, call 000.</Alert>}
       </div>
 
       <p role="note" className="mb-6 rounded-xl border-2 border-amber-400 bg-amber-50 p-4 text-amber-950">
@@ -58,6 +77,7 @@ async function BookingView({ params, searchParams }: PageProps<"/bookings/[id]">
           ["How rent is paid", PLAN_LABEL[b.plan]],
           ["Paid so far", formatAud(data.paidCents)],
           ["Still to pay", formatAud(data.owingCents)],
+          ...(b.noticeAt ? [["Notice", `Given by the ${b.noticeBy}. Was due to end ${longDate(b.originalEndsOn!)}`]] : []),
           ["Who pays", b.payer === "organisation" ? `${b.payerName} (organisation)` : "The student"],
           ...(b.straNumber ? [["NSW short-term rental registration", b.straNumber]] : []),
         ].map(([k, v]) => (
@@ -112,6 +132,97 @@ async function BookingView({ params, searchParams }: PageProps<"/bookings/[id]">
               <p className="mt-1 text-sm text-zinc-600">Anyone with this link can pay the rent, so only send it to the organisation.</p>
             </div>
           )}
+        </section>
+      )}
+
+      {side && b.status === "awaiting_payment" && data.paidCents === 0 && (
+        <form action={cancelBookingAction} className="mt-6">
+          <input type="hidden" name="bookingId" value={b.id} />
+          <button type="submit" className="text-sm font-medium text-red-700 underline">Cancel this booking (nothing has been paid)</button>
+        </form>
+      )}
+
+      {canNotice && (
+        <section id="notice" aria-labelledby="notice-title" className="mt-6 rounded-2xl border border-zinc-200 bg-surface p-6 shadow-sm">
+          <h2 id="notice-title" className="mb-1 text-lg font-semibold">End the stay early</h2>
+          <p className="mb-4 text-sm text-zinc-600">The agreement needs {noticeWeeks} weeks&apos; notice. Stays end at the end of a rent week, so the earliest end date is {longDate(earliest)}. Rent after the new end date is cancelled.</p>
+          <form action={giveNoticeAction} className="space-y-3">
+            <input type="hidden" name="bookingId" value={b.id} />
+            <label className="block">
+              <span className="mb-1 block text-sm font-medium">New end date</span>
+              <input type="date" name="endsOn" required min={earliest} max={b.endsOn} defaultValue={earliest} className={field} />
+            </label>
+            <label className="flex items-start gap-2 text-sm">
+              <input type="checkbox" name="confirm" required className="mt-1" />
+              <span>I&apos;m giving notice to end this stay. This is my written notice under the agreement.</span>
+            </label>
+            <button type="submit" className="rounded-md bg-brand-600 px-4 py-2 font-semibold text-white hover:bg-brand-hover">Give notice</button>
+          </form>
+        </section>
+      )}
+
+      {side && (reviewOpen(b, today) || mine) && (
+        <section id="review" aria-labelledby="review-title" className="mt-6 rounded-2xl border border-zinc-200 bg-surface p-6 shadow-sm">
+          <h2 id="review-title" className="mb-1 text-lg font-semibold">{side === "student" ? "Review your stay" : "Review your student"}</h2>
+          {mine ? (
+            <p className="text-sm text-zinc-700">You gave {mine.rating} out of 5: &ldquo;{mine.body}&rdquo;</p>
+          ) : (
+            <form action={reviewAction} className="space-y-3">
+              <input type="hidden" name="bookingId" value={b.id} />
+              <p className="text-sm text-zinc-600">{side === "student" ? "Other students will see your first name, rating and words on the room's page." : "Only hosts this student applies to in future will see this."} Reviews show once you&apos;ve both written one, or 14 days after the stay.</p>
+              <fieldset>
+                <legend className="mb-1 text-sm font-medium">Rating</legend>
+                <div className="flex gap-4">
+                  {[1, 2, 3, 4, 5].map((n) => (
+                    <label key={n} className="flex items-center gap-1"><input type="radio" name="rating" value={n} required /> {n}<span className="sr-only"> out of 5</span></label>
+                  ))}
+                </div>
+              </fieldset>
+              <label className="block">
+                <span className="mb-1 block text-sm font-medium">Your review</span>
+                <textarea name="body" required minLength={20} maxLength={1000} rows={4} className="block w-full rounded-md border border-zinc-300 bg-surface px-3 py-2" />
+              </label>
+              <button type="submit" className="rounded-md bg-brand-600 px-4 py-2 font-semibold text-white hover:bg-brand-hover">Post review</button>
+            </form>
+          )}
+          {theirs && <p className="mt-3 text-sm text-zinc-700">Their review of you: {theirs.rating} out of 5, &ldquo;{theirs.body}&rdquo;</p>}
+        </section>
+      )}
+
+      {side && (
+        <section id="problem" aria-labelledby="problem-title" className="mt-6 rounded-2xl border border-zinc-200 bg-surface p-6 shadow-sm">
+          <h2 id="problem-title" className="mb-1 text-lg font-semibold">Report a problem</h2>
+          <p className="mb-4 text-sm text-zinc-600">Tell our team about anything that needs help: payments, the room, behaviour or safety. <strong>If anyone is in danger, call 000 first.</strong></p>
+          <form action={raiseIssueAction} className="space-y-3">
+            <input type="hidden" name="bookingId" value={b.id} />
+            <label className="block">
+              <span className="mb-1 block text-sm font-medium">What is it about?</span>
+              <select name="category" required defaultValue="" className={field}>
+                <option value="" disabled>Choose one</option>
+                {Object.entries(ISSUE_LABEL).map(([k, v]) => <option key={k} value={k}>{v}</option>)}
+              </select>
+            </label>
+            <label className="block">
+              <span className="mb-1 block text-sm font-medium">What happened?</span>
+              <textarea name="description" required minLength={20} maxLength={2000} rows={4} className="block w-full rounded-md border border-zinc-300 bg-surface px-3 py-2" />
+            </label>
+            <button type="submit" className="rounded-md border border-zinc-300 px-4 py-2 font-semibold hover:bg-zinc-50">Send to StudyNest</button>
+          </form>
+        </section>
+      )}
+
+      {issues.length > 0 && (
+        <section aria-labelledby="issues-title" className="mt-6">
+          <h2 id="issues-title" className="mb-2 text-lg font-semibold">{role === "staff" ? "Problems reported" : "Problems you reported"}</h2>
+          <ul className="space-y-2">
+            {issues.map((i) => (
+              <li key={i.id} className="rounded-lg bg-surface p-4 text-sm ring-1 ring-zinc-200">
+                <p className="font-medium">{ISSUE_LABEL[i.category]} · {i.status === "open" ? "Open" : "Resolved"}</p>
+                <p className="mt-1 whitespace-pre-wrap text-zinc-700">{i.description}</p>
+                {i.resolution && <p className="mt-1 text-zinc-700">Our team: {i.resolution}</p>}
+              </li>
+            ))}
+          </ul>
         </section>
       )}
 
