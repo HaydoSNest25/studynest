@@ -6,6 +6,7 @@ import { users } from "@/db/schema";
 import { siteConfig } from "@/lib/site";
 import { AgreementError, declineOffer, makeOffer, offerSchema, signAsStudent, signSchema, withdrawOffer } from "@/modules/agreements/agreements";
 import { signMeta } from "@/modules/agreements/server";
+import { BookingError } from "@/modules/bookings/bookings";
 import { requireUser } from "@/modules/auth/server";
 import { emailSender } from "@/modules/email/server";
 import { agreementSignedEmail, offerEmail } from "@/modules/email/templates";
@@ -47,7 +48,7 @@ export async function signAction(form: FormData) {
   try {
     out = await signAsStudent(getDb(), me.id, parsed.data, await signMeta());
   } catch (error) {
-    if (error instanceof AgreementError) return back(`error=${encodeURIComponent(error.message)}#sign`);
+    if (error instanceof AgreementError || error instanceof BookingError) return back(`error=${encodeURIComponent(error.message)}#sign`);
     throw error;
   }
   const url = new URL(`/agreements/${out.agreementId}`, siteConfig().url).toString();

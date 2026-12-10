@@ -450,6 +450,9 @@ export const listings = pgTable(
     accessibility: text("accessibility"),
     accessFeatures: accessFeature("access_features").array(),
     nearby: text("nearby"),
+    // NSW short-term rental accommodation register number (PID-STRA-...), needed for
+    // stays of 3 months or less and shown on the listing (D-022).
+    straNumber: text("stra_number"),
     submittedAt: timestamp("submitted_at", { withTimezone: true }),
     reviewedAt: timestamp("reviewed_at", { withTimezone: true }),
     reviewedBy: text("reviewed_by").references(() => users.id, { onDelete: "set null" }),
@@ -473,6 +476,7 @@ export const listings = pgTable(
     check("listings_price_range", sql`${t.weeklyPriceCents} is null or ${t.weeklyPriceCents} between 5000 and 200000`),
     check("listings_weeks_range", sql`(${t.minWeeks} is null or ${t.minWeeks} between 1 and 104) and (${t.maxWeeks} is null or ${t.maxWeeks} between 1 and 104)`),
     check("listings_description_length", sql`length(coalesce(${t.description}, '')) <= 4000`),
+    check("listings_stra_format", sql`${t.straNumber} is null or ${t.straNumber} ~ '^PID-STRA-[0-9]{1,10}(-[0-9A-Z]{1,6})?$'`),
   ],
 );
 
@@ -1133,5 +1137,95 @@ export const agreementSignatures = pgTable(
     uniqueIndex("agreement_signatures_one_per_role_uq").on(t.agreementId, t.role),
     check("agreement_signatures_name", sql`length(trim(${t.typedName})) between 2 and 120`),
     check("agreement_signatures_ua_length", sql`length(coalesce(${t.userAgent}, '')) <= 300`),
+  ],
+);
+
+// ---- Bookings and rent (Phase 3, milestone 23, D-022) ----
+
+// A booking starts when both people sign. Stays of 13 weeks or less (NSW short-term
+// rental: 3 months or less) are paid in one payment up front; longer stays are paid
+// week by week in advance. Money goes straight to the host's own Stripe account,
+// with StudyNest's fee taken on the way (D-010). TEST MODE ONLY.
+export const bookingStatus = pgEnum("booking_status", ["awaiting_payment", "confirmed", "completed", "cancelled"]);
+export const paymentPlan = pgEnum("payment_plan", ["weekly", "upfront"]);
+export const payerType = pgEnum("payer_type", ["student", "organisation"]);
+export const rentChargeStatus = pgEnum("rent_charge_status", ["due", "paid", "cancelled"]);
+
+// Financial and short-term rental records are kept (3 years for STRA, 5 for tax), so
+// people and agreements can't be deleted from under a booking.
+export const bookings = pgTable(
+  "bookings",
+  {
+    id: bigserial("id", { mode: "number" }).primaryKey(),
+    agreementId: bigint("agreement_id", { mode: "number" })
+      .notNull()
+      .references(() => agreements.id, { onDelete: "restrict" }),
+    listingId: bigint("listing_id", { mode: "number" })
+      .notNull()
+      .references(() => listings.id, { onDelete: "restrict" }),
+    hostId: text("host_id")
+      .notNull()
+      .references(() => users.id, { onDelete: "restrict" }),
+    studentId: text("student_id")
+      .notNull()
+      .references(() => users.id, { onDelete: "restrict" }),
+    status: bookingStatus("status").notNull().default("awaiting_payment"),
+    startsOn: date("starts_on", { mode: "string" }).notNull(),
+    endsOn: date("ends_on", { mode: "string" }).notNull(),
+    weeks: integer("weeks").notNull(),
+    weeklyRentCents: integer("weekly_rent_cents").notNull(),
+    plan: paymentPlan("plan").notNull(),
+    // Copied from the listing for short stays: the NSW STRA register number.
+    straNumber: text("stra_number"),
+    payer: payerType("payer").notNull().default("student"),
+    payerName: text("payer_name"),
+    // Anyone with this link can pay the rent (for example a university paying for a
+    // placement). It shows the amount and the room's town only.
+    payToken: text("pay_token").notNull(),
+    createdAt: createdAt(),
+    updatedAt: updatedAt(),
+  },
+  (t) => [
+    uniqueIndex("bookings_agreement_uq").on(t.agreementId),
+    uniqueIndex("bookings_pay_token_uq").on(t.payToken),
+    index("bookings_host_idx").on(t.hostId, t.startsOn),
+    index("bookings_student_idx").on(t.studentId, t.startsOn),
+    check("bookings_dates", sql`${t.endsOn} > ${t.startsOn}`),
+    check("bookings_weeks", sql`${t.weeks} between 1 and 104`),
+    check("bookings_rent_positive", sql`${t.weeklyRentCents} > 0`),
+    check("bookings_payer_name", sql`(${t.payer} = 'organisation') = (${t.payerName} is not null)`),
+    check("bookings_short_stay_registered", sql`${t.plan} = 'weekly' or ${t.straNumber} is not null`),
+  ],
+);
+
+// Each amount the student owes: one for an upfront stay, one per week otherwise.
+export const rentCharges = pgTable(
+  "rent_charges",
+  {
+    id: bigserial("id", { mode: "number" }).primaryKey(),
+    bookingId: bigint("booking_id", { mode: "number" })
+      .notNull()
+      .references(() => bookings.id, { onDelete: "restrict" }),
+    seq: integer("seq").notNull(),
+    periodFrom: date("period_from", { mode: "string" }).notNull(),
+    periodTo: date("period_to", { mode: "string" }).notNull(),
+    weeks: integer("weeks").notNull(),
+    dueOn: date("due_on", { mode: "string" }).notNull(),
+    amountCents: integer("amount_cents").notNull(),
+    status: rentChargeStatus("status").notNull().default("due"),
+    // The Stripe Checkout session last opened for it, and the payment once made.
+    checkoutSessionId: text("checkout_session_id"),
+    paymentIntentId: text("payment_intent_id"),
+    feeCents: integer("fee_cents"),
+    paidAt: timestamp("paid_at", { withTimezone: true }),
+    createdAt: createdAt(),
+  },
+  (t) => [
+    uniqueIndex("rent_charges_seq_uq").on(t.bookingId, t.seq),
+    uniqueIndex("rent_charges_payment_uq").on(t.paymentIntentId),
+    index("rent_charges_due_idx").on(t.status, t.dueOn),
+    check("rent_charges_amount_positive", sql`${t.amountCents} > 0`),
+    check("rent_charges_period", sql`${t.periodTo} > ${t.periodFrom}`),
+    check("rent_charges_paid", sql`(${t.status} = 'paid') = (${t.paidAt} is not null and ${t.paymentIntentId} is not null and ${t.feeCents} is not null)`),
   ],
 );

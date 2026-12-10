@@ -9,9 +9,10 @@
 import { and, desc, eq, lt } from "drizzle-orm";
 import { z } from "zod";
 import type { Database } from "@/db/client";
-import { agreements, agreementSignatures, agreementTemplates, applications, auditLog, listings, profiles, users } from "@/db/schema";
+import { agreements, agreementSignatures, agreementTemplates, applications, auditLog, hostPayoutAccounts, listings, profiles, users } from "@/db/schema";
 import { formatAud } from "@/lib/money";
 import type { Role } from "@/modules/auth/roles";
+import { createBooking, paymentTerms, planFor, SHORT_STAY_MAX_WEEKS } from "@/modules/bookings/bookings";
 import { isListingLive } from "@/modules/search/search";
 import { render, sameName, sha256 } from "./render";
 import { LODGER_V1 } from "./templates/lodger-v1";
@@ -103,6 +104,12 @@ export async function makeOffer(db: Database, hostId: string, input: OfferInput,
     if (!host || !student) throw new AgreementError("That application isn't there any more.");
     if (!host.accepted.some((n) => sameName(n, input.typedName))) throw new AgreementError(`Type your full name as it is on your account (${host.display}) to sign.`);
     if (!l.streetAddress || !l.suburb || !l.postcode) throw new AgreementError("Add the full address to your listing first.");
+    const short = planFor(input.weeks) === "upfront";
+    if (short && !l.straNumber) {
+      throw new AgreementError(`Stays of ${SHORT_STAY_MAX_WEEKS} weeks or less are short-term rentals in NSW. Add your STRA registration number (PID-STRA-...) to the listing first, or offer a longer stay.`);
+    }
+    const [payout] = await tx.select({ ready: hostPayoutAccounts.chargesEnabled }).from(hostPayoutAccounts).where(eq(hostPayoutAccounts.userId, hostId));
+    if (!payout?.ready) throw new AgreementError("Finish setting up payouts first, so the student can pay you. Go to Payments in your host menu.");
     const { template, text } = await activeTemplate(tx);
     const endsOn = addDays(input.startsOn, input.weeks * 7);
     const body = render(text, {
@@ -110,6 +117,8 @@ export async function makeOffer(db: Database, hostId: string, input: OfferInput,
       student_name: student.display,
       address: `${l.streetAddress}, ${l.suburb} NSW ${l.postcode}`,
       room_title: l.title ?? "Room",
+      stra: short ? l.straNumber! : "Not needed (a stay longer than 3 months).",
+      payment_terms: paymentTerms(input.weeks, a.weeklyPriceCents),
       start_date: longDate(input.startsOn),
       end_date: longDate(endsOn),
       weeks: String(input.weeks),
@@ -196,9 +205,10 @@ export async function signAsStudent(db: Database, studentId: string, input: z.in
     });
     await tx.update(agreements).set({ status: "signed", closedAt: now }).where(eq(agreements.id, ag.id));
     await tx.update(applications).set({ status: "accepted", decidedAt: now, updatedAt: now }).where(eq(applications.id, ag.applicationId));
+    const booking = await createBooking(tx, ag, now);
     await tx.insert(auditLog).values({ actorUserId: studentId, action: "agreement.signed", entityType: "agreement", entityId: String(ag.id), details: { sha256: ag.bodySha256 } });
     const [l] = await tx.select({ title: listings.title }).from(listings).where(eq(listings.id, ag.listingId));
-    return { hostId: ag.hostId, agreementId: ag.id, title: l?.title ?? "your room" };
+    return { hostId: ag.hostId, agreementId: ag.id, bookingId: booking.id, title: l?.title ?? "your room" };
   });
 }
 

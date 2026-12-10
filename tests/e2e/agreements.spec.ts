@@ -17,6 +17,7 @@ test("a host makes an offer, the student signs, and contact details are shared",
   await sql`insert into host_profiles (user_id, status, town, adults_in_home) values (${hostId}, 'approved', 'Wagga Wagga', 1)`;
   await sql`insert into host_background_checks (host_id, subject_name, subject_is_host, provider, status, checked_on, expires_on)
             values (${hostId}, 'Morgan Lane', true, 'manual', 'clear', '2026-01-01', '2099-01-01')`;
+  await sql`insert into host_payout_accounts (user_id, stripe_account_id, charges_enabled) values (${hostId}, ${"acct_e2e" + Date.now()}, true)`;
   const title = `Quiet room ${Date.now()}`;
   const [{ id: roomId }] = await sql`insert into listings (host_id, status, accommodation_type, title, street_address, suburb, town, postcode, weekly_price_cents, bills_included, house_rules)
             values (${hostId}, 'approved', 'room_in_home', ${title}, '12 Willow Street', 'Kooringal', 'Wagga Wagga', '2650', 23000, true, 'Quiet after 10pm.') returning id`;
@@ -60,5 +61,37 @@ test("a host makes an offer, the student signs, and contact details are shared",
 
   await host.reload();
   await expect(host.getByText(/0411222333/)).toBeVisible();
+
+  // --- The booking: weekly rent, paid by card (switched off without a Stripe key here) ---
+  await page.getByRole("link", { name: "Go to your booking" }).click();
+  await expect(page.getByRole("heading", { name: title })).toBeVisible();
+  await expect(page.getByText("Paid weekly in advance")).toBeVisible();
+  await expect(page.getByRole("row")).toHaveCount(21);
+  await page.getByRole("link", { name: "Pay $230.00" }).click();
+  await expect(page.getByText("Card payments aren't switched on yet.")).toBeVisible();
+  await page.getByRole("radio", { name: "An organisation pays" }).check();
+  await page.getByRole("textbox", { name: /Organisation name/ }).fill("Charles Sturt University");
+  await page.getByRole("button", { name: "Save" }).click();
+  await expect(page.getByText("Pay link for Charles Sturt University")).toBeVisible();
+  for (const scheme of ["light", "dark"] as const) {
+    await page.emulateMedia({ colorScheme: scheme });
+    const axe = await new AxeBuilder({ page }).withTags(["wcag2a", "wcag2aa", "wcag21a", "wcag21aa", "wcag22aa"]).analyze();
+    expect(axe.violations.map((v) => `${scheme}: ${v.id} ${v.nodes.map((n) => n.target.join(" ")).join(", ")}`)).toEqual([]);
+  }
+  const payLink = (await page.getByText(/\/pay\//).textContent())!.trim();
+  const orgContext = await browser.newContext();
+  const org = await orgContext.newPage();
+  await org.goto(new URL(payLink).pathname);
+  await expect(org.getByRole("heading", { name: "Pay rent for a student stay" })).toBeVisible();
+  await expect(org.getByText("Paid by Charles Sturt University", { exact: false })).toBeVisible();
+  await expect(org.getByText("12 Willow Street")).toHaveCount(0);
+  await expect(org.getByText("Riley")).toHaveCount(0);
+  const axe = await new AxeBuilder({ page: org }).withTags(["wcag2a", "wcag2aa", "wcag21a", "wcag21aa", "wcag22aa"]).analyze();
+  expect(axe.violations.map((v) => v.id)).toEqual([]);
+  await orgContext.close();
+
+  await host.goto("/host/bookings");
+  await expect(host.getByRole("link", { name: /Riley Park/ })).toBeVisible();
+  await expect(host.getByText("Waiting for first payment")).toBeVisible();
   await hostContext.close();
 });

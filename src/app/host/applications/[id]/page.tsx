@@ -99,6 +99,7 @@ async function Application({ params, searchParams }: PageProps<"/host/applicatio
                 ) : (
                   <form action={makeOfferAction} className="space-y-3 text-sm">
                     <input type="hidden" name="applicationId" value={a.id} />
+                    <p className="text-zinc-600">Stays of 13 weeks or less are short-term rentals in NSW: the student pays it all up front, and your listing needs its STRA registration number. Longer stays are paid weekly. You need payouts set up first.</p>
                     <label className="block"><span className="mb-1 block font-medium">Start date</span>
                       <input type="date" name="startsOn" required min={today} defaultValue={a.moveInOn >= today ? a.moveInOn : today} className={field} />
                     </label>

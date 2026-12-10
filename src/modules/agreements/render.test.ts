@@ -5,7 +5,7 @@ import { render, sameName, sha256 } from "./render";
 const values = {
   host_name: "Harper Host", student_name: "Jordan Student", address: "7 Hidden Lane, Kooringal NSW 2650", room_title: "Garden room",
   start_date: "15 February 2027", end_date: "13 September 2027", weeks: "30", weekly_rent: "$220.00", bills: "Bills are included.",
-  other_charges: "None.", bond: "No bond is taken.", house_rules: "No parties.", notice_weeks: "2",
+  other_charges: "None.", bond: "No bond is taken.", house_rules: "No parties.", notice_weeks: "2", stra: "Not needed.", payment_terms: "Rent is paid weekly.",
 };
 
 describe("agreement text", () => {

@@ -13,6 +13,7 @@ const NAV = [
   { href: "/admin/supply", label: "Supply by town" },
   { href: "/admin/students", label: "Students" },
   { href: "/admin/agreements", label: "Agreements" },
+  { href: "/admin/bookings", label: "Bookings" },
   { href: "/admin/campuses", label: "Campuses" },
   { href: "/admin/users", label: "Users" },
   { href: "/admin/settings", label: "Fees and rates" },

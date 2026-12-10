@@ -17,8 +17,14 @@ recomputes on save). Student pages `/student/applications`, `/student/income`; h
 `/host/applications`; staff-only file route `/api/income-docs/[id]`.
 M22 (D-021, migration 0020): `src/modules/agreements/` (draft lodger wording in templates/),
 offer form on the host application page, shared agreement page `/agreements/[id]` (print/PDF),
-Admin > Agreements (wording, lawyer approval, recent offers). Next: M23 rent/bond + paid-upfront
-short stays (STRA), M24 stays/move-out/reviews/disputes, M25 student dashboard.
+Admin > Agreements (wording, lawyer approval, recent offers).
+M23 (D-022, migration 0021): `src/modules/bookings/` (bookings.ts schedule/pay/confirm, checkout.ts
+Stripe Checkout direct charges). Pages `/bookings/[id]` (shared), `/student/bookings`,
+`/host/bookings`, `/admin/bookings`, public pay link `/pay/[token]`, GET routes `/pay/start` (redirects
+to Stripe; a link, not a form, because of CSP form-action) and `/pay/return` (asks Stripe, records
+once). Listing field `stra_number`. No webhooks yet: a payment made but never returned from is picked
+up by "check again" on the booking page. Next: M24 stays/move-out/reviews/disputes/refunds, M25
+student dashboard.
 
 ## Latest: 10 Dec 2026 evening (Stripe payouts live in test mode, dark mode)
 - Stripe: new Connect platforms must use Accounts v2. Host accounts are created with

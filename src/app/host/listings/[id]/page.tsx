@@ -94,6 +94,7 @@ async function Content({ params, searchParams }: PageProps<"/host/listings/[id]"
     accessibility: str(l.accessibility),
     accessFeatures: l.accessFeatures ?? [],
     nearby: str(l.nearby),
+    straNumber: str(l.straNumber),
   };
 
   return (

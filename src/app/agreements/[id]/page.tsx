@@ -6,6 +6,7 @@ import { getDb } from "@/db";
 import { formatAud } from "@/lib/money";
 import { CONSENT_TEXT, getAgreement } from "@/modules/agreements/agreements";
 import { requireUser } from "@/modules/auth/server";
+import { bookingForAgreement } from "@/modules/bookings/bookings";
 import { PrintButton } from "@/app/host/payments/print-button";
 import { declineAction, signAction, withdrawOfferAction } from "../actions";
 
@@ -51,6 +52,7 @@ async function AgreementView({ params, searchParams }: PageProps<"/agreements/[i
   const { agreement: ag, signatures, role, otherContact, intact } = data;
   const hostSig = signatures.find((s) => s.role === "host");
   const studentSig = signatures.find((s) => s.role === "student");
+  const booking = ag.status === "signed" ? await bookingForAgreement(getDb(), ag.id) : null;
   const back = role === "host" ? `/host/applications/${ag.applicationId}` : role === "student" ? "/student/applications" : "/admin/agreements";
 
   return (
@@ -105,6 +107,15 @@ async function AgreementView({ params, searchParams }: PageProps<"/agreements/[i
           <p className="mt-4 break-all text-xs text-zinc-500">Fingerprint of the signed text (SHA-256): {ag.bodySha256}</p>
         </section>
       </article>
+
+      {booking && (
+        <section className="mt-6 flex flex-wrap items-center justify-between gap-3 rounded-2xl border border-zinc-200 bg-surface p-5 shadow-sm print:hidden">
+          <p>{role === "student" ? "Next, pay the first rent to confirm your booking." : "See the booking and its rent payments."}</p>
+          <Link href={`/bookings/${booking.id}`} className="rounded-md bg-brand-600 px-4 py-2 font-semibold text-white hover:bg-brand-hover">
+            {role === "student" ? "Go to your booking" : "Open the booking"}
+          </Link>
+        </section>
+      )}
 
       {otherContact && (
         <section className="mt-6 rounded-2xl border border-brand-200 bg-brand-50 p-5 print:hidden">

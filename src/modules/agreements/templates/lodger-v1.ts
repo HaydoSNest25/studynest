@@ -15,13 +15,14 @@ Host: {{host_name}}
 Student (lodger): {{student_name}}
 Home: {{address}}
 Room: {{room_title}}
+NSW short-term rental registration: {{stra}}
 
 ## 2. How long
 The stay starts on {{start_date}} and ends on {{end_date}} ({{weeks}} weeks), unless it ends earlier under section 8.
 
 ## 3. Rent
 Rent is {{weekly_rent}} a week. {{bills}}
-Rent is paid each week in advance, using the payment method arranged through StudyNest. StudyNest's fee is taken from the host's share. The student pays nothing extra to StudyNest.
+{{payment_terms}} Rent is paid by card through StudyNest, straight to the host. StudyNest's fee is taken from the host's share. The student pays nothing extra to StudyNest.
 Other charges: {{other_charges}}
 Bond: {{bond}}
 

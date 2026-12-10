@@ -2,6 +2,20 @@
 
 Newest first. Each entry: date, decision, who approved, why, cost.
 
+## D-022 · 10 Dec 2026 · Bookings, rent payments and short stays (build, test mode)
+Follows Hayden's asks for paid-upfront short stays (NSW STRA rules) and a payer field for
+organisations. A booking is made when the student signs. Stays of 13 weeks or less (NSW short-term
+rental: 3 months or less) are paid in one payment when signed; longer stays weekly in advance, first
+week on signing. Payment is Stripe Checkout as a direct charge on the host's own Stripe account,
+with StudyNest's fee (versioned `management_fee_bps` at the moment of payment) as the application
+fee (D-010). A payment is recorded only after the server asks Stripe (return page or "check again"),
+then the host gets rent and fee receipts in the ledger. Short stays need the listing's STRA number
+(PID-STRA-...), copied to the booking and shown on the room page; the exclusion-register check stays
+manual for staff. A student can say an organisation pays and share a pay link (amounts, room headline
+and town only). Hosts must have payouts ready before making an offer. No bond is taken (the draft
+agreement says so) until legal advice on holding bonds. Refunds, cancellations and move-out are M24.
+TEST MODE ONLY: live Stripe keys are refused in code.
+
 ## D-021 · 10 Dec 2026 · Offers and in-app signing with draft wording (Hayden)
 Hayden chose (card) to build offers and signing now with a plain-English DRAFT lodger agreement,
 clearly marked not final and for testing only, until a lawyer approves the wording. The wording

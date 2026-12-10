@@ -126,6 +126,13 @@ export const listingDraftSchema = z
     accessibility: optionalText(1000),
     accessFeatures: accessListSchema.transform((v) => (v.length ? v : null)),
     nearby: optionalText(1000),
+    straNumber: z
+      .string()
+      .trim()
+      .toUpperCase()
+      .optional()
+      .transform((v) => v || null)
+      .refine((v) => v === null || /^PID-STRA-[0-9]{1,10}(-[0-9A-Z]{1,6})?$/.test(v), "Enter the number as it appears on the NSW register, like PID-STRA-12345."),
   })
   .superRefine((v, ctx) => {
     if (v.minWeeks && v.maxWeeks && v.maxWeeks < v.minWeeks) {
@@ -204,6 +211,7 @@ export const MATERIAL_FIELDS = [
   "accessibility",
   "accessFeatures",
   "nearby",
+  "straNumber",
 ] as const;
 
 /** Column names whose value differs between the stored listing and the new answers. */
@@ -374,7 +382,7 @@ const COPY_FIELDS = [
   "accommodationType", "title", "description", "streetAddress", "suburb", "town", "postcode", "studentPlaces",
   "weeklyPriceCents", "billsIncluded", "otherCharges", "furnishing", "bathroom", "kitchen", "laundry", "internet",
   "parking", "availableFrom", "availableTo", "minWeeks", "maxWeeks", "petsAllowed", "smokingAllowed", "houseRules",
-  "accessibility", "accessFeatures", "nearby",
+  "accessibility", "accessFeatures", "nearby", "straNumber",
 ] as const satisfies readonly (keyof Listing)[];
 
 /** Copy a listing as a new draft, for a similar second room. Counts against the room limit. */

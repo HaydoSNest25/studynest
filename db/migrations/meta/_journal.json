@@ -148,6 +148,13 @@
       "when": 1796941434846,
       "tag": "0020_agreements",
       "breakpoints": true
+    },
+    {
+      "idx": 21,
+      "version": "7",
+      "when": 1796942144075,
+      "tag": "0021_bookings",
+      "breakpoints": true
     }
   ]
 }

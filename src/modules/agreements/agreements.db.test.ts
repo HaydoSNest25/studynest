@@ -1,7 +1,7 @@
 import { eq } from "drizzle-orm";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
 import type { Database } from "@/db/client";
-import { agreements, agreementSignatures, applications, hostBackgroundChecks, hostProfiles, listings, profiles, userRoles, users } from "@/db/schema";
+import { agreements, agreementSignatures, applications, hostBackgroundChecks, hostPayoutAccounts, hostProfiles, listings, profiles, userRoles, users } from "@/db/schema";
 import { resetAndMigrate } from "../../../tests/db-setup";
 import { approveTemplate, declineOffer, getAgreement, makeOffer, signAsStudent, withdrawOffer } from "./agreements";
 import { sha256 } from "./render";
@@ -33,6 +33,7 @@ beforeAll(async () => {
   await db.insert(profiles).values({ userId: "stu", givenName: "Jordan", familyName: "Student", phone: "0412345678" });
   await db.insert(hostProfiles).values({ userId: "host1", status: "approved", adultsInHome: 1 });
   await db.insert(hostBackgroundChecks).values({ hostId: "host1", subjectName: "Harper", subjectIsHost: true, provider: "manual", status: "clear", checkedOn: "2026-01-01", expiresOn: "2099-01-01" });
+  await db.insert(hostPayoutAccounts).values({ userId: "host1", stripeAccountId: "acct_host1", chargesEnabled: true });
   const base = { hostId: "host1", status: "approved" as const, suburb: "Kooringal", town: "Wagga Wagga", postcode: "2650", streetAddress: "7 Hidden Lane", weeklyPriceCents: 22000, billsIncluded: true, houseRules: "Quiet after 10pm." };
   room = (await db.insert(listings).values({ ...base, accommodationType: "room_in_home", title: "Garden room" }).returning({ id: listings.id }))[0]!.id;
   flat = (await db.insert(listings).values({ ...base, accommodationType: "granny_flat", title: "Flat" }).returning({ id: listings.id }))[0]!.id;
@@ -45,6 +46,10 @@ describe("making an offer", () => {
     const a = await application(room);
     await expect(offer(a, { typedName: "Someone Else" })).rejects.toThrow(/Harper Host/);
     await expect(offer(a, { startsOn: "2027-01-01" })).rejects.toThrow(/from today/);
+    await expect(offer(a, { weeks: 13 })).rejects.toThrow(/STRA registration number/);
+    await db.update(hostPayoutAccounts).set({ chargesEnabled: false });
+    await expect(offer(a)).rejects.toThrow(/setting up payouts/);
+    await db.update(hostPayoutAccounts).set({ chargesEnabled: true });
   });
 
   it("freezes the agreement text, signs for the host and marks it draft", async () => {

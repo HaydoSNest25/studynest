@@ -226,3 +226,12 @@ export function agreementSignedEmail(to: string, name: string, title: string, ur
     html: `<p>Hi ${escapeHtml(name)},</p><p>The agreement for &ldquo;${escapeHtml(title)}&rdquo; is now signed by both of you. You can read, print or save it, along with each other's contact details.</p><p><a href="${escapeHtml(url)}">Open the agreement</a></p><p>StudyNest</p>`,
   };
 }
+
+export function rentPaidEmail(to: string, name: string, title: string, amount: string, url: string): Email {
+  return {
+    to,
+    subject: `Rent paid: ${title}`,
+    text: `Hi ${name},\n\n${amount} rent for "${title}" has been paid into your Stripe account, less StudyNest's fee. Your receipts are in Payments. See the booking here:\n\n${url}\n\nStudyNest`,
+    html: `<p>Hi ${escapeHtml(name)},</p><p>${escapeHtml(amount)} rent for &ldquo;${escapeHtml(title)}&rdquo; has been paid into your Stripe account, less StudyNest's fee. Your receipts are in Payments.</p><p><a href="${escapeHtml(url)}">Open the booking</a></p><p>StudyNest</p>`,
+  };
+}

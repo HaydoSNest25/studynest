@@ -143,6 +143,9 @@ async function Room({ params }: PageProps<"/rooms/[id]">) {
               {l.accessibility && <p className="whitespace-pre-wrap text-zinc-700">{l.accessibility}</p>}
             </section>
           )}
+          {l.straNumber && (
+            <p className="text-sm text-zinc-600">NSW short-term rental registration: <span className="font-medium text-zinc-800">{l.straNumber}</span>. Short stays (13 weeks or less) are paid in full up front.</p>
+          )}
           {l.nearby && (
             <section aria-labelledby="nearby-title">
               <h2 id="nearby-title" className="mb-2 text-xl font-semibold">Nearby</h2>
