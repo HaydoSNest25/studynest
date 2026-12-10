@@ -284,7 +284,7 @@ export const hostProfiles = pgTable(
   ],
 );
 
-export const identityCheckMethod = pgEnum("identity_check_method", ["video_call", "in_person"]);
+export const identityCheckMethod = pgEnum("identity_check_method", ["video_call", "in_person", "stripe_identity"]);
 export const identityDocumentType = pgEnum("identity_document_type", ["driver_licence", "passport", "photo_card", "other_photo_id"]);
 
 // A record that a staff member SAW someone's photo ID and it matched them. By
@@ -298,7 +298,8 @@ export const identityChecks = pgTable(
       .notNull()
       .references(() => users.id, { onDelete: "cascade" }),
     method: identityCheckMethod("method").notNull(),
-    documentType: identityDocumentType("document_type").notNull(),
+    // Null for Stripe Identity checks: we don't ask Stripe which document was used.
+    documentType: identityDocumentType("document_type"),
     nameMatches: boolean("name_matches").notNull(),
     photoMatches: boolean("photo_matches").notNull(),
     checkedBy: text("checked_by").references(() => users.id, { onDelete: "set null" }),
@@ -454,5 +455,35 @@ export const hostPayoutAccounts = pgTable(
     uniqueIndex("host_payout_accounts_stripe_uq").on(t.stripeAccountId),
     check("host_payout_accounts_test_mode_only", sql`${t.livemode} = false`),
     check("host_payout_accounts_stripe_id_format", sql`${t.stripeAccountId} ~ '^acct_[A-Za-z0-9]+$'`),
+  ],
+);
+
+// ---- Host photo ID with Stripe Identity (milestone 12, D-011) ----
+
+export const identitySessionStatus = pgEnum("identity_session_status", ["requires_input", "processing", "verified", "canceled"]);
+
+// The host's latest Stripe Identity session. Only yes/no answers are kept: whether
+// the name on the ID matched the account and whether they're 18 or over. The ID
+// itself, its number, the selfie and the date of birth stay with Stripe.
+export const hostIdentitySessions = pgTable(
+  "host_identity_sessions",
+  {
+    userId: text("user_id")
+      .primaryKey()
+      .references(() => users.id, { onDelete: "cascade" }),
+    stripeSessionId: text("stripe_session_id").notNull(),
+    livemode: boolean("livemode").notNull().default(false),
+    status: identitySessionStatus("status").notNull().default("requires_input"),
+    lastErrorCode: text("last_error_code"),
+    nameMatches: boolean("name_matches"),
+    adult: boolean("adult"),
+    checkedAt: timestamp("checked_at", { withTimezone: true }),
+    createdAt: createdAt(),
+    updatedAt: updatedAt(),
+  },
+  (t) => [
+    uniqueIndex("host_identity_sessions_stripe_uq").on(t.stripeSessionId),
+    check("host_identity_sessions_test_mode_only", sql`${t.livemode} = false`),
+    check("host_identity_sessions_id_format", sql`${t.stripeSessionId} ~ '^vs_[A-Za-z0-9]+$'`),
   ],
 );

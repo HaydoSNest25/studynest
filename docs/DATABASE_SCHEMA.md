@@ -19,6 +19,7 @@ Source of truth: `src/db/schema.ts` plus migrations in `db/migrations` (never ed
 | `listings` | A host's room or place | Type (room in home, granny flat, self-contained), headline, description, private street address, suburb/town/postcode, student places, weekly price in cents, bills, features, dates, stay length, rules; status (draft, submitted, changes requested, approved, paused, rejected, archived) with reviewer and note. |
 | `platform_settings` | Versioned operating rules (not money) | `max_student_rooms_per_host` (starts at 4). Append-only like `commercial_settings`. |
 | `host_payout_accounts` | A host's own Stripe account for rent (milestone 10) | Stripe account id and the status flags Stripe reports. No bank or ID details. Test mode only: `livemode` must be false. |
+| `host_identity_sessions` | A host's latest Stripe Identity check (milestone 12) | Stripe session id, status, and yes/no answers: name matches, 18 or over. No images, ID numbers or date of birth. Test mode only. |
 | `listing_photos` | Photos of a listing | Storage key (file in private storage), size, width, height, order (first is the cover). |
 | `commercial_settings` | Fees and rates in basis points | Versioned by `effective_from`; append-only; value 0–10000; reason required. Seeded: management fee 1300 (13%), GST 1000 (10%). |
 

@@ -12,6 +12,8 @@
   platform setup, then Developers > API keys > copy the **test** secret key (`sk_test_...`). Add it in
   Vercel as `STRIPE_SECRET_KEY` (sensitive) and redeploy. Never paste it in chat. Live keys are refused.
   Without the key, the "Getting paid" section is hidden from hosts.
+- Host photo ID (Stripe Identity, D-011): uses the same `STRIPE_SECRET_KEY`. In Stripe, open Identity
+  and activate it (test mode first). Without the key, hosts are told staff will check ID on a video call.
 
 ## Launch: AWS Sydney runbook
 Production deployment needs Hayden's approval. Do this with Claude, one stage per session, and tick

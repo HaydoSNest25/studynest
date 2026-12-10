@@ -38,5 +38,13 @@ status is re-read on return and via "Check status". Needs `STRIPE_SECRET_KEY` (t
 Milestone 11 (dashboard): numbers and next steps are a pure function in `src/modules/hosts/dashboard.ts`;
 supply report SQL in `src/modules/admin/supply.ts`, page `/admin/supply`.
 
+Milestone 12 (Stripe Identity): `src/modules/identity/` (stripe-identity.ts client + name/age rules,
+identity.ts DB logic), `src/app/host/identity/` (action, start and return routes), staff view on the
+admin host page. Shares `stripeCaller` in `src/modules/payouts/stripe.ts`.
+
 ## Next
-Milestone 12: host ID check with Stripe Identity (Hayden approved the A$2 per check cost, D-011). AWS launch follows docs/DEPLOYMENT.md when Hayden approves.
+Phase 2 is complete once PR for milestone 12 merges. Plan Phase 3 (students) with Hayden. AWS launch follows docs/DEPLOYMENT.md when Hayden approves.
+
+Local tip: CI's Postgres sorts text with a US-English locale (lower case first); the local cluster uses
+C. To reproduce CI ordering, run DB tests against `studynest_icu_test` (ICU en-US). Never rely on
+min()/max()/order by of text for anything users see without a fixed collation.

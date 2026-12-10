@@ -17,6 +17,8 @@ import { emailSender } from "@/modules/email/server";
 import { hostDecisionEmail } from "@/modules/email/templates";
 import { changeRoomLimit, ListingError, listingReviewSchema, reviewListing, roomLimitSchema } from "@/modules/listings/listings";
 import { listingDecisionEmail } from "@/modules/email/templates";
+import { IdentityError, refreshIdentityCheck } from "@/modules/identity/identity";
+import { identityClient } from "@/modules/identity/server";
 import { PayoutError, refreshPayoutStatus } from "@/modules/payouts/payouts";
 import { payoutsClient } from "@/modules/payouts/server";
 import { StripeError } from "@/modules/payouts/stripe";
@@ -34,7 +36,7 @@ async function run(path: string, okMessage: string, fn: () => Promise<unknown>):
   try {
     await fn();
   } catch (error) {
-    if (error instanceof AdminError || error instanceof HostError || error instanceof ListingError || error instanceof PayoutError) {
+    if (error instanceof AdminError || error instanceof HostError || error instanceof ListingError || error instanceof PayoutError || error instanceof IdentityError) {
       back(path, { error: error.message });
     }
     if (error instanceof StripeError) {
@@ -178,4 +180,13 @@ export async function checkHostPayouts(form: FormData) {
   const stripe = payoutsClient();
   if (!stripe) back(path, { error: "Stripe isn't configured for this site." });
   await run(path, "Payout status checked with Stripe.", () => refreshPayoutStatus(getDb(), stripe, userId, me.id));
+}
+
+export async function checkHostIdentity(form: FormData) {
+  const me = await requireUser({ roles: ["staff", "admin"] });
+  const userId = String(form.get("userId") ?? "");
+  const path = `/admin/hosts/${encodeURIComponent(userId)}`;
+  const stripe = identityClient();
+  if (!stripe) back(path, { error: "Stripe isn't configured for this site." });
+  await run(path, "ID check status updated from Stripe.", () => refreshIdentityCheck(getDb(), stripe, userId, me.id));
 }
