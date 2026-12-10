@@ -53,6 +53,15 @@ for (const scheme of ["light", "dark"] as const) {
               select id, 'landlord_consent', 'rejected', 'application/pdf', 100, now(), 'The letter needs your landlord''s signature.', now() from users where email = ${draftEmail}`;
     found.push(...(await audit(page, "/host/permission")));
 
+    // A student filling in their profile.
+    await page.context().clearCookies();
+    const studentEmail = await signUpConfirmed(page, sql, "Sasha Student");
+    await signIn(page, studentEmail);
+    await expect(page).toHaveURL(/\/account$/);
+    for (const path of ["/student", "/student/about", "/student/study", "/student/needs", "/student/living", "/student/emergency"]) {
+      found.push(...(await audit(page, path)));
+    }
+
     // An approved host with a draft room and a payments page.
     await page.context().clearCookies();
     const hostEmail = await signUpConfirmed(page, sql, "Avery Approved", "a host with a room");

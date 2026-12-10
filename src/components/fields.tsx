@@ -73,3 +73,22 @@ export function Choice({ name, legend, options, error, defaultValue }: { name: s
 
 export const YES_NO = { yes: "Yes", no: "No" };
 export const yesNoValue = (v: boolean | null | undefined) => (v == null ? null : v ? "yes" : "no");
+
+export function Checkboxes({ name, legend, hint, options, error, defaultValue }: { name: string; legend: string; hint?: string; options: Record<string, string>; error?: string; defaultValue?: string[] }) {
+  const id = `f-${name}`;
+  return (
+    <fieldset className="mb-5" aria-describedby={error ? `${id}-error` : hint ? `${id}-hint` : undefined}>
+      <legend className="mb-2 text-sm font-medium">{legend}</legend>
+      {hint && <p id={`${id}-hint`} className="-mt-1 mb-2 text-xs text-zinc-500">{hint}</p>}
+      <div className="space-y-2">
+        {Object.entries(options).map(([value, text]) => (
+          <label key={value} className="flex items-start gap-2 text-base">
+            <input type="checkbox" name={name} value={value} defaultChecked={defaultValue?.includes(value)} className="mt-1.5" />
+            <span>{text}</span>
+          </label>
+        ))}
+      </div>
+      {error && <p id={`${id}-error`} className="mt-1 text-sm text-red-700">{error}</p>}
+    </fieldset>
+  );
+}

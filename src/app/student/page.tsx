@@ -1,0 +1,102 @@
+import Link from "next/link";
+import { Suspense } from "react";
+import { PageHeader, Panel } from "@/components/app/app-shell";
+import { Icon, type IconName } from "@/components/app/icons";
+import { Alert } from "@/components/form";
+import { getDb } from "@/db";
+import { formatAud } from "@/lib/money";
+import { requireUser } from "@/modules/auth/server";
+import { getStudentProfile, STUDENT_SECTIONS, type StudentSection } from "@/modules/students/profile";
+import { STUDENT_SECTION_INFO, STUDY_TYPES } from "./labels";
+
+const longDate = (iso: string) => new Intl.DateTimeFormat("en-AU", { day: "numeric", month: "long", year: "numeric", timeZone: "UTC" }).format(new Date(`${iso}T00:00:00Z`));
+
+const ICONS: Record<StudentSection, IconName> = { about: "user", study: "sparkle", needs: "home", living: "bed", emergency: "shield" };
+
+export default function StudentHome(props: PageProps<"/student">) {
+  return (
+    <Suspense fallback={<p className="text-zinc-600">Loading…</p>}>
+      <Overview {...props} />
+    </Suspense>
+  );
+}
+
+async function Overview({ searchParams }: PageProps<"/student">) {
+  const me = await requireUser({ roles: ["student"] });
+  const params = await searchParams;
+  const state = await getStudentProfile(getDb(), me.id);
+  const done = STUDENT_SECTIONS.filter((s) => state.sections[s]).length;
+  const first = (state.personal.givenName ?? me.name).split(" ")[0];
+  const s = state.student;
+  return (
+    <>
+      <PageHeader
+        title={`Hi ${first}`}
+        intro={
+          state.complete
+            ? "Your profile is complete. Hosts will see it when you apply for a room."
+            : "Fill in your profile so we can match you with rooms and you can apply. It takes about five minutes, and you can save and come back."
+        }
+      />
+      {typeof params.saved === "string" && params.saved in STUDENT_SECTION_INFO && (
+        <div className="mb-6">
+          <Alert tone="info">Saved: {STUDENT_SECTION_INFO[params.saved as StudentSection].title}.</Alert>
+        </div>
+      )}
+
+      <Panel className="mb-6" title={<>Your profile <span className="font-normal text-zinc-500">({done} of {STUDENT_SECTIONS.length} done)</span></>}>
+        <div className="mb-4 h-2 overflow-hidden rounded-full bg-zinc-100" aria-hidden>
+          <div className="h-full rounded-full bg-brand-600 transition-all" style={{ width: `${(done / STUDENT_SECTIONS.length) * 100}%` }} />
+        </div>
+        <ol className="grid gap-3 sm:grid-cols-2">
+          {STUDENT_SECTIONS.map((section) => {
+            const info = STUDENT_SECTION_INFO[section];
+            const complete = state.sections[section];
+            return (
+              <li key={section}>
+                <Link
+                  href={`/student/${section}`}
+                  className="flex h-full items-start gap-3 rounded-xl border border-zinc-200 p-4 transition hover:border-brand-300 hover:bg-brand-50/40"
+                >
+                  <span className={`flex size-10 shrink-0 items-center justify-center rounded-xl ${complete ? "bg-brand-600 text-white" : "bg-brand-50 text-brand-700"}`}>
+                    <Icon name={complete ? "check" : ICONS[section]} />
+                  </span>
+                  <span className="min-w-0 flex-1">
+                    <span className="block font-semibold text-zinc-900">{info.title}</span>
+                    <span className="block text-sm text-zinc-600">{info.summary}</span>
+                    <span className={`mt-1 block text-sm font-medium ${complete ? "text-brand-700" : "text-amber-700"}`}>{complete ? "Done" : "To do"}</span>
+                  </span>
+                  <span className="sr-only">{complete ? "Edit" : "Start"} {info.title}</span>
+                  <span aria-hidden className="self-center text-sm font-medium text-brand-700">{complete ? "Edit" : "Start"}</span>
+                </Link>
+              </li>
+            );
+          })}
+        </ol>
+      </Panel>
+
+      {s && (state.sections.study || state.sections.needs) && (
+        <Panel title="What we'll match you on" icon="sparkle" className="mb-6">
+          <dl className="grid gap-3 text-sm sm:grid-cols-2">
+            {state.sections.study && (
+              <div>
+                <dt className="text-zinc-500">Studying</dt>
+                <dd>
+                  {s.course} · {s.studyType ? STUDY_TYPES[s.studyType] : ""} ·{" "}
+                  {state.campus ? `${state.campus.institution}, ${state.campus.name}` : s.institution}
+                </dd>
+              </div>
+            )}
+            {state.sections.needs && (
+              <>
+                <div><dt className="text-zinc-500">Where</dt><dd>{s.preferredTown}</dd></div>
+                <div><dt className="text-zinc-500">Budget</dt><dd>Up to {formatAud(s.budgetMaxCents!)} a week</dd></div>
+                <div><dt className="text-zinc-500">When</dt><dd>From {longDate(s.moveInFrom!)}, about {s.stayWeeks} weeks</dd></div>
+              </>
+            )}
+          </dl>
+        </Panel>
+      )}
+    </>
+  );
+}

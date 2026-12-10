@@ -29,7 +29,7 @@ function Row({ label, children }: { label: string; children: React.ReactNode }) 
   );
 }
 
-function Shortcut({ href, icon, title, text }: { href: string; icon: "home" | "grid"; title: string; text: string }) {
+function Shortcut({ href, icon, title, text }: { href: string; icon: "home" | "grid" | "user"; title: string; text: string }) {
   return (
     <Link href={href} className="group flex items-center gap-4 rounded-2xl border border-zinc-200 bg-surface p-5 shadow-sm transition hover:border-brand-300 hover:shadow">
       <span className="flex size-11 shrink-0 items-center justify-center rounded-xl bg-brand-50 text-brand-700">
@@ -53,8 +53,11 @@ async function Details({ searchParams }: Pick<PageProps<"/account">, "searchPara
       <PageHeader title={`Hi ${first}`} intro="Your account details and security." />
       {denied && <Alert>You don&apos;t have access to that page.</Alert>}
 
-      {(user.roles.includes("host") || user.roles.some((r) => r === "staff" || r === "admin")) && (
+      {(user.roles.includes("host") || user.roles.includes("student") || user.roles.some((r) => r === "staff" || r === "admin")) && (
         <div className="mb-6 grid gap-4 sm:grid-cols-2">
+          {user.roles.includes("student") && (
+            <Shortcut href="/student" icon="user" title="Your student profile" text="Tell hosts about you and what you're looking for." />
+          )}
           {user.roles.includes("host") && (
             <Shortcut href="/host" icon="home" title="Your hosting" text="Your details, rooms, messages and payouts." />
           )}

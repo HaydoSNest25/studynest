@@ -7,7 +7,7 @@ import { getHostOnboarding, SECTIONS, type Section } from "@/modules/hosts/onboa
 import { listProofs } from "@/modules/hosts/property-proofs";
 import { ProofDocuments } from "../proofs/documents";
 import { SECTION_INFO } from "../labels";
-import { yesNoValue } from "../fields";
+import { yesNoValue } from "@/components/fields";
 import { SectionForm } from "./section-form";
 
 export default function SectionPage(props: PageProps<"/host/[section]">) {

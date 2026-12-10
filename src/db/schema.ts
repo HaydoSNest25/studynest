@@ -740,3 +740,75 @@ export const ledgerEntries = pgTable(
     check("ledger_entries_refund_link", sql`(${t.kind} = 'police_check_refund') = (${t.refundsEntryId} is not null)`),
   ],
 );
+
+// ---- Students (Phase 3, milestone 18) ----
+
+// Places students study, added by staff and located once with Google Geocoding,
+// so search and matching can show travel distance. Never typed in by students.
+export const campuses = pgTable(
+  "campuses",
+  {
+    id: bigserial("id", { mode: "number" }).primaryKey(),
+    name: text("name").notNull(),
+    institution: text("institution").notNull(),
+    town: text("town").notNull(),
+    address: text("address").notNull(),
+    latitude: doublePrecision("latitude"),
+    longitude: doublePrecision("longitude"),
+    active: boolean("active").notNull().default(true),
+    createdBy: text("created_by").references(() => users.id, { onDelete: "set null" }),
+    createdAt: createdAt(),
+    updatedAt: updatedAt(),
+  },
+  (t) => [
+    uniqueIndex("campuses_name_uq").on(t.institution, t.name),
+    check("campuses_text_length", sql`length(${t.name}) between 2 and 120 and length(${t.institution}) between 2 and 120 and length(${t.address}) between 5 and 200 and length(${t.town}) between 2 and 80`),
+  ],
+);
+
+export const studyType = pgEnum("study_type", ["university", "tafe", "college", "placement", "other"]);
+export const dailyRhythm = pgEnum("daily_rhythm", ["early", "late", "mixed"]);
+export const homeVibe = pgEnum("home_vibe", ["quiet", "social", "either"]);
+
+// A student's profile. Kept to what a host needs to decide and what matching uses;
+// NSW's coming rental-application limits (expected 2027) rule out photos, social
+// media and information about children, so none of those are collected.
+export const studentProfiles = pgTable(
+  "student_profiles",
+  {
+    userId: text("user_id")
+      .primaryKey()
+      .references(() => users.id, { onDelete: "cascade" }),
+    about: text("about"),
+    adultConfirmedAt: timestamp("adult_confirmed_at", { withTimezone: true }),
+    studyType: studyType("study_type"),
+    campusId: bigint("campus_id", { mode: "number" }).references(() => campuses.id, { onDelete: "set null" }),
+    institution: text("institution"),
+    course: text("course"),
+    studyStartsOn: date("study_starts_on", { mode: "string" }),
+    studyEndsOn: date("study_ends_on", { mode: "string" }),
+    preferredTown: text("preferred_town"),
+    budgetMaxCents: integer("budget_max_cents"),
+    moveInFrom: date("move_in_from", { mode: "string" }),
+    stayWeeks: integer("stay_weeks"),
+    accommodationTypes: accommodationType("accommodation_types").array(),
+    needsParking: boolean("needs_parking"),
+    needsPrivateBathroom: boolean("needs_private_bathroom"),
+    needsFurnished: boolean("needs_furnished"),
+    smokes: boolean("smokes"),
+    pet: text("pet"),
+    rhythm: dailyRhythm("rhythm"),
+    vibe: homeVibe("vibe"),
+    accessibilityNeeds: text("accessibility_needs"),
+    emergencyName: text("emergency_name"),
+    emergencyPhone: text("emergency_phone"),
+    emergencyRelationship: text("emergency_relationship"),
+    createdAt: createdAt(),
+    updatedAt: updatedAt(),
+  },
+  (t) => [
+    check("student_profiles_budget_range", sql`${t.budgetMaxCents} is null or ${t.budgetMaxCents} between 5000 and 200000`),
+    check("student_profiles_weeks_range", sql`${t.stayWeeks} is null or ${t.stayWeeks} between 1 and 104`),
+    check("student_profiles_text_length", sql`length(coalesce(${t.about}, '')) <= 2000 and length(coalesce(${t.accessibilityNeeds}, '')) <= 500 and length(coalesce(${t.pet}, '')) <= 200`),
+  ],
+);
