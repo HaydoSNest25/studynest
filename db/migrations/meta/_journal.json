@@ -71,6 +71,13 @@
       "when": 1796881445023,
       "tag": "0009_messaging",
       "breakpoints": true
+    },
+    {
+      "idx": 10,
+      "version": "7",
+      "when": 1796882412785,
+      "tag": "0010_listing_workflows",
+      "breakpoints": true
     }
   ]
 }

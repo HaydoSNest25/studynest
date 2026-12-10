@@ -47,13 +47,16 @@ messaging.ts DB logic), `src/app/host/messages/`, `src/app/admin/messages/` (inb
 shared shell in `src/components/app/` (AppShell, PageHeader, Panel, Icon, PageError). Host overview
 timeline is `hostJourney()` in `src/modules/hosts/dashboard.ts`. Migration 0009 (run Migrate after merge).
 
+Milestone 14 (listing workflows): `MATERIAL_FIELDS`, `changedFields`, `duplicateListing`,
+`confirmListing`, `reconfirmState` in `src/modules/listings/listings.ts`. Migration 0010 (confirmed_at).
+
 Gotcha: if a page errors straight after a merge, check Vercel logs for "relation ... does not exist":
 Hayden hasn't run Migrate database yet.
 
 ## Next
 Hayden asked (10 Dec 2026) to build out the whole host side before students: M14 listing workflows,
 M15 background-check slot + host profile, M16 Google Maps (capped at free tier), M17 ledger, receipts,
-exports. Then plan Phase 3 (students). AWS launch follows docs/DEPLOYMENT.md when Hayden approves.
+exports (M14 done). Then plan Phase 3 (students). AWS launch follows docs/DEPLOYMENT.md when Hayden approves.
 
 Local tip: CI's Postgres sorts text with a US-English locale (lower case first); the local cluster uses
 C. To reproduce CI ordering, run DB tests against `studynest_icu_test` (ICU en-US). Never rely on

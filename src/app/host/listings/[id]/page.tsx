@@ -7,24 +7,40 @@ import { formatAud } from "@/lib/money";
 import { requireUser } from "@/modules/auth/server";
 import { feeOn } from "@/modules/host-earnings/calculator";
 import { currentFeeRates } from "@/modules/host-earnings/fee-rates";
-import { getHostListing, getPlatformSetting, HOST_EDITABLE, missingAnswers } from "@/modules/listings/listings";
+import {
+  getHostListing,
+  getPlatformSetting,
+  HOST_EDITABLE,
+  missingAnswers,
+  reconfirmDueDate,
+  reconfirmState,
+} from "@/modules/listings/listings";
+import { Icon } from "@/components/app/icons";
 import { yesNoValue } from "../../fields";
 import { LISTING_STATUS } from "../../labels";
 import { listPhotos, MAX_PHOTOS } from "@/modules/photos/listing-photos";
 import { photoStore } from "@/modules/photos/store";
-import { coverListingPhoto, deleteListingPhoto, pauseListing, removeListing, sendListing } from "../actions";
+import { confirmListingDetails, copyListing, coverListingPhoto, deleteListingPhoto, pauseListing, removeListing, sendListing } from "../actions";
 import { ListingForm } from "./listing-form";
 import { PhotoUploader } from "./photo-uploader";
 
 export default function ListingPage(props: PageProps<"/host/listings/[id]">) {
   return (
-    <Suspense fallback={<p className="text-zinc-600">Loading…</p>}>
+    <Suspense fallback={<div aria-busy className="h-64 animate-pulse rounded-2xl bg-zinc-200/60" />}>
       <Content {...props} />
     </Suspense>
   );
 }
 
-const box = "mb-6 rounded-xl border border-zinc-200 bg-white p-6";
+const box = "mb-6 rounded-2xl border border-zinc-200 bg-white p-5 shadow-sm sm:p-6";
+const quiet = "rounded-full px-4 py-2 text-sm font-semibold text-brand-700 ring-1 ring-brand-200 hover:bg-brand-50";
+const day = (d: Date) => new Intl.DateTimeFormat("en-AU", { timeZone: "Australia/Sydney", dateStyle: "long" }).format(d);
+const PILL = {
+  brand: "bg-brand-50 text-brand-800 ring-brand-200",
+  amber: "bg-amber-50 text-amber-800 ring-amber-200",
+  red: "bg-red-50 text-red-800 ring-red-200",
+  grey: "bg-zinc-100 text-zinc-700 ring-zinc-200",
+} as const;
 
 async function Content({ params, searchParams }: PageProps<"/host/listings/[id]">) {
   const me = await requireUser({ roles: ["host"] });
@@ -41,6 +57,8 @@ async function Content({ params, searchParams }: PageProps<"/host/listings/[id]"
   const missing = missingAnswers(l, photos.length);
   const canSend = (l.status === "draft" || l.status === "changes_requested") && missing.length === 0;
   const [rates, maxPlaces] = await Promise.all([currentFeeRates(), getPlatformSetting(db, "max_student_rooms_per_host")]);
+  const check = reconfirmState(l);
+  const live = l.status === "approved" || l.status === "paused";
   const weeklyFee = l.weeklyPriceCents ? feeOn(l.weeklyPriceCents * l.studentPlaces, rates) : null;
 
   const str = (v: string | number | null | undefined) => (v == null ? "" : String(v));
@@ -75,13 +93,41 @@ async function Content({ params, searchParams }: PageProps<"/host/listings/[id]"
 
   return (
     <>
-      <Link href="/host" className="text-sm text-brand-700 underline">Back to your hosting</Link>
-      <h1 className="mt-4 mb-2 font-display text-3xl font-bold tracking-tight">{l.title || "New listing"}</h1>
-      <p className="mb-6 text-zinc-600">Status: <strong className="text-zinc-900">{status.label}</strong></p>
-      {typeof query.error === "string" && <Alert>{query.error}</Alert>}
-      {query.saved === "1" && <Alert tone="info">Saved.</Alert>}
-      {query.saved === "reopened" && <Alert tone="info">Saved. Because the listing changed, send it to our team again to be checked.</Alert>}
-      {query.sent && <Alert tone="info">Sent to our team. We&apos;ll email you when it&apos;s checked.</Alert>}
+      <Link href="/host" className="inline-flex items-center gap-1 text-sm font-medium text-brand-700 hover:underline">
+        <Icon name="chevron" className="size-4 rotate-180" />
+        Back to your hosting
+      </Link>
+      <div className="mt-4 mb-6 flex flex-wrap items-center justify-between gap-3">
+        <h1 className="font-display text-3xl font-bold tracking-tight sm:text-4xl">{l.title || "New listing"}</h1>
+        <span className={`rounded-full px-3 py-1 text-sm font-semibold ring-1 ${PILL[status.tone]}`}>
+          Status: {status.label}
+        </span>
+      </div>
+      <div className="space-y-3 empty:hidden [&:not(:empty)]:mb-6">
+        {typeof query.error === "string" && <Alert>{query.error}</Alert>}
+        {query.saved === "1" && <Alert tone="info">Saved.</Alert>}
+        {query.saved === "live" && <Alert tone="info">Saved. Your changes are live.</Alert>}
+        {query.saved === "reopened" && <Alert tone="info">Saved. Because the listing changed, send it to our team again to be checked.</Alert>}
+        {query.sent && <Alert tone="info">Sent to our team. We&apos;ll email you when it&apos;s checked.</Alert>}
+        {query.copied && <Alert tone="info">This is a copy of your other listing. Check the details, add photos, then send it for review.</Alert>}
+        {query.confirmed && <Alert tone="info">Thanks. Your listing is confirmed for another year.</Alert>}
+      </div>
+
+      {check !== "ok" && (
+        <div className={`mb-6 rounded-2xl border p-5 ${check === "overdue" ? "border-red-300 bg-red-50 text-red-950" : "border-amber-300 bg-amber-50 text-amber-950"}`}>
+          <p className="font-semibold">Yearly check{check === "overdue" ? " overdue" : " due soon"}</p>
+          <p className="mb-3 text-sm">
+            Please read through this listing and confirm it&apos;s still right
+            {reconfirmDueDate(l) ? ` (due ${day(reconfirmDueDate(l)!)})` : ""}. If something has changed, update it below instead.
+          </p>
+          <form action={confirmListingDetails}>
+            <input type="hidden" name="id" value={l.id} />
+            <button type="submit" className="rounded-full bg-brand-600 px-5 py-2.5 text-sm font-semibold text-white hover:bg-brand-700">
+              Everything is still correct
+            </button>
+          </form>
+        </div>
+      )}
 
       <div className={box}>
         <p>{status.message}</p>
@@ -101,20 +147,31 @@ async function Content({ params, searchParams }: PageProps<"/host/listings/[id]"
         {(l.status === "draft" || l.status === "changes_requested") && (
           <form action={sendListing} className="mt-4">
             <input type="hidden" name="id" value={l.id} />
-            <button type="submit" disabled={!canSend} className="rounded-md bg-brand-600 px-5 py-2.5 font-medium text-white hover:bg-brand-700 disabled:cursor-not-allowed disabled:opacity-50">
+            <button type="submit" disabled={!canSend} className="rounded-full bg-brand-600 px-6 py-3 font-semibold text-white hover:bg-brand-700 disabled:cursor-not-allowed disabled:opacity-50">
               Send for review
             </button>
             {missing.length > 0 && <p className="mt-2 text-sm text-zinc-600">Still to answer: {missing.join(", ")}.</p>}
           </form>
         )}
-        {(l.status === "approved" || l.status === "paused") && (
-          <form action={pauseListing} className="mt-4">
+        <div className="mt-4 flex flex-wrap gap-3">
+          {live && (
+            <form action={pauseListing}>
+              <input type="hidden" name="id" value={l.id} />
+              <input type="hidden" name="paused" value={l.status === "approved" ? "true" : "false"} />
+              <button type="submit" className={quiet}>
+                {l.status === "approved" ? "Pause listing" : "Resume listing"}
+              </button>
+            </form>
+          )}
+          <form action={copyListing}>
             <input type="hidden" name="id" value={l.id} />
-            <input type="hidden" name="paused" value={l.status === "approved" ? "true" : "false"} />
-            <button type="submit" className="rounded-md px-4 py-2 text-sm font-medium text-brand-700 ring-1 ring-brand-200 hover:bg-brand-50">
-              {l.status === "approved" ? "Pause listing" : "Resume listing"}
+            <button type="submit" className={quiet}>
+              Duplicate<span className="sr-only"> this listing</span>
             </button>
           </form>
+        </div>
+        {live && l.confirmedAt && check === "ok" && (
+          <p className="mt-3 text-xs text-zinc-500">Last confirmed {day(l.confirmedAt)}. We&apos;ll ask you to check it again in a year.</p>
         )}
       </div>
 
@@ -164,14 +221,16 @@ async function Content({ params, searchParams }: PageProps<"/host/listings/[id]"
         <div className={box}>
           {(l.status === "approved" || l.status === "paused") && (
             <p className="mb-4 rounded-md bg-amber-50 p-3 text-sm text-amber-900">
-              Changing an approved listing sends it back to our team to check before students see it.
+              Price, dates and features update straight away. Changes to the type of place, title, description,
+              address, number of places, bathroom, kitchen, other charges or house rules go back to our team to
+              check before students see them.
             </p>
           )}
           <ListingForm id={l.id} defaults={defaults} maxPlaces={maxPlaces} />
         </div>
       ) : null}
 
-      <details className="rounded-xl border border-zinc-200 bg-white p-5">
+      <details className="rounded-2xl border border-zinc-200 bg-white p-5 shadow-sm">
         <summary className="cursor-pointer text-sm font-medium text-red-700">Remove this listing</summary>
         <form action={removeListing} className="mt-3">
           <input type="hidden" name="id" value={l.id} />

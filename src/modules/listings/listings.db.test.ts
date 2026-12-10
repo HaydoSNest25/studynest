@@ -11,7 +11,10 @@ import {
   getHostListing,
   getPlatformSetting,
   listListings,
+  confirmListing,
+  duplicateListing,
   ListingError,
+  reconfirmState,
   reviewListing,
   saveListing,
   setListingPaused,
@@ -84,7 +87,7 @@ describe("host listings", () => {
   });
 
   it("saves a half-finished listing but checks what's given", async () => {
-    expect(await saveListing(db, "ann", id, { studentPlaces: "1", title: "Sunny room" })).toEqual({ ok: true, reopened: false });
+    expect(await saveListing(db, "ann", id, { studentPlaces: "1", title: "Sunny room" })).toEqual({ ok: true, reopened: false, liveUpdate: false });
     const badPrice = await saveListing(db, "ann", id, { studentPlaces: "1", weeklyPrice: "lots" });
     expect(badPrice.ok || badPrice.fieldErrors?.weeklyPrice).toMatch(/weekly price/);
     const bad = await saveListing(db, "ann", id, { studentPlaces: "1", minWeeks: "10", maxWeeks: "4", availableFrom: "2027-03-01", availableTo: "2027-02-01" });
@@ -103,7 +106,7 @@ describe("host listings", () => {
   });
 
   it("stores the price in cents and sends for review", async () => {
-    expect(await saveListing(db, "ann", id, complete)).toEqual({ ok: true, reopened: false });
+    expect(await saveListing(db, "ann", id, complete)).toEqual({ ok: true, reopened: false, liveUpdate: false });
     expect((await getHostListing(db, "ann", id))!.weeklyPriceCents).toBe(25000);
     await expect(submitListing(db, "ann", id)).rejects.toThrow(/Please answer: At least one photo\./);
     await db.insert(listingPhotos).values({ listingId: id, storageKey: `test/${id}.jpg`, contentType: "image/jpeg", bytes: 10, width: 800, height: 600 });
@@ -145,19 +148,68 @@ describe("host listings", () => {
       expect((await getHostListing(db, "ann", id))!.reviewNote).toBeNull();
     });
 
-    it("approves, then pause, resume, and editing sends it back for review", async () => {
+    it("approves, then pause, resume; minor edits stay live, material ones go back for review", async () => {
+      const live = { ...complete, nearby: "Bus 961 to the hospital." };
       await reviewListing(db, { id, decision: "approve", note: null, actorId: "staff1" });
+      const approved = (await getHostListing(db, "ann", id))!;
+      expect(approved.confirmedAt).toBeInstanceOf(Date);
       await setListingPaused(db, "ann", id, true);
       expect((await getHostListing(db, "ann", id))!.status).toBe("paused");
       await setListingPaused(db, "ann", id, false);
       expect((await getHostListing(db, "ann", id))!.status).toBe("approved");
-      expect(await saveListing(db, "ann", id, { ...complete, weeklyPrice: "260" })).toEqual({ ok: true, reopened: true });
+      // Saving without changes does nothing.
+      expect(await saveListing(db, "ann", id, live)).toEqual({ ok: true, reopened: false, liveUpdate: false });
+      // A new price and dates update the live listing straight away.
+      expect(await saveListing(db, "ann", id, { ...live, weeklyPrice: "260", availableTo: "2027-12-01" })).toEqual({ ok: true, reopened: false, liveUpdate: true });
+      expect(await getHostListing(db, "ann", id)).toMatchObject({ status: "approved", weeklyPriceCents: 26000, availableTo: "2027-12-01" });
+      // A new description has to be checked again.
+      expect(await saveListing(db, "ann", id, { ...live, weeklyPrice: "260", availableTo: "2027-12-01", description: `${complete.description} Now with a new desk.` })).toEqual({
+        ok: true,
+        reopened: true,
+        liveUpdate: false,
+      });
       expect((await getHostListing(db, "ann", id))!.status).toBe("draft");
-      expect(await actions(id)).toEqual(expect.arrayContaining(["listing.approved", "listing.paused", "listing.resumed", "listing.reopened"]));
+      const log = await db.select({ action: auditLog.action, details: auditLog.details }).from(auditLog).where(eq(auditLog.entityId, String(id)));
+      const liveFields = (log.find((r) => r.action === "listing.updated_live")?.details as { fields: string[] }).fields;
+      expect([...liveFields].sort()).toEqual(["availableTo", "weeklyPriceCents"]);
+      expect(log.find((r) => r.action === "listing.reopened")?.details).toEqual({ fields: ["description"] });
+      expect(await actions(id)).toEqual(expect.arrayContaining(["listing.approved", "listing.paused", "listing.resumed", "listing.updated_live", "listing.reopened"]));
     });
 
     it("won't review a listing that isn't waiting", async () => {
       await expect(reviewListing(db, { id, decision: "reject", note: "x", actorId: "staff1" })).rejects.toThrow(/sent for review/);
+    });
+  });
+
+  describe("duplicate and yearly check", () => {
+    it("copies a listing as a new draft without photos, within the room limit", async () => {
+      const copyId = await duplicateListing(db, "ann", id);
+      const copy = (await getHostListing(db, "ann", copyId))!;
+      expect(copy).toMatchObject({ status: "draft", title: `${complete.title} (copy)`, weeklyPriceCents: 26000, reviewNote: null, confirmedAt: null });
+      expect(await db.select().from(listingPhotos).where(eq(listingPhotos.listingId, copyId))).toEqual([]);
+      expect(await actions(copyId)).toContain("listing.duplicated");
+      await expect(duplicateListing(db, "cat", id)).rejects.toThrow(/doesn't exist/);
+      await archiveListing(db, "ann", copyId);
+    });
+
+    it("asks for a yearly check on live listings", async () => {
+      const now = new Date("2027-06-01T00:00:00Z");
+      const at = (days: number) => new Date(now.getTime() - days * 86_400_000);
+      expect(reconfirmState({ status: "approved", confirmedAt: at(10) }, now)).toBe("ok");
+      expect(reconfirmState({ status: "approved", confirmedAt: at(340) }, now)).toBe("due_soon");
+      expect(reconfirmState({ status: "paused", confirmedAt: at(365) }, now)).toBe("overdue");
+      expect(reconfirmState({ status: "draft", confirmedAt: at(400) }, now)).toBe("ok");
+    });
+
+    it("lets the host confirm a live listing", async () => {
+      await expect(confirmListing(db, "ann", id)).rejects.toThrow(/Only live/); // it's a draft again
+      await db.insert(listingPhotos).values({ listingId: id, storageKey: `test/${id}-b.jpg`, contentType: "image/jpeg", bytes: 10, width: 800, height: 600 }).onConflictDoNothing();
+      await submitListing(db, "ann", id);
+      await reviewListing(db, { id, decision: "approve", note: null, actorId: "staff1" });
+      const later = new Date(Date.now() + 1000);
+      await confirmListing(db, "ann", id, later);
+      expect((await getHostListing(db, "ann", id))!.confirmedAt?.getTime()).toBe(later.getTime());
+      expect(await actions(id)).toContain("listing.reconfirmed");
     });
   });
 
