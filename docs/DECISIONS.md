@@ -2,6 +2,18 @@
 
 Newest first. Each entry: date, decision, who approved, why, cost.
 
+## D-027 · 11 Dec 2026 · Admin console redesign (Hayden)
+- Hayden asked for a more enterprise, high-end admin area with better menus, analytics, autofill and motion.
+- Sidebar grouped by job (Work queue, People, Rooms, Bookings and money, Records) with counts beside
+  pages that have work waiting. Counts and the overview's "Needs attention" list come from one function
+  (`attention()` in `src/modules/admin/analytics.ts`), so they always agree.
+- Quick search in the top bar (press / or Ctrl+K) with suggestions as you type: account numbers,
+  names, emails, booking refs (SN-BK-…), receipt numbers (SN-…), rooms. Suggestions come from
+  `/admin/search/suggest` (staff with an authenticator app only); Enter opens `/admin/search`.
+- Overview: key marketplace numbers and 12-week bar charts (one series each, table view for screen
+  readers). Computed on each visit from the database; no third-party analytics or tracking added.
+- Motion is short fades and bars growing in; none when the device asks for reduced motion.
+
 ## D-026 · 11 Dec 2026 · Account numbers (Hayden)
 Hayden asked for an account number per person so staff manage people by number instead of email.
 Every user gets one "AC-" + 7-digit number, the same across student and host sides, made by the
