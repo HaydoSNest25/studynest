@@ -4,8 +4,11 @@ import { Alert } from "@/components/form";
 import { getDb } from "@/db";
 import { requireUser } from "@/modules/auth/server";
 import { getHostOnboarding, SECTIONS } from "@/modules/hosts/onboarding";
+import { formatAud } from "@/lib/money";
+import { getPlatformSetting, listHostListings } from "@/modules/listings/listings";
 import { submitHostApplication } from "./actions";
-import { SECTION_INFO, STATUS_INFO } from "./labels";
+import { LISTING_STATUS, SECTION_INFO, STATUS_INFO } from "./labels";
+import { addListing } from "./listings/actions";
 
 export default function HostHome(props: PageProps<"/host">) {
   return (
@@ -31,6 +34,7 @@ async function Overview({ searchParams }: PageProps<"/host">) {
       </p>
       {typeof params.error === "string" && <Alert>{params.error}</Alert>}
       {params.sent && <Alert tone="info">Your details have been sent. We&apos;ll be in touch soon.</Alert>}
+      {params.removed && <Alert tone="info">Listing removed.</Alert>}
       {typeof params.saved === "string" && params.saved in SECTION_INFO && (
         <Alert tone="info">Saved: {SECTION_INFO[params.saved as keyof typeof SECTION_INFO].title}.</Alert>
       )}
@@ -43,6 +47,8 @@ async function Overview({ searchParams }: PageProps<"/host">) {
           </p>
         )}
       </div>
+
+      {state.status === "approved" && <Rooms userId={me.id} />}
 
       <h2 className="mb-3 text-lg font-semibold">Your details ({done} of {SECTIONS.length} done)</h2>
       <ol className="mb-8 space-y-3">
@@ -88,5 +94,48 @@ async function Overview({ searchParams }: PageProps<"/host">) {
         </form>
       )}
     </>
+  );
+}
+
+async function Rooms({ userId }: { userId: string }) {
+  const db = getDb();
+  const [rows, max] = await Promise.all([listHostListings(db, userId), getPlatformSetting(db, "max_student_rooms_per_host")]);
+  const used = rows.filter((l) => l.status !== "rejected").reduce((n, l) => n + l.studentPlaces, 0);
+  return (
+    <section className="mb-10">
+      <div className="mb-3 flex flex-wrap items-center justify-between gap-3">
+        <h2 className="text-lg font-semibold">Your rooms</h2>
+        {used < max && (
+          <form action={addListing}>
+            <button type="submit" className="rounded-md bg-brand-600 px-4 py-2 text-sm font-medium text-white hover:bg-brand-700">
+              Add a room
+            </button>
+          </form>
+        )}
+      </div>
+      {rows.length === 0 ? (
+        <p className="rounded-xl border border-dashed border-zinc-300 bg-white p-6 text-center text-zinc-600">
+          No rooms yet. Add your first room to get started.
+        </p>
+      ) : (
+        <ul className="space-y-3">
+          {rows.map((l) => (
+            <li key={l.id}>
+              <Link href={`/host/listings/${l.id}`} className="flex flex-wrap items-center justify-between gap-3 rounded-xl border border-zinc-200 bg-white p-5 hover:border-brand-300">
+                <span>
+                  <span className="block font-semibold">{l.title || "Untitled listing"}</span>
+                  <span className="text-sm text-zinc-600">
+                    {[l.suburb, l.town].filter(Boolean).join(", ")}
+                    {l.weeklyPriceCents ? ` · ${formatAud(l.weeklyPriceCents)} a week` : ""}
+                  </span>
+                </span>
+                <span className="text-sm font-medium text-zinc-700">{LISTING_STATUS[l.status].label}</span>
+              </Link>
+            </li>
+          ))}
+        </ul>
+      )}
+      <p className="mt-2 text-sm text-zinc-500">{used} of {max} student places used.</p>
+    </section>
   );
 }

@@ -24,5 +24,8 @@ Milestones 7 to 11 in docs/ROADMAP.md. Milestone 7 (host onboarding) code: `src/
 Email helpers that never throw: `src/modules/email/server.ts`. Decisions D-009 (photos) and
 D-010 (Stripe Connect direct charges, test mode only).
 
+Milestone 8 (listings): `src/modules/listings/`, `src/app/host/listings/`, `src/app/admin/listings/`;
+room limit in `platform_settings`, changed in Admin > Fees and rates.
+
 ## Next
-Milestone 8: room listings. AWS launch follows docs/DEPLOYMENT.md when Hayden approves.
+Milestone 9: listing photos (Vercel Blob private store; Hayden creates the store in Vercel). AWS launch follows docs/DEPLOYMENT.md when Hayden approves.

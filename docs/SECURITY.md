@@ -62,6 +62,13 @@
 - Every submit, ID check and decision is audited in the same transaction.
 - A host's phone number is visible only to staff; the street address is not collected yet.
 
+## In place (milestone 8: listings)
+- A listing's street address is stored for staff and (later) an agreed student only; it is never on a
+  public page, and a description that repeats it is refused.
+- Hosts only ever load their own listings (every query filters by the signed-in host). Editing an approved
+  listing sends it back to review, so students only see checked details. Staff can't review their own.
+- The per-host room limit is checked on create, save and submit inside the same transaction.
+
 ## Planned
 - Launch: database encryption at rest (RDS), automated backups with a tested restore, TLS everywhere,
   least-privilege AWS IAM, uptime monitoring.

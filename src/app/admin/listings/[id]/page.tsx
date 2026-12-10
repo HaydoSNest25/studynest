@@ -1,0 +1,103 @@
+import Link from "next/link";
+import { notFound } from "next/navigation";
+import { Suspense, type ReactNode } from "react";
+import { getDb } from "@/db";
+import { formatAud } from "@/lib/money";
+import { requireUser } from "@/modules/auth/server";
+import { getListingForReview } from "@/modules/listings/listings";
+import { ACCOMMODATION_TYPES, BATHROOM, FURNISHING, KITCHEN, LISTING_STATUS, PARKING, STATUS_INFO } from "../../../host/labels";
+import { reviewListingApplication } from "../../actions";
+import { AdminPage, Badge, Notice, sydney } from "../../ui";
+
+const yesNo = (v: boolean | null | undefined) => (v == null ? "—" : v ? "Yes" : "No");
+const box = "rounded-xl border border-zinc-200 bg-white p-6";
+
+function Item({ label, children }: { label: string; children: ReactNode }) {
+  return (
+    <div>
+      <dt className="text-sm text-zinc-500">{label}</dt>
+      <dd className="whitespace-pre-wrap">{children ?? "—"}</dd>
+    </div>
+  );
+}
+
+export default function ListingReviewPage(props: PageProps<"/admin/listings/[id]">) {
+  return (
+    <AdminPage title="Listing" actions={<Link href="/admin/listings" className="text-sm text-brand-700 underline">Back to listings</Link>}>
+      <Suspense fallback={<p className="text-zinc-600">Loading…</p>}>
+        <Detail {...props} />
+      </Suspense>
+    </AdminPage>
+  );
+}
+
+async function Detail({ params, searchParams }: PageProps<"/admin/listings/[id]">) {
+  const me = await requireUser({ roles: ["staff", "admin"] });
+  const id = Number((await params).id);
+  if (!Number.isSafeInteger(id)) notFound();
+  const row = await getListingForReview(getDb(), id);
+  if (!row) notFound();
+  const l = row.listing;
+  const status = LISTING_STATUS[l.status];
+  const isOwn = l.hostId === me.id;
+  return (
+    <div className="max-w-3xl space-y-6">
+      <Notice searchParams={await searchParams} />
+      <div className={box}>
+        <div className="mb-4 flex flex-wrap items-center gap-3">
+          <Badge tone={status.tone}>{status.label}</Badge>
+          <span className="text-sm text-zinc-500">#{l.id}{l.submittedAt ? ` · sent ${sydney(l.submittedAt)}` : ""}</span>
+        </div>
+        <h2 className="mb-1 text-xl font-semibold">{l.title || "Untitled listing"}</h2>
+        <p className="mb-4 text-sm text-zinc-600">
+          Host: <Link className="text-brand-700 underline" href={`/admin/hosts/${encodeURIComponent(l.hostId)}`}>{row.hostName}</Link>{" "}
+          ({row.hostStatus ? STATUS_INFO[row.hostStatus].label : "no host details"})
+        </p>
+        <p className="mb-6 whitespace-pre-wrap leading-relaxed">{l.description}</p>
+        <dl className="grid gap-3 sm:grid-cols-2">
+          <Item label="Type">{l.accommodationType ? ACCOMMODATION_TYPES[l.accommodationType] : null}</Item>
+          <Item label="Student places">{l.studentPlaces}</Item>
+          <Item label="Street address (private)">{l.streetAddress}</Item>
+          <Item label="Area">{[l.suburb, l.town, l.postcode].filter(Boolean).join(", ") || null}</Item>
+          <Item label="Weekly price">{l.weeklyPriceCents ? formatAud(l.weeklyPriceCents) : null}</Item>
+          <Item label="Bills included">{yesNo(l.billsIncluded)}</Item>
+          <Item label="Other charges">{l.otherCharges}</Item>
+          <Item label="Furniture">{l.furnishing ? FURNISHING[l.furnishing] : null}</Item>
+          <Item label="Bathroom">{l.bathroom ? BATHROOM[l.bathroom] : null}</Item>
+          <Item label="Kitchen">{l.kitchen ? KITCHEN[l.kitchen] : null}</Item>
+          <Item label="Parking">{l.parking ? PARKING[l.parking] : null}</Item>
+          <Item label="Laundry / internet">{yesNo(l.laundry)} / {yesNo(l.internet)}</Item>
+          <Item label="Available">{l.availableFrom ?? "—"}{l.availableTo ? ` to ${l.availableTo}` : ""}</Item>
+          <Item label="Stay length (weeks)">{l.minWeeks ?? "—"}{l.maxWeeks ? ` to ${l.maxWeeks}` : "+"}</Item>
+          <Item label="Pets / smoking outside">{yesNo(l.petsAllowed)} / {yesNo(l.smokingAllowed)}</Item>
+          <Item label="Accessibility">{l.accessibility}</Item>
+          <Item label="Nearby">{l.nearby}</Item>
+          <Item label="House rules">{l.houseRules}</Item>
+        </dl>
+        {l.accommodationType && l.accommodationType !== "room_in_home" && (
+          <p className="mt-4 rounded-md bg-amber-50 p-3 text-sm text-amber-900">
+            Granny flat or self-contained: likely a full tenancy under the Residential Tenancies Act (bond, standard lease,
+            fee-free way to pay rent). Check before approving.
+          </p>
+        )}
+        {l.reviewNote && <p className="mt-4 text-sm text-zinc-600">Last note to host: {l.reviewNote}</p>}
+      </div>
+
+      {l.status === "submitted" && !isOwn && (
+        <form action={reviewListingApplication} className={box}>
+          <h2 className="mb-1 font-semibold">Decision</h2>
+          <p className="mb-4 text-sm text-zinc-600">The host is emailed your decision and any note.</p>
+          <input type="hidden" name="id" value={l.id} />
+          <label className="mb-4 block text-sm font-medium">Note to the host (needed to ask for changes or reject)
+            <textarea name="note" rows={3} maxLength={2000} className="block w-full rounded-md border border-zinc-300 px-3 py-2 text-base" />
+          </label>
+          <div className="flex flex-wrap gap-2">
+            <button name="decision" value="approve" className="rounded-md bg-brand-600 px-4 py-2 text-sm font-medium text-white hover:bg-brand-700">Approve</button>
+            <button name="decision" value="request_changes" className="rounded-md px-4 py-2 text-sm font-medium text-brand-700 ring-1 ring-brand-200 hover:bg-brand-50">Ask for changes</button>
+            <button name="decision" value="reject" className="rounded-md px-4 py-2 text-sm font-medium text-red-700 ring-1 ring-red-300 hover:bg-red-50">Don&apos;t approve</button>
+          </div>
+        </form>
+      )}
+    </div>
+  );
+}

@@ -1,3 +1,4 @@
+import type { ListingStatus } from "@/modules/listings/listings";
 import type { HostStatus, Section } from "@/modules/hosts/onboarding";
 
 export const SECTION_INFO: Record<Section, { title: string; summary: string; why: string }> = {
@@ -55,3 +56,25 @@ export const ID_DOCUMENTS = {
 
 export const statusTone = (s: HostStatus) =>
   s === "submitted" ? "amber" : s === "approved" ? "brand" : s === "declined" ? "red" : "grey";
+
+// ---- Listings ----
+
+export const LISTING_STATUS: Record<ListingStatus, { label: string; tone: "grey" | "brand" | "amber" | "red"; message: string }> = {
+  draft: { label: "Draft", tone: "grey", message: "Fill in the details, then send it to our team to check." },
+  submitted: { label: "With our team", tone: "amber", message: "Our team is checking this listing. You'll get an email when it's done." },
+  changes_requested: { label: "Changes needed", tone: "amber", message: "Our team asked for some changes. Update the listing, then send it again." },
+  approved: { label: "Approved", tone: "brand", message: "Approved. It will be shown to students when StudyNest opens to students in your town." },
+  paused: { label: "Paused", tone: "grey", message: "Paused: students won't see it until you resume it." },
+  rejected: { label: "Not approved", tone: "red", message: "Our team couldn't approve this listing." },
+  archived: { label: "Removed", tone: "grey", message: "Removed." },
+};
+
+export const ACCOMMODATION_TYPES = {
+  room_in_home: "A room in my home (I live there too)",
+  granny_flat: "A granny flat or studio on my property",
+  self_contained: "A separate self-contained home or unit",
+} as const;
+export const FURNISHING = { furnished: "Furnished", partly_furnished: "Partly furnished", unfurnished: "Unfurnished" } as const;
+export const BATHROOM = { ensuite: "Ensuite (attached to the room)", private: "Private bathroom", shared: "Shared bathroom" } as const;
+export const KITCHEN = { full: "Full use of the kitchen", shared: "Shared kitchen at set times", own_kitchen: "Their own kitchen", limited: "Limited (e.g. microwave and fridge)" } as const;
+export const PARKING = { off_street: "Off-street parking", street: "Street parking", none: "No parking" } as const;

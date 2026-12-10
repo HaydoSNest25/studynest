@@ -15,6 +15,8 @@ import { requireUser } from "@/modules/auth/server";
 import { siteConfig } from "@/lib/site";
 import { emailSender } from "@/modules/email/server";
 import { hostDecisionEmail } from "@/modules/email/templates";
+import { changeRoomLimit, ListingError, listingReviewSchema, reviewListing, roomLimitSchema } from "@/modules/listings/listings";
+import { listingDecisionEmail } from "@/modules/email/templates";
 import { HostError, identityCheckSchema, recordIdentityCheck, reviewHost, reviewSchema } from "@/modules/hosts/onboarding";
 
 // Every action re-checks the signed-in person's role on the server. Hiding a
@@ -29,7 +31,7 @@ async function run(path: string, okMessage: string, fn: () => Promise<unknown>):
   try {
     await fn();
   } catch (error) {
-    if (error instanceof AdminError || error instanceof HostError) back(path, { error: error.message });
+    if (error instanceof AdminError || error instanceof HostError || error instanceof ListingError) back(path, { error: error.message });
     throw error;
   }
   back(path, { ok: okMessage });
@@ -117,6 +119,38 @@ export async function reviewHostApplication(form: FormData) {
     }
     if (!emailed) throw new AdminError("Decision saved, but the email to the host failed. Please contact them directly.");
   });
+}
+
+// ---- Listings ----
+
+export async function reviewListingApplication(form: FormData) {
+  const me = await requireUser({ roles: ["staff", "admin"] });
+  const id = z.coerce.number().int().positive().parse(form.get("id"));
+  const path = `/admin/listings/${id}`;
+  const parsed = listingReviewSchema.safeParse(Object.fromEntries(form));
+  if (!parsed.success) back(path, { error: parsed.error.issues[0]!.message });
+  await run(path, "Decision saved.", async () => {
+    const result = await reviewListing(getDb(), { ...parsed.data, id, actorId: me.id });
+    const send = emailSender("Listing decision email not sent");
+    const url = new URL(`/host/listings/${id}`, siteConfig().url).toString();
+    const emailed = send
+      ? await send(listingDecisionEmail(result.email, result.name, result.title, result.status, result.note, url)).then(
+          () => true,
+          (error: unknown) => {
+            console.error("Listing decision email not sent:", error instanceof Error ? error.message : "send failed");
+            return false;
+          },
+        )
+      : false;
+    if (!emailed) throw new AdminError("Decision saved, but the email to the host failed. Please contact them directly.");
+  });
+}
+
+export async function updateRoomLimit(form: FormData) {
+  const me = await requireUser({ roles: ["admin"] });
+  const parsed = roomLimitSchema.safeParse(Object.fromEntries(form));
+  if (!parsed.success) back("/admin/settings", { error: parsed.error.issues[0]!.message });
+  await run("/admin/settings", "Limit changed.", () => changeRoomLimit(getDb(), { ...parsed.data, actorId: me.id }));
 }
 
 // "+10:00" or "+11:00" depending on daylight saving on that day.

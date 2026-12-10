@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { hostDecisionEmail, hostSubmittedEmail, verificationEmail } from "./templates";
+import { hostDecisionEmail, hostSubmittedEmail, listingDecisionEmail, verificationEmail } from "./templates";
 
 describe("email templates", () => {
   it("escapes names and links in the HTML version", () => {
@@ -28,5 +28,11 @@ describe("email templates", () => {
     const email = hostSubmittedEmail("team@x.au", "Jo <Smith>", "Wagga Wagga", "https://x.au/admin/hosts/1");
     expect(email.html).toContain("Jo &lt;Smith&gt;");
     expect(email.text).not.toMatch(/@/);
+  });
+
+  it("escapes listing titles chosen by hosts", () => {
+    const email = listingDecisionEmail("h@b.co", "Jo", "<img src=x>", "approved", null, "https://x.au/host/listings/1");
+    expect(email.html).not.toContain("<img");
+    expect(email.subject).toContain("<img src=x>"); // plain-text subject is not HTML
   });
 });

@@ -6,6 +6,7 @@ import {
   bigserial,
   boolean,
   check,
+  date,
   index,
   integer,
   jsonb,
@@ -307,5 +308,94 @@ export const identityChecks = pgTable(
   (t) => [
     index("identity_checks_user_idx").on(t.userId, t.checkedAt),
     check("identity_checks_note_length", sql`length(coalesce(${t.note}, '')) <= 500`),
+  ],
+);
+
+// ---- Operating rules (milestone 8) ----
+
+export const platformSettingKey = pgEnum("platform_setting_key", ["max_student_rooms_per_host"]);
+
+// Versioned operating rules that aren't money, e.g. the most student rooms one host
+// may offer (NSW: 5+ unrelated residents can make a home a registrable boarding
+// house). Same pattern as commercial_settings: append-only, effective-dated.
+export const platformSettings = pgTable(
+  "platform_settings",
+  {
+    id: bigserial("id", { mode: "number" }).primaryKey(),
+    key: platformSettingKey("key").notNull(),
+    value: integer("value").notNull(),
+    effectiveFrom: timestamp("effective_from", { withTimezone: true }).notNull(),
+    reason: text("reason").notNull(),
+    createdBy: text("created_by").references(() => users.id, { onDelete: "set null" }),
+    createdAt: createdAt(),
+  },
+  (t) => [
+    uniqueIndex("platform_settings_key_effective_uq").on(t.key, t.effectiveFrom),
+    check("platform_settings_value_range", sql`${t.value} between 0 and 1000`),
+    check("platform_settings_reason_present", sql`length(trim(${t.reason})) > 0`),
+  ],
+);
+
+// ---- Listings (milestone 8) ----
+
+export const listingStatus = pgEnum("listing_status", ["draft", "submitted", "changes_requested", "approved", "paused", "rejected", "archived"]);
+// Room in the host's home: usually a lodger (outside the Residential Tenancies Act).
+// Granny flat / self-contained: likely a full tenancy (bond, standard lease). See compliance notes.
+export const accommodationType = pgEnum("accommodation_type", ["room_in_home", "granny_flat", "self_contained"]);
+export const furnishing = pgEnum("furnishing", ["furnished", "partly_furnished", "unfurnished"]);
+export const bathroomType = pgEnum("bathroom_type", ["ensuite", "private", "shared"]);
+export const kitchenAccess = pgEnum("kitchen_access", ["full", "shared", "own_kitchen", "limited"]);
+export const parkingType = pgEnum("parking_type", ["off_street", "street", "none"]);
+
+export const listings = pgTable(
+  "listings",
+  {
+    id: bigserial("id", { mode: "number" }).primaryKey(),
+    hostId: text("host_id")
+      .notNull()
+      .references(() => users.id, { onDelete: "cascade" }),
+    status: listingStatus("status").notNull().default("draft"),
+    accommodationType: accommodationType("accommodation_type"),
+    title: text("title"),
+    description: text("description"),
+    // Private: shared with a student only once a stay is agreed. Never on public pages.
+    streetAddress: text("street_address"),
+    suburb: text("suburb"),
+    town: text("town"),
+    postcode: text("postcode"),
+    studentPlaces: integer("student_places").notNull().default(1),
+    weeklyPriceCents: integer("weekly_price_cents"),
+    billsIncluded: boolean("bills_included"),
+    otherCharges: text("other_charges"),
+    furnishing: furnishing("furnishing"),
+    bathroom: bathroomType("bathroom"),
+    kitchen: kitchenAccess("kitchen"),
+    laundry: boolean("laundry"),
+    internet: boolean("internet"),
+    parking: parkingType("parking"),
+    availableFrom: date("available_from", { mode: "string" }),
+    availableTo: date("available_to", { mode: "string" }),
+    minWeeks: integer("min_weeks"),
+    maxWeeks: integer("max_weeks"),
+    petsAllowed: boolean("pets_allowed"),
+    smokingAllowed: boolean("smoking_allowed"),
+    houseRules: text("house_rules"),
+    accessibility: text("accessibility"),
+    nearby: text("nearby"),
+    submittedAt: timestamp("submitted_at", { withTimezone: true }),
+    reviewedAt: timestamp("reviewed_at", { withTimezone: true }),
+    reviewedBy: text("reviewed_by").references(() => users.id, { onDelete: "set null" }),
+    reviewNote: text("review_note"),
+    createdAt: createdAt(),
+    updatedAt: updatedAt(),
+  },
+  (t) => [
+    index("listings_host_idx").on(t.hostId),
+    index("listings_status_idx").on(t.status, t.submittedAt),
+    index("listings_town_idx").on(t.town),
+    check("listings_places_range", sql`${t.studentPlaces} between 1 and 10`),
+    check("listings_price_range", sql`${t.weeklyPriceCents} is null or ${t.weeklyPriceCents} between 5000 and 200000`),
+    check("listings_weeks_range", sql`(${t.minWeeks} is null or ${t.minWeeks} between 1 and 104) and (${t.maxWeeks} is null or ${t.maxWeeks} between 1 and 104)`),
+    check("listings_description_length", sql`length(coalesce(${t.description}, '')) <= 4000`),
   ],
 );

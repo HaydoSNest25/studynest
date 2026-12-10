@@ -1,0 +1,170 @@
+import { eq } from "drizzle-orm";
+import { afterAll, beforeAll, describe, expect, it } from "vitest";
+import type { Database } from "@/db/client";
+import { auditLog, hostProfiles, platformSettings, users } from "@/db/schema";
+import { resetAndMigrate } from "../../../tests/db-setup";
+import {
+  archiveListing,
+  changeRoomLimit,
+  createListing,
+  dollarsToCents,
+  getHostListing,
+  getPlatformSetting,
+  listListings,
+  ListingError,
+  reviewListing,
+  saveListing,
+  setListingPaused,
+  submitListing,
+} from "./listings";
+
+let db: Database;
+let close: () => Promise<void>;
+
+const complete = {
+  accommodationType: "room_in_home",
+  title: "Quiet room near the hospital",
+  description: "A bright, quiet furnished room with a desk, five minutes' drive from Wagga Base Hospital and close to buses.",
+  streetAddress: "12 Example Street",
+  suburb: "Turvey Park",
+  town: "Wagga Wagga",
+  postcode: "2650",
+  studentPlaces: "1",
+  weeklyPrice: "$250",
+  billsIncluded: "yes",
+  furnishing: "furnished",
+  bathroom: "shared",
+  kitchen: "shared",
+  laundry: "yes",
+  internet: "yes",
+  parking: "street",
+  availableFrom: "2027-02-01",
+  minWeeks: "4",
+  maxWeeks: "52",
+  petsAllowed: "no",
+  smokingAllowed: "no",
+};
+
+async function makeHost(id: string, status: "approved" | "submitted" = "approved") {
+  await db.insert(users).values({ id, name: id, email: `${id}@example.com`, emailVerified: true });
+  await db.insert(hostProfiles).values({ userId: id, status, town: "Wagga Wagga", suburb: "Kooringal", postcode: "2650" });
+}
+
+const actions = async (id: number) =>
+  (await db.select({ a: auditLog.action }).from(auditLog).where(eq(auditLog.entityId, String(id)))).map((r) => r.a);
+
+beforeAll(async () => {
+  ({ db, close } = await resetAndMigrate());
+  await makeHost("ann");
+  await makeHost("ben", "submitted");
+  await makeHost("cat");
+  await db.insert(users).values({ id: "staff1", name: "Staff One", email: "staff1@example.com", emailVerified: true });
+});
+afterAll(async () => close());
+
+describe("money input", () => {
+  it("turns dollar text into whole cents", () => {
+    expect(dollarsToCents("$250")).toBe(25000);
+    expect(dollarsToCents("1,200.5")).toBe(120050);
+    expect(dollarsToCents("249.99")).toBe(24999);
+    expect(dollarsToCents("2.505")).toBeNull();
+    expect(dollarsToCents("abc")).toBeNull();
+  });
+});
+
+describe("host listings", () => {
+  let id: number;
+
+  it("only lets approved hosts add rooms, prefilled with their area", async () => {
+    await expect(createListing(db, "ben")).rejects.toThrow(/approved/);
+    id = await createListing(db, "ann");
+    const l = await getHostListing(db, "ann", id);
+    expect(l).toMatchObject({ status: "draft", suburb: "Kooringal", town: "Wagga Wagga", studentPlaces: 1 });
+    expect(await getHostListing(db, "cat", id)).toBeNull(); // other hosts can't see it
+  });
+
+  it("saves a half-finished listing but checks what's given", async () => {
+    expect(await saveListing(db, "ann", id, { studentPlaces: "1", title: "Sunny room" })).toEqual({ ok: true, reopened: false });
+    const badPrice = await saveListing(db, "ann", id, { studentPlaces: "1", weeklyPrice: "lots" });
+    expect(badPrice.ok || badPrice.fieldErrors?.weeklyPrice).toMatch(/weekly price/);
+    const bad = await saveListing(db, "ann", id, { studentPlaces: "1", minWeeks: "10", maxWeeks: "4", availableFrom: "2027-03-01", availableTo: "2027-02-01" });
+    expect(bad.ok).toBe(false);
+    if (bad.ok) return;
+    expect(Object.keys(bad.fieldErrors!).sort()).toEqual(["availableTo", "maxWeeks"]);
+  });
+
+  it("keeps the street address out of the description", async () => {
+    const result = await saveListing(db, "ann", id, { ...complete, description: `${complete.description} Find us at 12 Example Street.` });
+    expect(result.ok || result.fieldErrors?.description).toMatch(/street address/);
+  });
+
+  it("lists what's missing before it can be sent", async () => {
+    await expect(submitListing(db, "ann", id)).rejects.toThrow(/Please answer: Type of place/);
+  });
+
+  it("stores the price in cents and sends for review", async () => {
+    expect(await saveListing(db, "ann", id, complete)).toEqual({ ok: true, reopened: false });
+    expect((await getHostListing(db, "ann", id))!.weeklyPriceCents).toBe(25000);
+    await submitListing(db, "ann", id);
+    expect((await getHostListing(db, "ann", id))!.status).toBe("submitted");
+    const locked = await saveListing(db, "ann", id, complete);
+    expect(locked).toMatchObject({ ok: false, error: expect.stringMatching(/review/) });
+  });
+
+  it("caps student places per host from the settings table", async () => {
+    expect(await getPlatformSetting(db, "max_student_rooms_per_host")).toBe(4);
+    const second = await createListing(db, "ann");
+    const tooMany = await saveListing(db, "ann", second, { ...complete, studentPlaces: "4" });
+    expect(tooMany).toMatchObject({ ok: false, error: expect.stringMatching(/up to 4 student places/) });
+    expect(await saveListing(db, "ann", second, { ...complete, studentPlaces: "3" })).toMatchObject({ ok: true });
+    await expect(createListing(db, "ann")).rejects.toThrow(ListingError);
+    await archiveListing(db, "ann", second); // archived listings free their places
+    const third = await createListing(db, "ann");
+    await archiveListing(db, "ann", third);
+  });
+
+  it("records each step in the audit log", async () => {
+    expect(await actions(id)).toEqual(expect.arrayContaining(["listing.created", "listing.submitted"]));
+  });
+
+  describe("staff review", () => {
+    it("queues submitted listings", async () => {
+      const queue = await listListings(db, "submitted");
+      expect(queue.map((l) => l.id)).toEqual([id]);
+      expect(queue[0]).toMatchObject({ hostName: "ann", weeklyPriceCents: 25000 });
+    });
+
+    it("needs a note to ask for changes, and hosts can't review their own", async () => {
+      await expect(reviewListing(db, { id, decision: "approve", note: null, actorId: "ann" })).rejects.toThrow(/Someone else/);
+      const r = await reviewListing(db, { id, decision: "request_changes", note: "Add the bus route.", actorId: "staff1" });
+      expect(r).toMatchObject({ status: "changes_requested", email: "ann@example.com", title: complete.title });
+      expect(await saveListing(db, "ann", id, { ...complete, nearby: "Bus 961 to the hospital." })).toMatchObject({ ok: true });
+      await submitListing(db, "ann", id);
+      expect((await getHostListing(db, "ann", id))!.reviewNote).toBeNull();
+    });
+
+    it("approves, then pause, resume, and editing sends it back for review", async () => {
+      await reviewListing(db, { id, decision: "approve", note: null, actorId: "staff1" });
+      await setListingPaused(db, "ann", id, true);
+      expect((await getHostListing(db, "ann", id))!.status).toBe("paused");
+      await setListingPaused(db, "ann", id, false);
+      expect((await getHostListing(db, "ann", id))!.status).toBe("approved");
+      expect(await saveListing(db, "ann", id, { ...complete, weeklyPrice: "260" })).toEqual({ ok: true, reopened: true });
+      expect((await getHostListing(db, "ann", id))!.status).toBe("draft");
+      expect(await actions(id)).toEqual(expect.arrayContaining(["listing.approved", "listing.paused", "listing.resumed", "listing.reopened"]));
+    });
+
+    it("won't review a listing that isn't waiting", async () => {
+      await expect(reviewListing(db, { id, decision: "reject", note: "x", actorId: "staff1" })).rejects.toThrow(/sent for review/);
+    });
+  });
+
+  it("lets an admin change the room limit, effective now", async () => {
+    await changeRoomLimit(db, { value: 3, reason: "Testing a lower limit", actorId: "staff1" }, new Date(Date.now() - 1000));
+    expect(await getPlatformSetting(db, "max_student_rooms_per_host")).toBe(3);
+  });
+
+  it("keeps settings history append-only", async () => {
+    await expect(db.update(platformSettings).set({ value: 9 })).rejects.toThrow();
+  });
+});

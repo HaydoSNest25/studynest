@@ -100,3 +100,47 @@ export function hostSubmittedEmail(to: string, hostName: string, town: string, r
     html: `<p>${escapeHtml(hostName)} in ${escapeHtml(town)} has sent their hosting details for review.</p><p><a href="${escapeHtml(reviewUrl)}">Review in the admin area</a></p>`,
   };
 }
+
+export function listingDecisionEmail(
+  to: string,
+  name: string,
+  title: string,
+  status: "approved" | "changes_requested" | "rejected",
+  note: string | null,
+  url: string,
+): Email {
+  const content = {
+    approved: {
+      subject: `Your listing is approved: ${title}`,
+      intro: `Your listing "${title}" has been checked and approved.`,
+      outro: "We'll show it to students when StudyNest opens to students in your town.",
+    },
+    changes_requested: {
+      subject: `Changes needed: ${title}`,
+      intro: `Thanks for sending "${title}". Before we can approve it, we need a few changes.`,
+      outro: "Once you've updated it, send it again and we'll take another look.",
+    },
+    rejected: {
+      subject: `Your listing: ${title}`,
+      intro: `Thanks for sending "${title}". Unfortunately we can't approve this listing.`,
+      outro: "If you have questions, reply through the contact form on our website.",
+    },
+  }[status];
+  const noteText = note ? `\n\nNote from our team:\n${note}` : "";
+  const noteHtml = note ? `<p><strong>Note from our team:</strong><br>${escapeHtml(note).replace(/\n/g, "<br>")}</p>` : "";
+  return {
+    to,
+    subject: content.subject,
+    text: `Hi ${name},\n\n${content.intro}${noteText}\n\n${url}\n\n${content.outro}\n\nStudyNest`,
+    html: `<p>Hi ${escapeHtml(name)},</p><p>${escapeHtml(content.intro)}</p>${noteHtml}<p><a href="${escapeHtml(url)}">Open your listing</a></p><p>${escapeHtml(content.outro)}</p><p>StudyNest</p>`,
+  };
+}
+
+export function listingSubmittedEmail(to: string, hostName: string, title: string, town: string, reviewUrl: string): Email {
+  return {
+    to,
+    subject: `New listing to review: ${title} (${town})`,
+    text: `${hostName} sent a listing for review: "${title}" in ${town}.\n\n${reviewUrl}\n\nStudyNest`,
+    html: `<p>${escapeHtml(hostName)} sent a listing for review: "${escapeHtml(title)}" in ${escapeHtml(town)}.</p><p><a href="${escapeHtml(reviewUrl)}">Review in the admin area</a></p>`,
+  };
+}

@@ -1,0 +1,79 @@
+import { expect, test } from "./fixtures";
+import { freshVisitor, setUpAuthenticator, signIn, signUpConfirmed, testDb } from "./helpers";
+
+const sql = testDb();
+test.afterAll(async () => sql.end());
+test.beforeEach(async ({ page }) => freshVisitor(page));
+
+test("an approved host adds a room, staff approve it, and the host can pause it", async ({ page, browser }) => {
+  const title = `Quiet room near the hospital ${Date.now()}`;
+  const hostEmail = await signUpConfirmed(page, sql, "Lee Host", "a host with a room");
+  await sql`insert into host_profiles (user_id, status, town, suburb, postcode)
+            select id, 'approved', 'Wagga Wagga', 'Kooringal', '2650' from users where email = ${hostEmail}`;
+  await signIn(page, hostEmail);
+  await expect(page).toHaveURL(/\/account$/);
+  await page.goto("/host");
+  await expect(page.getByText("0 of 4 student places used.")).toBeVisible();
+  await page.getByRole("button", { name: "Add a room" }).click();
+  await expect(page.getByRole("heading", { name: "New listing" })).toBeVisible();
+  await expect(page.getByLabel("Suburb")).toHaveValue("Kooringal"); // prefilled from their details
+  await expect(page.getByRole("button", { name: "Send for review" })).toBeDisabled();
+
+  await page.getByLabel(/A room in my home/).check();
+  await page.getByLabel("Headline").fill(title);
+  await page.getByLabel("Description").fill("A bright, quiet furnished room with a desk and a garden view, a short drive from the hospital and close to buses.");
+  await page.getByLabel("Street address").fill("7 Sample Avenue");
+  await page.getByLabel("Weekly price per student ($)").fill("2.505");
+  await page.getByRole("button", { name: "Save" }).click();
+  await expect(page.getByText(/Enter a weekly price in dollars/)).toBeVisible();
+  await expect(page.getByLabel("Headline")).toHaveValue(title);
+  await page.getByLabel("Weekly price per student ($)").fill("250");
+  await page.getByRole("group", { name: /bills/ }).getByLabel("Yes").check();
+  await page.getByLabel("Furniture").selectOption("furnished");
+  await page.getByLabel("Bathroom").selectOption("shared");
+  await page.getByLabel("Kitchen").selectOption("full");
+  await page.getByLabel("Parking").selectOption("street");
+  await page.getByRole("group", { name: "Laundry access?" }).getByLabel("Yes").check();
+  await page.getByRole("group", { name: "Wi-Fi or internet?" }).getByLabel("Yes").check();
+  await page.getByLabel("Available from").fill("2027-02-01");
+  await page.getByLabel("Shortest stay (weeks)").fill("4");
+  await page.getByRole("group", { name: /bring a pet/ }).getByLabel("No").check();
+  await page.getByRole("group", { name: /smoking/ }).getByLabel("No").check();
+  await page.getByRole("button", { name: "Save" }).click();
+  await expect(page.getByRole("status")).toContainText("Saved.");
+  // The fee comes from the settings table: $250 less 13% is $217.50.
+  await expect(page.getByText("$217.50")).toBeVisible();
+  await page.getByRole("button", { name: "Send for review" }).click();
+  await expect(page.getByText("Sent to our team")).toBeVisible();
+  const [listing] = await sql`select l.id, l.weekly_price_cents from listings l join users u on u.id = l.host_id where u.email = ${hostEmail}`;
+  expect(listing!.weekly_price_cents).toBe(25000);
+
+  // Staff approve it.
+  const staffContext = await browser.newContext();
+  const staff = await staffContext.newPage();
+  await freshVisitor(staff);
+  const staffEmail = await signUpConfirmed(staff, sql, "Max Staff");
+  await sql`insert into user_roles (user_id, role) select id, 'staff' from users where email = ${staffEmail}`;
+  await signIn(staff, staffEmail);
+  await setUpAuthenticator(staff);
+  await staff.goto("/admin/listings?status=submitted");
+  await staff.getByRole("link", { name: new RegExp(title) }).click();
+  await expect(staff.getByText("7 Sample Avenue")).toBeVisible(); // staff see the private address
+  await staff.getByRole("button", { name: "Approve", exact: true }).click();
+  await expect(staff.getByRole("status")).toContainText("Decision saved.");
+  await staffContext.close();
+
+  // Host pauses it.
+  await page.goto(`/host/listings/${listing!.id}`);
+  await expect(page.getByText("Status: Approved")).toBeVisible();
+  await page.getByRole("button", { name: "Pause listing" }).click();
+  await expect(page.getByText("Status: Paused")).toBeVisible();
+});
+
+test("hosts who aren't approved yet can't add rooms", async ({ page }) => {
+  const email = await signUpConfirmed(page, sql, "New Host", "a host with a room");
+  await signIn(page, email);
+  await expect(page).toHaveURL(/\/account$/);
+  await page.goto("/host");
+  await expect(page.getByRole("button", { name: "Add a room" })).toHaveCount(0);
+});
