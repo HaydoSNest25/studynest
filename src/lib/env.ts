@@ -40,6 +40,13 @@ const envSchema = z.object({
   // BLOB_READ_WRITE_TOKEN is only needed when running elsewhere.
   BLOB_STORE_ID: z.string().min(1).optional(),
   BLOB_READ_WRITE_TOKEN: z.string().startsWith("vercel_blob_rw_").optional(),
+  // Stripe secret key for host payout setup (Stripe Connect). TEST MODE ONLY: a
+  // live key is refused until a lawyer confirms the licence position (D-010).
+  // A restricted test key (rk_test_) with Connect account write access also works.
+  STRIPE_SECRET_KEY: z
+    .string()
+    .regex(/^(sk|rk)_test_[A-Za-z0-9]+$/, "must be a Stripe TEST key (sk_test_ or rk_test_)")
+    .optional(),
   // Which request header holds the visitor's real IP address, for login rate
   // limits. Only name a header that your own proxy sets and overwrites.
   // Vercel and most proxies: x-forwarded-for (the default).

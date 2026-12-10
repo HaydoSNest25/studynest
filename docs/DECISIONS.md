@@ -10,6 +10,11 @@ Connect platform fees for StudyNest. Hayden's view: no real estate licence is ne
 Live payments stay off (test mode only) until a lawyer confirms the licensing position, because the
 NSW rule concerns collecting rent for a fee, not only holding money. Granny-flat tenancies need a
 fee-free way to pay rent (bank transfer), so that option must stay available.
+Built (milestone 10): host accounts are created with Accounts v1 controller properties matching a
+Standard account (full Stripe Dashboard, host pays fees, Stripe covers negative balances and collects
+identity and bank details), onboarded through Stripe-hosted Account Links. Test mode is enforced three
+ways: `STRIPE_SECRET_KEY` accepts only `sk_test_`/`rk_test_`, the client refuses live keys, and the
+`host_payout_accounts` table refuses `livemode = true` (going live needs a deliberate migration).
 
 ## D-009 · 10 Dec 2026 · Listing photos in Vercel Blob during preview (Hayden)
 Private Vercel Blob store on the Hobby plan: free (1 GB), never billed; uploads pause if the limit is

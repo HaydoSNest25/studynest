@@ -17,6 +17,9 @@ import { emailSender } from "@/modules/email/server";
 import { hostDecisionEmail } from "@/modules/email/templates";
 import { changeRoomLimit, ListingError, listingReviewSchema, reviewListing, roomLimitSchema } from "@/modules/listings/listings";
 import { listingDecisionEmail } from "@/modules/email/templates";
+import { PayoutError, refreshPayoutStatus } from "@/modules/payouts/payouts";
+import { payoutsClient } from "@/modules/payouts/server";
+import { StripeError } from "@/modules/payouts/stripe";
 import { HostError, identityCheckSchema, recordIdentityCheck, reviewHost, reviewSchema } from "@/modules/hosts/onboarding";
 
 // Every action re-checks the signed-in person's role on the server. Hiding a
@@ -31,7 +34,13 @@ async function run(path: string, okMessage: string, fn: () => Promise<unknown>):
   try {
     await fn();
   } catch (error) {
-    if (error instanceof AdminError || error instanceof HostError || error instanceof ListingError) back(path, { error: error.message });
+    if (error instanceof AdminError || error instanceof HostError || error instanceof ListingError || error instanceof PayoutError) {
+      back(path, { error: error.message });
+    }
+    if (error instanceof StripeError) {
+      console.error("Stripe request failed:", error.message);
+      back(path, { error: "Stripe couldn't be reached. Try again in a few minutes." });
+    }
     throw error;
   }
   back(path, { ok: okMessage });
@@ -160,4 +169,13 @@ function sydneyOffset(day: string): string {
     .formatToParts(probe)
     .find((p) => p.type === "timeZoneName")!.value; // e.g. "GMT+11:00"
   return name.replace("GMT", "") || "+10:00";
+}
+
+export async function checkHostPayouts(form: FormData) {
+  const me = await requireUser({ roles: ["staff", "admin"] });
+  const userId = String(form.get("userId") ?? "");
+  const path = `/admin/hosts/${encodeURIComponent(userId)}`;
+  const stripe = payoutsClient();
+  if (!stripe) back(path, { error: "Stripe isn't configured for this site." });
+  await run(path, "Payout status checked with Stripe.", () => refreshPayoutStatus(getDb(), stripe, userId, me.id));
 }

@@ -8,6 +8,10 @@
 - Photo storage: a **private** Vercel Blob store connected to the project (Storage > Create > Blob >
   Private, connect to all environments, then redeploy). Vercel then sets `BLOB_STORE_ID` and the app signs
   in automatically. Without it, photo upload is hidden and says it isn't switched on yet.
+- Host payouts (test mode): in Stripe, switch to **Test mode** (sandbox), go to Connect and finish the
+  platform setup, then Developers > API keys > copy the **test** secret key (`sk_test_...`). Add it in
+  Vercel as `STRIPE_SECRET_KEY` (sensitive) and redeploy. Never paste it in chat. Live keys are refused.
+  Without the key, the "Getting paid" section is hidden from hosts.
 
 ## Launch: AWS Sydney runbook
 Production deployment needs Hayden's approval. Do this with Claude, one stage per session, and tick
@@ -106,5 +110,6 @@ the previous commit and repeating. Database changes are written to be backwards 
 | `SITE_INDEXABLE` | server, at launch | `true` lets search engines list the site |
 | `BLOB_STORE_ID` | Vercel (set automatically) | Private photo store. At launch replaced by S3 settings |
 | `BLOB_READ_WRITE_TOKEN` | only outside Vercel | Photo store key (secret), if not using Vercel's automatic sign-in |
+| `STRIPE_SECRET_KEY` | Vercel, server | Stripe **test** secret key for host payout setup (secret). Live keys refused until legal advice (D-010) |
 | `AUTH_IP_HEADER` | optional | Header holding the visitor IP. Default `x-forwarded-for` (right for Vercel and Caddy) |
 | `AUTH_TRUSTED_PROXIES` | optional | Our own proxies' IPs/ranges, only if a load balancer is added |

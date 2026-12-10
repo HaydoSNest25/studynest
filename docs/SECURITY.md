@@ -76,6 +76,16 @@
   metadata are removed on the server even though the browser already re-saves the photo.
 - 1.5 MB per photo, 12 per listing, at least 400 px a side; server action body limit 2 MB.
 
+## In place (milestone 10: host payouts, test mode)
+- StudyNest stores only the host's Stripe account id and status flags. Identity and bank details are
+  entered on Stripe's own pages; we never see them.
+- Test mode only: live keys are refused by the settings check and the client, and the database refuses
+  a live account row.
+- Stripe errors are logged by status and code only (Stripe's messages can contain personal details).
+  Onboarding links are accepted only if they point at `https://connect.stripe.com/`.
+- Creating the account is a form post (protected against cross-site requests); one account per host,
+  enforced by the table key and a Stripe idempotency key.
+
 ## Planned
 - Launch: database encryption at rest (RDS), automated backups with a tested restore, TLS everywhere,
   least-privilege AWS IAM, uptime monitoring.

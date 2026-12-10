@@ -5,8 +5,16 @@ import { getDb } from "@/db";
 import { requireUser } from "@/modules/auth/server";
 import { getHostForReview } from "@/modules/hosts/onboarding";
 import { AUTHORITY, ID_DOCUMENTS, ID_METHODS, PROPERTY_TYPES, STATUS_INFO, statusTone } from "../../../host/labels";
-import { recordHostIdentityCheck, reviewHostApplication } from "../../actions";
+import { getPayoutAccount, payoutState } from "@/modules/payouts/payouts";
+import { checkHostPayouts, recordHostIdentityCheck, reviewHostApplication } from "../../actions";
 import { AdminPage, Badge, Notice, SmallButton, sydney } from "../../ui";
+
+const PAYOUT_LABEL = {
+  not_started: "The host hasn't started payout setup.",
+  in_progress: "Started with Stripe, not finished.",
+  action_needed: "Details sent; Stripe needs more before rent can be paid.",
+  ready: "Ready to receive rent.",
+} as const;
 
 const yesNo = (v: boolean | null | undefined) => (v == null ? "—" : v ? "Yes" : "No");
 const box = "rounded-xl border border-zinc-200 bg-white p-6";
@@ -34,8 +42,10 @@ export default function HostReviewPage(props: PageProps<"/admin/hosts/[id]">) {
 async function Detail({ params, searchParams }: PageProps<"/admin/hosts/[id]">) {
   const me = await requireUser({ roles: ["staff", "admin"] });
   const userId = decodeURIComponent((await params).id);
-  const h = await getHostForReview(getDb(), userId);
+  const db = getDb();
+  const h = await getHostForReview(db, userId);
   if (!h || !h.host) notFound();
+  const payout = await getPayoutAccount(db, userId);
   const p = h.host;
   const isSelf = userId === me.id;
   return (
@@ -124,6 +134,23 @@ async function Detail({ params, searchParams }: PageProps<"/admin/hosts/[id]">) 
           </form>
         )}
       </div>
+
+      {h.status === "approved" && (
+        <div className={box}>
+          <h2 className="mb-1 font-semibold">Payouts (Stripe, test mode)</h2>
+          <p className="mb-4 text-sm text-zinc-600">
+            {PAYOUT_LABEL[payoutState(payout)]}
+            {payout?.statusCheckedAt ? ` · checked ${sydney(payout.statusCheckedAt)}` : ""}
+            {payout && payout.requirementsDue > 0 ? ` · Stripe needs ${payout.requirementsDue} more detail${payout.requirementsDue === 1 ? "" : "s"}` : ""}
+          </p>
+          {payout && (
+            <form action={checkHostPayouts}>
+              <input type="hidden" name="userId" value={userId} />
+              <SmallButton>Check with Stripe</SmallButton>
+            </form>
+          )}
+        </div>
+      )}
 
       {h.status === "submitted" && !isSelf && (
         <form action={reviewHostApplication} className={box}>

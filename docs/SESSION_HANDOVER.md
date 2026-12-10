@@ -30,5 +30,10 @@ room limit in `platform_settings`, changed in Admin > Fees and rates.
 Milestone 9 (photos): `src/modules/photos/` (jpeg.ts strips metadata, store.ts = Vercel Blob or local
 disk in dev/tests under `.data/photos`), route `src/app/api/listing-photos/[id]`.
 
+Milestone 10 (payouts): `src/modules/payouts/` (stripe.ts = small fetch client, payouts.ts = DB logic),
+`src/app/host/payouts/` (action creates the account, `start` route makes a Stripe link because CSP
+`form-action 'self'` blocks posting straight to Stripe, `return` route re-checks status). No webhook yet:
+status is re-read on return and via "Check status". Needs `STRIPE_SECRET_KEY` (test) in Vercel.
+
 ## Next
-Milestone 10: Stripe Connect host payout setup, test mode only (D-010). AWS launch follows docs/DEPLOYMENT.md when Hayden approves.
+Milestone 11: host dashboard and hosts/rooms-by-town report. AWS launch follows docs/DEPLOYMENT.md when Hayden approves.

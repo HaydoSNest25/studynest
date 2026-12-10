@@ -72,4 +72,12 @@ describe("authEnv", () => {
       expect(() => parseEnv({ AUTH_TRUSTED_PROXIES: bad })).toThrow(/AUTH_TRUSTED_PROXIES/);
     }
   });
+
+  it("accepts Stripe test keys and refuses live keys", () => {
+    expect(parseEnv({ STRIPE_SECRET_KEY: "sk_test_abc123" }).STRIPE_SECRET_KEY).toBe("sk_test_abc123");
+    expect(parseEnv({ STRIPE_SECRET_KEY: "rk_test_abc123" }).STRIPE_SECRET_KEY).toBe("rk_test_abc123");
+    for (const bad of ["sk_live_abc123", "rk_live_abc123", "pk_test_abc123", "sk_test_"]) {
+      expect(() => parseEnv({ STRIPE_SECRET_KEY: bad })).toThrow(/STRIPE_SECRET_KEY/);
+    }
+  });
 });
