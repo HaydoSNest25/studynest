@@ -162,6 +162,20 @@
       "when": 1796942852964,
       "tag": "0022_stays",
       "breakpoints": true
+    },
+    {
+      "idx": 23,
+      "version": "7",
+      "when": 1796944190136,
+      "tag": "0023_payment_options",
+      "breakpoints": true
+    },
+    {
+      "idx": 24,
+      "version": "7",
+      "when": 1796944564073,
+      "tag": "0024_account_numbers",
+      "breakpoints": true
     }
   ]
 }

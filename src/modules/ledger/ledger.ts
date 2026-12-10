@@ -303,7 +303,7 @@ export async function listHostEntries(db: Db, hostId: string, range?: { from: st
 export async function getEntryForViewer(db: Db, entryId: number, viewer: { id: string; roles: readonly Role[] }) {
   const [entry] = await db.select().from(ledgerEntries).where(eq(ledgerEntries.id, entryId));
   if (!entry || (entry.hostId !== viewer.id && !isStaff(viewer.roles))) return null;
-  const [host] = await db.select({ name: users.name, email: users.email }).from(users).where(eq(users.id, entry.hostId));
+  const [host] = await db.select({ name: users.name, email: users.email, accountNumber: users.accountNumber }).from(users).where(eq(users.id, entry.hostId));
   const reversed = entry.reversesEntryId !== null
     ? (await db.select().from(ledgerEntries).where(eq(ledgerEntries.id, entry.reversesEntryId)))[0]
     : undefined;
@@ -369,7 +369,7 @@ export async function hostFinancialYears(db: Db, hostId: string, now = new Date(
  */
 export async function recordRentPayment(
   tx: Db,
-  input: { hostId: string; rentCents: Cents; feeCents: Cents; occurredOn: string; bookingRef: string; paymentIntentId: string; description: string },
+  input: { hostId: string; rentCents: Cents; feeCents: Cents; occurredOn: string; bookingRef: string; paymentIntentId: string; description: string; method?: string; feeMethod?: string },
 ) {
   const rent = await tx
     .insert(ledgerEntries)
@@ -380,7 +380,7 @@ export async function recordRentPayment(
       gstCents: 0,
       description: input.description.slice(0, 200),
       occurredOn: input.occurredOn,
-      paymentMethod: "Card (Stripe)",
+      paymentMethod: input.method ?? "Card (Stripe)",
       bookingRef: input.bookingRef,
       stripeObjectId: input.paymentIntentId,
     })
@@ -393,7 +393,7 @@ export async function recordRentPayment(
       gstCents: await gstFor(tx, "management_fee", input.feeCents, input.occurredOn),
       description: `StudyNest fee on ${input.description}`.slice(0, 200),
       occurredOn: input.occurredOn,
-      paymentMethod: "Taken from the payment",
+      paymentMethod: input.feeMethod ?? "Taken from the payment",
       bookingRef: input.bookingRef,
       stripeObjectId: `${input.paymentIntentId}:fee`,
     });

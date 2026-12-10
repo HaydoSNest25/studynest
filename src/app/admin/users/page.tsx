@@ -28,12 +28,12 @@ async function Users({ searchParams }: PageProps<"/admin/users">) {
     <>
       <Notice searchParams={params} />
       <form className="mb-6 flex max-w-md gap-2" role="search">
-        <label htmlFor="user-search" className="sr-only">Search by name or email</label>
+        <label htmlFor="user-search" className="sr-only">Search by account number, name or email</label>
         <input
           id="user-search"
           name="q"
           defaultValue={q}
-          placeholder="Search by name or email"
+          placeholder="Search by account number, name or email"
           className="flex-1 rounded-md border border-zinc-300 px-3 py-2 outline-none focus:border-brand-600 focus:ring-1 focus:ring-brand-600"
         />
         <SmallButton>Search</SmallButton>
@@ -44,7 +44,7 @@ async function Users({ searchParams }: PageProps<"/admin/users">) {
           <details key={u.id} className="rounded-xl border border-zinc-200 bg-surface">
             <summary className="flex cursor-pointer flex-wrap items-center gap-x-4 gap-y-1 p-4">
               <span className="font-medium">{u.name}</span>
-              <span className="text-sm text-zinc-600">{u.email}</span>
+              <span className="text-sm text-zinc-600"><span className="font-mono">{u.accountNumber}</span> · {u.email}</span>
               <span className="flex gap-1">
                 {u.roles.map((r) => <Badge key={r} tone={r === "admin" || r === "staff" ? "brand" : "grey"}>{ROLE_LABELS[r]}</Badge>)}
               </span>

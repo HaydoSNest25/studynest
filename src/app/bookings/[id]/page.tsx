@@ -13,6 +13,9 @@ import { sydneyToday } from "@/modules/ledger/ledger";
 import { eq } from "drizzle-orm";
 import { agreements } from "@/db/schema";
 import { earliestNoticeEnd, finishStays, ISSUE_LABEL, issuesForBooking, reviewOpen, reviewsForBooking } from "@/modules/stays/stays";
+import { getPaymentDetails, methodsAvailable, METHOD_LABEL } from "@/modules/bookings/offline";
+import { answerer, changesForBooking } from "@/modules/bookings/rates";
+import { answerChangeAction, confirmReceivedAction, proposeFeeAction, proposeRentAction, saysPaidAction, setMethodAction, withdrawChangeAction } from "../actions";
 import { cancelBookingAction, checkPaymentAction, giveNoticeAction, raiseIssueAction, reviewAction, setPayerAction } from "../actions";
 
 const field = "block w-full max-w-sm rounded-md border border-zinc-300 bg-surface px-3 py-2";
@@ -48,6 +51,12 @@ async function BookingView({ params, searchParams }: PageProps<"/bookings/[id]">
   const issues = await issuesForBooking(getDb(), me, b.id);
   const canNotice = side && b.status === "confirmed" && b.plan === "weekly" && !b.noticeAt && b.endsOn > today;
   const earliest = earliestNoticeEnd(b, noticeWeeks, today);
+  const details = role === "host" ? null : await getPaymentDetails(getDb(), b.hostId);
+  const methods = methodsAvailable(details, data.hostCanTakePayments);
+  const nextDue = charges.find((c) => c.status === "due");
+  const offline = b.paymentMethod !== "card";
+  const changes = await changesForBooking(getDb(), b.id);
+  const pendingChanges = changes.filter((c) => c.status === "proposed");
   const back = role === "host" ? "/host/bookings" : role === "student" ? "/student/bookings" : "/admin/bookings";
 
   return (
@@ -59,6 +68,13 @@ async function BookingView({ params, searchParams }: PageProps<"/bookings/[id]">
         {q.paid && <Alert tone="info">Payment received. Thank you.{b.status === "confirmed" && role === "student" ? " Your booking is confirmed." : ""}</Alert>}
         {q.pending && <Alert tone="info">Stripe hasn&apos;t confirmed that payment yet. If you finished paying, check again in a minute.</Alert>}
         {q.payer && <Alert tone="info">Saved.</Alert>}
+        {q.method && <Alert tone="info">Payment method saved.</Alert>}
+        {q.said && <Alert tone="info">Thanks. We&apos;ve asked your host to confirm when the money arrives.</Alert>}
+        {q.received && <Alert tone="info">Payment confirmed. Your receipt and StudyNest&apos;s fee invoice are in Payments.</Alert>}
+        {q.proposed && <Alert tone="info">Change sent. We&apos;ve emailed the other side to accept or decline it.</Alert>}
+        {q.accepted && <Alert tone="info">Accepted. The new amount applies to rent not yet paid.</Alert>}
+        {q.declined && <Alert tone="info">Declined. Nothing has changed.</Alert>}
+        {q.withdrawn && <Alert tone="info">Withdrawn.</Alert>}
         {q.notice && <Alert tone="info">Notice given. The stay now ends on {longDate(b.endsOn)}, and later rent has been cancelled. We&apos;ve emailed the other person.</Alert>}
         {q.cancelled && <Alert tone="info">Booking cancelled. Nothing was charged.</Alert>}
         {q.reviewed && <Alert tone="info">Thanks for your review. It will show once the other person has reviewed too, or 14 days after the stay.</Alert>}
@@ -74,7 +90,7 @@ async function BookingView({ params, searchParams }: PageProps<"/bookings/[id]">
           ["Status", STATUS_LABEL[b.status]],
           ["Stay", `${longDate(b.startsOn)} to ${longDate(b.endsOn)} (${b.weeks} weeks)`],
           ["Rent", `${formatAud(b.weeklyRentCents)} a week, ${formatAud(b.weeklyRentCents * b.weeks)} in total`],
-          ["How rent is paid", PLAN_LABEL[b.plan]],
+          ["How rent is paid", `${PLAN_LABEL[b.plan]}, ${METHOD_LABEL[b.paymentMethod].toLowerCase()}`],
           ["Paid so far", formatAud(data.paidCents)],
           ["Still to pay", formatAud(data.owingCents)],
           ...(b.noticeAt ? [["Notice", `Given by the ${b.noticeBy}. Was due to end ${longDate(b.originalEndsOn!)}`]] : []),
@@ -90,13 +106,13 @@ async function BookingView({ params, searchParams }: PageProps<"/bookings/[id]">
 
       <section aria-labelledby="pay-title" className="mb-8">
         <h2 id="pay-title" className="mb-3 text-lg font-semibold">Rent payments</h2>
-        {role === "student" && open && !data.hostCanTakePayments && (
+        {role === "student" && open && !offline && !data.hostCanTakePayments && (
           <div className="mb-3"><Alert tone="info">Your host is still setting up payments with Stripe. You&apos;ll be able to pay here once they have.</Alert></div>
         )}
         <Schedule
           charges={charges}
           today={sydneyToday()}
-          payHref={role === "student" && open && data.hostCanTakePayments ? (c) => `/pay/start?booking=${b.id}&charge=${c}` : undefined}
+          payHref={role === "student" && open && !offline && data.hostCanTakePayments ? (c) => `/pay/start?booking=${b.id}&charge=${c}` : undefined}
         />
         {pending && (
           <form action={checkPaymentAction} className="mt-3">
@@ -105,8 +121,62 @@ async function BookingView({ params, searchParams }: PageProps<"/bookings/[id]">
             <button type="submit" className="text-sm font-medium text-brand-700 underline">Paid already? Check the payment again</button>
           </form>
         )}
+        {offline && open && nextDue && role === "student" && (
+          <div className="mt-3 rounded-lg bg-zinc-50 p-4 text-sm ring-1 ring-zinc-200">
+            {b.paymentMethod === "bank_transfer" && details?.bsb ? (
+              <p>Pay {formatAud(nextDue.amountCents)} by bank transfer to <strong>{details.accountName}</strong>, BSB <strong>{details.bsb}</strong>, account <strong>{details.accountNumber}</strong>. Use the reference <strong>{bookingRef(b.id)}</strong>.</p>
+            ) : b.paymentMethod === "centrepay" && details?.centrepayReference ? (
+              <p>Set up a Centrepay deduction (in your Centrelink online account or the Express Plus app) to your host&apos;s Centrepay reference <strong>{details.centrepayReference}</strong> for {formatAud(b.weeklyRentCents)} a week. Use the reference <strong>{bookingRef(b.id)}</strong>.</p>
+            ) : (
+              <p>Your host hasn&apos;t added their details for this method yet. Message them, or choose another way to pay.</p>
+            )}
+            {nextDue.studentSaysPaidAt ? (
+              <p className="mt-2 text-zinc-700">You said you&apos;ve paid. Waiting for your host to confirm it arrived.</p>
+            ) : (
+              <form action={saysPaidAction} className="mt-3">
+                <input type="hidden" name="bookingId" value={b.id} />
+                <input type="hidden" name="chargeId" value={nextDue.id} />
+                <button type="submit" className="rounded-md bg-brand-600 px-4 py-2 font-semibold text-white hover:bg-brand-hover">I&apos;ve paid {formatAud(nextDue.amountCents)}</button>
+              </form>
+            )}
+          </div>
+        )}
+        {offline && open && nextDue && (role === "host" || role === "staff") && (
+          <form action={confirmReceivedAction} className="mt-3 flex flex-wrap items-end gap-3 rounded-lg bg-zinc-50 p-4 text-sm ring-1 ring-zinc-200">
+            <input type="hidden" name="bookingId" value={b.id} />
+            <input type="hidden" name="chargeId" value={nextDue.id} />
+            <p className="basis-full">
+              This student pays by {b.paymentMethod === "centrepay" ? "Centrepay" : "bank transfer"} straight to you.{nextDue.studentSaysPaidAt ? " They say they've paid the next amount." : ""} When {formatAud(nextDue.amountCents)} arrives, confirm it here. StudyNest will invoice you for its fee.
+            </p>
+            <label>
+              <span className="mb-1 block font-medium">Date it arrived</span>
+              <input type="date" name="receivedOn" required max={today} defaultValue={today} className={field} />
+            </label>
+            <button type="submit" className="rounded-md bg-brand-600 px-4 py-2 font-semibold text-white hover:bg-brand-hover">Confirm {formatAud(nextDue.amountCents)} received</button>
+          </form>
+        )}
         {role === "host" && <p className="mt-3 text-sm text-zinc-600">Rent goes straight to your Stripe account, less StudyNest&apos;s fee. Receipts are in <Link href="/host/payments" className="font-medium text-brand-700 underline">Payments</Link>.</p>}
       </section>
+
+      {role === "student" && open && (
+        <section id="method" aria-labelledby="method-title" className="mb-6 rounded-2xl border border-zinc-200 bg-surface p-6 shadow-sm">
+          <h2 id="method-title" className="mb-1 text-lg font-semibold">How you&apos;ll pay</h2>
+          <p className="mb-4 text-sm text-zinc-600">Card goes through StudyNest. Bank transfer and Centrepay go straight to your host, who confirms each payment. All are free for you.</p>
+          <form action={setMethodAction} className="space-y-3">
+            <input type="hidden" name="bookingId" value={b.id} />
+            <fieldset className="space-y-2">
+              <legend className="sr-only">Payment method</legend>
+              {(["card", "bank_transfer", "centrepay"] as const).map((m) => (
+                <label key={m} className={`flex items-center gap-2 ${methods[m] ? "" : "text-zinc-500"}`}>
+                  <input type="radio" name="method" value={m} defaultChecked={b.paymentMethod === m} disabled={!methods[m]} />
+                  {METHOD_LABEL[m]}{methods[m] ? "" : " (your host hasn't set this up)"}
+                </label>
+              ))}
+            </fieldset>
+            <button type="submit" className="rounded-md bg-brand-600 px-4 py-2 font-semibold text-white hover:bg-brand-hover">Save payment method</button>
+          </form>
+        </section>
+      )}
 
       {role === "student" && open && (
         <section id="payer" aria-labelledby="payer-title" className="rounded-2xl border border-zinc-200 bg-surface p-6 shadow-sm">
@@ -123,7 +193,7 @@ async function BookingView({ params, searchParams }: PageProps<"/bookings/[id]">
               <span className="mb-1 block text-sm font-medium">Organisation name (if an organisation pays)</span>
               <input name="payerName" maxLength={120} defaultValue={b.payerName ?? ""} className="block w-full max-w-sm rounded-md border border-zinc-300 bg-surface px-3 py-2" />
             </label>
-            <button type="submit" className="rounded-md bg-brand-600 px-4 py-2 font-semibold text-white hover:bg-brand-hover">Save</button>
+            <button type="submit" className="rounded-md bg-brand-600 px-4 py-2 font-semibold text-white hover:bg-brand-hover">Save who pays</button>
           </form>
           {b.payer === "organisation" && (
             <div className="mt-5 rounded-lg bg-zinc-50 p-4 ring-1 ring-zinc-200">
@@ -131,6 +201,60 @@ async function BookingView({ params, searchParams }: PageProps<"/bookings/[id]">
               <p className="mt-1 break-all font-mono text-sm">{payLink}</p>
               <p className="mt-1 text-sm text-zinc-600">Anyone with this link can pay the rent, so only send it to the organisation.</p>
             </div>
+          )}
+        </section>
+      )}
+
+      {open && (
+        <section id="rates" aria-labelledby="rates-title" className="mt-6 rounded-2xl border border-zinc-200 bg-surface p-6 shadow-sm">
+          <h2 id="rates-title" className="mb-1 text-lg font-semibold">Lower the rent{role === "staff" ? " or fee" : ""}</h2>
+          <p className="mb-4 text-sm text-zinc-600">Rent can be lowered for the rest of the stay if you both agree. It can never be raised during a booking.</p>
+          {pendingChanges.map((c) => (
+            <div key={c.id} className="mb-4 rounded-lg bg-zinc-50 p-4 text-sm ring-1 ring-zinc-200">
+              <p>
+                {c.kind === "rent" ? `Rent from ${formatAud(c.fromValue)} to ${formatAud(c.toValue)} a week` : `StudyNest's fee from ${c.fromValue / 100}% to ${c.toValue / 100}%`}, from {longDate(c.effectiveFrom)}. Reason: {c.reason}
+              </p>
+              <div className="mt-2 flex flex-wrap gap-3">
+                {answerer(c.kind, c.proposerRole, b) === me.id ? (
+                  <>
+                    <form action={answerChangeAction}><input type="hidden" name="bookingId" value={b.id} /><input type="hidden" name="changeId" value={c.id} /><input type="hidden" name="answer" value="accept" /><button type="submit" className="rounded-md bg-brand-600 px-3 py-1.5 font-semibold text-white hover:bg-brand-hover">Accept</button></form>
+                    <form action={answerChangeAction}><input type="hidden" name="bookingId" value={b.id} /><input type="hidden" name="changeId" value={c.id} /><input type="hidden" name="answer" value="decline" /><button type="submit" className="rounded-md border border-zinc-300 px-3 py-1.5 font-semibold">Decline</button></form>
+                  </>
+                ) : c.proposedBy === me.id ? (
+                  <form action={withdrawChangeAction}><input type="hidden" name="bookingId" value={b.id} /><input type="hidden" name="changeId" value={c.id} /><button type="submit" className="text-red-700 underline">Withdraw</button></form>
+                ) : (
+                  <p className="text-zinc-600">Waiting for an answer.</p>
+                )}
+              </div>
+            </div>
+          ))}
+          {side && !pendingChanges.some((c) => c.kind === "rent") && (
+            <form action={proposeRentAction} className="flex flex-wrap items-end gap-3 text-sm">
+              <input type="hidden" name="bookingId" value={b.id} />
+              <label>
+                <span className="mb-1 block font-medium">New weekly rent ($)</span>
+                <input name="rent" inputMode="decimal" required className="block w-32 rounded-md border border-zinc-300 bg-surface px-3 py-2" />
+              </label>
+              <label className="min-w-60 flex-1">
+                <span className="mb-1 block font-medium">Why</span>
+                <input name="reason" required minLength={5} maxLength={500} className="block w-full rounded-md border border-zinc-300 bg-surface px-3 py-2" />
+              </label>
+              <button type="submit" className="rounded-md border border-zinc-300 px-4 py-2 font-semibold hover:bg-zinc-50">Offer lower rent</button>
+            </form>
+          )}
+          {role === "staff" && !pendingChanges.some((c) => c.kind === "fee") && (
+            <form action={proposeFeeAction} className="mt-4 flex flex-wrap items-end gap-3 text-sm">
+              <input type="hidden" name="bookingId" value={b.id} />
+              <label>
+                <span className="mb-1 block font-medium">New StudyNest fee (%)</span>
+                <input name="percent" inputMode="decimal" required className="block w-28 rounded-md border border-zinc-300 bg-surface px-3 py-2" />
+              </label>
+              <label className="min-w-60 flex-1">
+                <span className="mb-1 block font-medium">Why</span>
+                <input name="reason" required minLength={5} maxLength={500} className="block w-full rounded-md border border-zinc-300 bg-surface px-3 py-2" />
+              </label>
+              <button type="submit" className="rounded-md border border-zinc-300 px-4 py-2 font-semibold hover:bg-zinc-50">Offer the host a lower fee</button>
+            </form>
           )}
         </section>
       )}

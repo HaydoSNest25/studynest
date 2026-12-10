@@ -58,7 +58,7 @@ async function Document({ params }: Pick<PageProps<"/host/payments/documents/[id
         <section className="mb-8">
           <h2 className="text-xs font-semibold uppercase tracking-wide text-zinc-500">{toHost ? "Paid to" : "Received from"}</h2>
           <p className="font-medium text-zinc-900">{host.name}</p>
-          <p className="text-sm text-zinc-600">{host.email}</p>
+          <p className="text-sm text-zinc-600">Account {host.accountNumber} · {host.email}</p>
         </section>
 
         <table className="mb-6 w-full text-left text-sm">

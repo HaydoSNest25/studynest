@@ -36,3 +36,17 @@ describe("maps", () => {
     await expect(googleGeocoder("k", reply({ status: "OVER_QUERY_LIMIT" }))("x")).rejects.toThrow(/OVER_QUERY_LIMIT/);
   });
 });
+
+describe("search map pins", () => {
+  it("puts rooms at their approximate area, never the home", async () => {
+    const { pinsFor, parsePins } = await import("./maps");
+    const raw = pinsFor([{ id: 7, latitude: -35.1234, longitude: 147.3456, weeklyPriceCents: 23000 }, { id: 8, latitude: null, longitude: null, weeklyPriceCents: 20000 }]);
+    expect(raw).toBe("7,-35.125,147.345,23000");
+    expect(parsePins(raw)).toEqual([{ id: 7, lat: -35.125, lng: 147.345, price: 23000 }]);
+  });
+
+  it("drops anything that isn't a sensible pin", async () => {
+    const { parsePins } = await import("./maps");
+    expect(parsePins("1,2,3,4;x,y;7,-35.1,147.3,-5;9,-35.1,147.3,20000<script>")).toEqual([]);
+  });
+});

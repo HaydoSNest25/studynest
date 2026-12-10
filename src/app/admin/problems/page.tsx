@@ -34,14 +34,14 @@ async function List({ searchParams }: PageProps<"/admin/problems">) {
         <p className="text-zinc-600">No problems reported.</p>
       ) : (
         <ul className="space-y-3">
-          {rows.map(({ i, raisedBy, title, side }) => (
+          {rows.map(({ i, raisedBy, account, title, side }) => (
             <li key={i.id} className={`rounded-2xl border bg-surface p-5 shadow-sm ${i.category === "safety" && i.status === "open" ? "border-red-300" : "border-zinc-200"}`}>
               <div className="flex flex-wrap items-start justify-between gap-2">
                 <p className="font-semibold">{ISSUE_LABEL[i.category]}{i.category === "safety" ? " (safety)" : ""}</p>
                 <span className={`rounded-full px-3 py-0.5 text-sm font-medium ${i.status === "open" ? "bg-amber-100 text-amber-900" : "bg-zinc-100 text-zinc-700"}`}>{i.status === "open" ? "Open" : "Resolved"}</span>
               </div>
               <p className="text-sm text-zinc-600">
-                {side} {raisedBy} · <Link href={`/bookings/${i.bookingId}`} className="text-brand-700 underline">{title ?? "Room"}</Link> · {when(i.createdAt)}
+                {side} {raisedBy} ({account}) · <Link href={`/bookings/${i.bookingId}`} className="text-brand-700 underline">{title ?? "Room"}</Link> · {when(i.createdAt)}
               </p>
               <p className="mt-2 whitespace-pre-wrap text-zinc-800">{i.description}</p>
               {i.status === "open" ? (

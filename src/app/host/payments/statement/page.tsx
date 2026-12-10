@@ -5,6 +5,7 @@ import { Suspense } from "react";
 import { getDb } from "@/db";
 import { formatAud } from "@/lib/money";
 import { requireUser } from "@/modules/auth/server";
+import { accountNumberOf } from "@/modules/accounts/accounts";
 import { isGstRegistered, KIND_LABEL, listHostEntries, totals } from "@/modules/ledger/ledger";
 import { businessDetails, formatAbn } from "@/modules/ledger/server";
 import { longDate } from "../format";
@@ -26,7 +27,7 @@ async function Statement({ searchParams }: Pick<PageProps<"/host/payments/statem
   const fy = fyFromParam((await searchParams).fy);
   if (!fy) notFound();
   const db = getDb();
-  const [rows, gstNow] = await Promise.all([listHostEntries(db, me.id, fy), isGstRegistered(db)]);
+  const [rows, gstNow, account] = await Promise.all([listHostEntries(db, me.id, fy), isGstRegistered(db), accountNumberOf(db, me.id)]);
   const sum = totals(rows);
   const business = businessDetails();
   const cell = "py-2.5 pr-4";
@@ -50,7 +51,7 @@ async function Statement({ searchParams }: Pick<PageProps<"/host/payments/statem
           <div className="text-right">
             <h1 className="font-display text-2xl font-bold text-zinc-900">Statement {fy.label}</h1>
             <p className="text-sm text-zinc-600">{longDate(fy.from)} to {longDate(fy.to)}</p>
-            <p className="text-sm text-zinc-600">{me.name} · {me.email}</p>
+            <p className="text-sm text-zinc-600">{me.name} · Account {account} · {me.email}</p>
           </div>
         </header>
 

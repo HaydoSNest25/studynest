@@ -94,6 +94,11 @@ export async function createBooking(tx: Tx, ag: typeof agreements.$inferSelect, 
   return b!;
 }
 
+/** StudyNest's fee for a payment on this booking: a lower fee agreed for it, or the setting in force. */
+export async function feeBpsFor(db: Database | Tx, b: Pick<Booking, "feeBps">, at: Date) {
+  return b.feeBps ?? (await getCommercialSetting(db as Database, "management_fee_bps", at));
+}
+
 export const bookingRef = (id: number) => `SN-BK-${String(id).padStart(5, "0")}`;
 
 /** Where each charge stands today: paid, due now, overdue, upcoming or cancelled. */
@@ -141,7 +146,7 @@ export async function bookingForAgreement(db: Database, agreementId: number) {
 
 async function list(db: Database, where: ReturnType<typeof eq> | undefined, limit = 100) {
   const rows = await db
-    .select({ b: bookings, title: listings.title, town: listings.town, student: users.name })
+    .select({ b: bookings, title: listings.title, town: listings.town, student: users.name, studentAccount: users.accountNumber })
     .from(bookings)
     .innerJoin(listings, eq(listings.id, bookings.listingId))
     .innerJoin(users, eq(users.id, bookings.studentId))
@@ -203,7 +208,8 @@ export async function startPayment(db: Database, checkout: RentCheckout, chargeI
   if (first?.id !== c.id) throw new BookingError("Please pay the earlier amount first.");
   const [acct] = await db.select().from(hostPayoutAccounts).where(eq(hostPayoutAccounts.userId, b.hostId));
   if (!acct?.chargesEnabled) throw new BookingError("The host hasn't finished setting up payments yet. We've kept your booking; try again later or message the host.");
-  const feeBps = await getCommercialSetting(db, "management_fee_bps", now);
+  if (b.paymentMethod !== "card") throw new BookingError("This booking is set to pay by bank transfer or Centrepay. Change the payment method to pay by card.");
+  const feeBps = await feeBpsFor(db, b, now);
   const [l] = await db.select({ title: listings.title, town: listings.town }).from(listings).where(eq(listings.id, b.listingId));
   const period = `${shortDate(c.periodFrom)} to ${shortDate(addDays(c.periodTo, -1))}`;
   const back = as.kind === "student" ? `${baseUrl}/bookings/${b.id}` : `${baseUrl}/pay/${b.payToken}`;
@@ -245,7 +251,7 @@ export async function confirmPayment(db: Database, checkout: RentCheckout, charg
   return db.transaction(async (tx) => {
     const [c] = await tx.select().from(rentCharges).where(eq(rentCharges.id, chargeId)).for("update");
     if (c!.status === "paid") return { paid: true as const, booking: row.b, newlyPaid: false, amountCents };
-    await tx.update(rentCharges).set({ status: "paid", paidAt: now, paymentIntentId: s.paymentIntentId, feeCents: s.feeCents, checkoutSessionId: s.id }).where(eq(rentCharges.id, chargeId));
+    await tx.update(rentCharges).set({ status: "paid", paidAt: now, paymentIntentId: s.paymentIntentId, feeCents: s.feeCents, checkoutSessionId: s.id, method: "card" }).where(eq(rentCharges.id, chargeId));
     const [l] = await tx.select({ title: listings.title }).from(listings).where(eq(listings.id, row.b.listingId));
     const period = `${shortDate(c!.periodFrom)} to ${shortDate(addDays(c!.periodTo, -1))}`;
     await recordRentPayment(tx, {

@@ -4,7 +4,7 @@ Source of truth: `src/db/schema.ts` plus migrations in `db/migrations` (never ed
 
 | Table | Purpose | Notes |
 |---|---|---|
-| `users` | Account | Better Auth compatible. Email unique case-insensitively, format checked. Status: active, suspended, closed. |
+| `users` | Account | Better Auth compatible. Email unique case-insensitively, format checked. Status: active, suspended, closed. `account_number` AC-1234567, one per person, made by the database (D-026). |
 | `user_roles` | Roles per user | student, host, staff, admin. One person can hold several. Records who granted it. |
 | `profiles` | Minimal personal details | Names and phone only. Sensitive data goes in separate tables later. |
 | `audit_log` | Who did what, when | Append-only: a database trigger blocks UPDATE and DELETE. |
@@ -28,10 +28,13 @@ Source of truth: `src/db/schema.ts` plus migrations in `db/migrations` (never ed
 | `agreement_templates` | Which agreement wording version is in use (D-021) | Kind (lodger), version, status (draft_not_final or lawyer_approved), who approved and a note (e.g. law firm and date). The wording itself is in `src/modules/agreements/templates/`. |
 | `agreements` | An offer and, once signed, the agreement (M22, D-021) | Application, room, host, student, template, draft flag, start/end dates, weekly rent, notice weeks, the full frozen text and its SHA-256, offered/expires (7 days)/closed times, status (offered, signed, declined, withdrawn, expired). |
 | `agreement_signatures` | Electronic signatures (append-only) | Agreement, signer and role, typed full name, consent statement, SHA-256 of the text signed, IP address, browser, time. |
-| `bookings` | A stay, made when the student signs (records kept) | Agreement, room, host, student, dates, weeks, weekly rent, plan (upfront for 13 weeks or less, else weekly), STRA number for short stays, payer (student or organisation + name), pay-link token, status, notice given (by whom, when, original end), who cancelled. |
+| `bookings` | A stay, made when the student signs (records kept) | Agreement, room, host, student, dates, weeks, weekly rent (only ever lowered), agreed lower fee (`fee_bps`), payment method (card, bank transfer, Centrepay), plan (upfront for 13 weeks or less, else weekly), STRA number for short stays, payer (student or organisation + name), pay-link token, status, notice given (by whom, when, original end), who cancelled. |
 | `rent_charges` | Each amount owed on a booking | Booking, order, period, due date, amount, status, Stripe Checkout session, payment and fee once paid. |
 | `reviews` | One review per side per stay (D-023) | Booking, author side, author, subject, room, rating 1-5, text, when it may show (both written or 14 days after), hidden by staff with reason. |
 | `booking_issues` | Problems reported on a booking | Booking, who raised it, category (payment, condition, behaviour, safety, other), description, open or resolved with staff note. |
+| `rate_changes` | Proposed lower rent or fee on a booking (D-024) | Booking, rent or fee, who proposed (host, student, staff), old and new value (new must be lower), from date, reason, status (proposed, accepted, declined, withdrawn). |
+| `host_payment_details` | Host's bank and Centrepay details for direct payments | BSB, account name and number, Centrepay reference. Shown only to the host's booked students who chose that method. |
+| `fee_invoices` | StudyNest's fee on rent paid outside Stripe | Host, booking, rent amount it's for, ledger fee entry (its number is the invoice number), amount, issued, due (14 days), paid or not. |
 | `listings` | A host's room or place | Type (room in home, granny flat, self-contained), headline, description, private street address, suburb/town/postcode, student places, weekly price in cents, bills, features, dates, stay length, rules, NSW STRA registration number (`stra_number`, needed for stays of 13 weeks or less); status (draft, submitted, changes requested, approved, paused, rejected, archived) with reviewer and note; `confirmed_at` (last approval or host's yearly confirmation); `latitude`/`longitude` from Google Geocoding with the address line looked up and when (staff only; students get an approximate area). |
 | `platform_settings` | Versioned operating rules (not money) | `max_student_rooms_per_host` (starts at 4). Append-only like `commercial_settings`. |
 | `host_payout_accounts` | A host's own Stripe account for rent (milestone 10) | Stripe account id and the status flags Stripe reports. No bank or ID details. Test mode only: `livemode` must be false. |

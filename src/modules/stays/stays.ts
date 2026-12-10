@@ -213,7 +213,7 @@ export async function issuesForBooking(db: Database, viewer: Viewer, bookingId: 
 
 export async function listIssuesForStaff(db: Database) {
   const rows = await db
-    .select({ i: bookingIssues, raisedBy: users.name, title: listings.title, hostId: bookings.hostId })
+    .select({ i: bookingIssues, raisedBy: users.name, account: users.accountNumber, title: listings.title, hostId: bookings.hostId })
     .from(bookingIssues)
     .innerJoin(bookings, eq(bookings.id, bookingIssues.bookingId))
     .innerJoin(listings, eq(listings.id, bookings.listingId))

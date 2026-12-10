@@ -3,6 +3,10 @@ import { unstable_rethrow } from "next/navigation";
 import { Suspense, type ReactNode } from "react";
 import { eq } from "drizzle-orm";
 import { PageHeader, Panel } from "@/components/app/app-shell";
+import { parseEnv } from "@/lib/env";
+import { getPaymentDetails, invoicesForHost } from "@/modules/bookings/offline";
+import { DirectPayments, FeeInvoices } from "./direct";
+import { accountNumberOf } from "@/modules/accounts/accounts";
 import { Icon } from "@/components/app/icons";
 import { Alert } from "@/components/form";
 import { getDb } from "@/db";
@@ -62,6 +66,7 @@ async function Payments({ searchParams }: Pick<PageProps<"/host/payments">, "sea
     }
   }
   const error = typeof params.error === "string" ? params.error : null;
+  const [details, invoices, accountNumber] = await Promise.all([getPaymentDetails(db, me.id), invoicesForHost(db, me.id), accountNumberOf(db, me.id)]);
 
   return (
     <div className="space-y-6">
@@ -73,7 +78,10 @@ async function Payments({ searchParams }: Pick<PageProps<"/host/payments">, "sea
         account={account}
         managementFeeBps={rates.managementFeeBps}
       />
+      {params.direct && <Alert tone="info">Bank transfer and Centrepay details saved.</Alert>}
       {money && <StripeMoneyPanel money={money} />}
+      <FeeInvoices rows={invoices} payTo={parseEnv(process.env).FEE_INVOICE_PAY_TO ?? null} accountNumber={accountNumber} />
+      <DirectPayments details={details} />
       <Receipts rows={rows} gstRegistered={gstRegistered} />
       <Statements years={years} />
     </div>
