@@ -456,6 +456,7 @@ function Rooms({ rows, max }: { rows: HostListing[]; max: number }) {
 const PAYOUT_INFO = {
   not_started: { label: "Not set up", tone: "text-amber-700" },
   in_progress: { label: "Started, not finished", tone: "text-amber-700" },
+  reviewing: { label: "Stripe is checking your details", tone: "text-amber-700" },
   action_needed: { label: "Stripe needs more information", tone: "text-amber-700" },
   ready: { label: "✓ Ready to receive rent", tone: "text-brand-700" },
 } as const;
@@ -479,7 +480,7 @@ function Payouts({ account, managementFeeBps }: { account: PayoutAccount | null;
         details.
       </p>
       <div className="flex flex-wrap gap-3">
-        {state !== "ready" && (
+        {state !== "ready" && state !== "reviewing" && (
           <form action={beginPayoutSetup}>
             <button type="submit" className={button}>
               {state === "not_started"

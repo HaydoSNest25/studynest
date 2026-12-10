@@ -27,6 +27,7 @@ const STRIPE_ID_LABEL = {
 const PAYOUT_LABEL = {
   not_started: "The host hasn't started payout setup.",
   in_progress: "Started with Stripe, not finished.",
+  reviewing: "Details sent; Stripe is checking them.",
   action_needed: "Details sent; Stripe needs more before rent can be paid.",
   ready: "Ready to receive rent.",
 } as const;

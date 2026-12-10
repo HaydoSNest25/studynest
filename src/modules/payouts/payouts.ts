@@ -10,13 +10,16 @@ import type { StripeAccount, StripeConnect } from "./stripe";
 export class PayoutError extends Error {}
 
 export type PayoutAccount = typeof hostPayoutAccounts.$inferSelect;
-export type PayoutState = "not_started" | "in_progress" | "action_needed" | "ready";
+export type PayoutState = "not_started" | "in_progress" | "reviewing" | "action_needed" | "ready";
 
 /** Plain summary of where a host's payout setup is up to. */
 export function payoutState(account: PayoutAccount | null | undefined): PayoutState {
   if (!account) return "not_started";
   if (account.chargesEnabled && account.payoutsEnabled) return "ready";
-  return account.detailsSubmitted ? "action_needed" : "in_progress";
+  if (!account.detailsSubmitted) return "in_progress";
+  // Details are in: either Stripe wants something more from the host, or it is
+  // still checking what they sent (usually minutes; seconds in test mode).
+  return account.requirementsDue > 0 ? "action_needed" : "reviewing";
 }
 
 export async function getPayoutAccount(db: Database, userId: string): Promise<PayoutAccount | null> {

@@ -59,49 +59,59 @@ describe("Stripe Connect client", () => {
     });
   });
 
-  it("counts the host's part as done once nothing current waits on them", async () => {
+  it("reads status from Stripe's v1 flags, and falls back to v2 if refused", async () => {
+    const v1 = fakeFetch(200, {
+      id: "acct_123ABC",
+      livemode: false,
+      details_submitted: true,
+      charges_enabled: true,
+      payouts_enabled: true,
+      requirements: { currently_due: [], past_due: [] },
+    });
+    await expect(stripeConnect("sk_test_x", v1).retrieveAccount("acct_123ABC")).resolves.toEqual({
+      id: "acct_123ABC",
+      livemode: false,
+      detailsSubmitted: true,
+      chargesEnabled: true,
+      payoutsEnabled: true,
+      requirementsDue: 0,
+    });
+    expect(v1.mock.calls[0][0]).toBe("https://api.stripe.com/v1/accounts/acct_123ABC");
+
     const done = { ...rawAccount, requirements: { entries: [rawAccount.requirements.entries[3]!, rawAccount.requirements.entries[4]!] } };
-    const fetch = fakeFetch(200, done);
+    const fetch = vi.fn(async (url: string | URL | Request) =>
+      String(url).includes("/v1/")
+        ? new Response(JSON.stringify({ error: { type: "invalid_request_error" } }), { status: 400 })
+        : new Response(JSON.stringify(done), { status: 200 }),
+    );
+    const spy = vi.spyOn(console, "error").mockImplementation(() => {});
     const account = await stripeConnect("sk_test_x", fetch).retrieveAccount("acct_123ABC");
+    spy.mockRestore();
     expect(account.detailsSubmitted).toBe(true);
     expect(account.requirementsDue).toBe(0);
-    expect(fetch.mock.calls[0][0]).toBe(
+    expect(String(fetch.mock.calls[1]![0])).toBe(
       "https://api.stripe.com/v2/core/accounts/acct_123ABC?include%5B0%5D=configuration.merchant&include%5B1%5D=requirements",
     );
   });
 
   it("makes an onboarding link and only accepts Stripe-hosted URLs", async () => {
-    const good = fakeFetch(200, { url: "https://accounts.stripe.com/r/acct_1#alu_test_abc" });
+    const good = fakeFetch(200, { url: "https://connect.stripe.com/setup/s/abc" });
     const client = stripeConnect("sk_test_x", good);
     await expect(
       client.createOnboardingLink({ accountId: "acct_1", refreshUrl: "https://a/r", returnUrl: "https://a/b" }),
-    ).resolves.toBe("https://accounts.stripe.com/r/acct_1#alu_test_abc");
-    expect(good.mock.calls[0][0]).toBe("https://api.stripe.com/v2/core/account_links");
-    expect(JSON.parse(String(good.mock.calls[0][1]?.body))).toEqual({
+    ).resolves.toBe("https://connect.stripe.com/setup/s/abc");
+    expect(good.mock.calls[0][0]).toBe("https://api.stripe.com/v1/account_links");
+    expect(Object.fromEntries(new URLSearchParams(String(good.mock.calls[0][1]?.body)))).toEqual({
       account: "acct_1",
-      use_case: {
-        type: "account_onboarding",
-        account_onboarding: { configurations: ["merchant"], refresh_url: "https://a/r", return_url: "https://a/b" },
-      },
+      type: "account_onboarding",
+      refresh_url: "https://a/r",
+      return_url: "https://a/b",
+      "collection_options[fields]": "eventually_due",
     });
-    const lookalike = stripeConnect("sk_test_x", fakeFetch(200, { url: "https://accounts.stripe.com.evil.example/x" }));
-    await expect(lookalike.createOnboardingLink({ accountId: "acct_1", refreshUrl: "x", returnUrl: "y" })).rejects.toThrow(StripeError);
     const evil = stripeConnect("sk_test_x", fakeFetch(200, { url: "https://evil.example/phish" }));
     await expect(evil.createOnboardingLink({ accountId: "acct_1", refreshUrl: "x", returnUrl: "y" })).rejects.toThrow(StripeError);
-  });
-
-  it("falls back to a v1 account link when Stripe refuses the v2 one", async () => {
-    const fetch = vi.fn(async (url: string | URL | Request) =>
-      String(url).includes("/v2/")
-        ? new Response(JSON.stringify({ error: { type: "invalid_request_error", code: "invalid_fields" } }), { status: 400 })
-        : new Response(JSON.stringify({ url: "https://connect.stripe.com/setup/s/abc" }), { status: 200 }),
-    );
-    const spy = vi.spyOn(console, "error").mockImplementation(() => {});
-    const url = await stripeConnect("sk_test_x", fetch).createOnboardingLink({ accountId: "acct_1", refreshUrl: "https://a/r", returnUrl: "https://a/b" });
-    expect(url).toBe("https://connect.stripe.com/setup/s/abc");
-    expect(String(fetch.mock.calls[1]![0])).toBe("https://api.stripe.com/v1/account_links");
-    expect(spy).toHaveBeenCalledWith("Stripe v2 account link refused, trying v1:", expect.stringContaining("invalid_fields"));
-    spy.mockRestore();
+    const lookalike = stripeConnect("sk_test_x", fakeFetch(200, { url: "https://accounts.stripe.com.evil.example/x" }));
+    await expect(lookalike.createOnboardingLink({ accountId: "acct_1", refreshUrl: "x", returnUrl: "y" })).rejects.toThrow(StripeError);
   });
 
   it("refuses malformed account ids before calling Stripe", async () => {
