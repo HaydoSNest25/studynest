@@ -10,6 +10,7 @@ const optionalText = (max: number) =>
     .string()
     .trim()
     .max(max)
+    .optional()
     .transform((v) => v || null);
 
 export const enquirySchema = z.object({

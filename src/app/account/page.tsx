@@ -48,6 +48,11 @@ async function Details({ searchParams }: Pick<PageProps<"/account">, "searchPara
           </dd>
         </div>
       </dl>
+      {user.roles.some((r) => r === "staff" || r === "admin") && (
+        <p className="mb-6">
+          <a className="font-medium text-brand-700 underline" href="/admin">Open the admin area</a>
+        </p>
+      )}
       <SignOutButtons />
     </>
   );

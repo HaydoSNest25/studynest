@@ -12,3 +12,5 @@
   own `studynest_e2e` database. Each test uses its own visitor address so rate limits don't collide.
 - Site browser tests (`tests/e2e/site.spec.ts`): menu and mobile menu, calculator against the briefing
   example using the stored fee, contact form errors and saving.
+- Admin browser tests (`tests/e2e/admin.spec.ts`): students blocked, admin forced to set up an authenticator,
+  then closes an enquiry and views fees and the activity log. Admin rules have database tests too.

@@ -27,6 +27,13 @@
 - **Deployment must set the trusted proxy** (`advanced.ipAddress` in `src/modules/auth/auth.ts`)
   for the AWS load balancer, otherwise every visitor shares one rate-limit bucket. Milestone 6.
 
+## In place (milestone 5: admin)
+- /admin needs staff or admin and an authenticator app; every page and every action re-checks the role on
+  the server. Staff see enquiries only; users, fees and the activity log are admin-only.
+- Admins can't suspend themselves, remove their own admin role, or remove the last admin.
+- Suspending an account deletes all its sessions at once.
+- Every admin change writes an audit entry in the same database transaction.
+
 ## Planned
 - Milestone 6: Content-Security-Policy, rate limiting on auth and forms, dependency audit in CI.
 - Launch: database encryption at rest (RDS), automated backups with a tested restore, TLS everywhere,

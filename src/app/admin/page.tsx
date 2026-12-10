@@ -1,0 +1,40 @@
+import Link from "next/link";
+import { Suspense } from "react";
+import { getDb } from "@/db";
+import { dashboardCounts } from "@/modules/admin/admin";
+import { requireUser } from "@/modules/auth/server";
+import { AdminPage } from "./ui";
+
+export default function AdminHome() {
+  return (
+    <AdminPage title="Overview">
+      <Suspense fallback={<p className="text-zinc-600">Loading…</p>}>
+        <Overview />
+      </Suspense>
+    </AdminPage>
+  );
+}
+
+async function Overview() {
+  const me = await requireUser({ roles: ["staff", "admin"] });
+  const c = await dashboardCounts(getDb());
+  const tiles = [
+    { label: "New enquiries", value: c.newEnquiries, href: "/admin/enquiries?status=new" },
+    { label: "Accounts", value: c.users, href: "/admin/users" },
+    { label: "Hosts", value: c.hosts, href: "/admin/users" },
+    { label: "Students", value: c.students, href: "/admin/users" },
+  ];
+  return (
+    <>
+      <p className="mb-6 text-zinc-600">Welcome back, {me.name.split(" ")[0]}.</p>
+      <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
+        {tiles.map((t) => (
+          <Link key={t.label} href={t.href} className="rounded-xl border border-zinc-200 bg-white p-5 hover:border-brand-300">
+            <p className="text-sm text-zinc-600">{t.label}</p>
+            <p className="mt-1 font-display text-3xl font-bold tabular-nums">{t.value}</p>
+          </Link>
+        ))}
+      </div>
+    </>
+  );
+}
