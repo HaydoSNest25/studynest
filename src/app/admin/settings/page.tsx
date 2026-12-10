@@ -4,7 +4,7 @@ import { settingsHistory } from "@/modules/admin/admin";
 import { requireUser } from "@/modules/auth/server";
 import { getPlatformSetting } from "@/modules/listings/listings";
 import { isGstRegistered } from "@/modules/ledger/ledger";
-import { scheduleSetting, updateGstRegistration, updateRoomLimit } from "../actions";
+import { scheduleSetting, updateGstRegistration, updateRoomLimit, updateAffordabilityRule } from "../actions";
 import { AdminPage, Badge, Notice, sydney } from "../ui";
 
 const LABELS = { management_fee_bps: "Management fee", gst_rate_bps: "GST rate" } as const;
@@ -25,6 +25,7 @@ async function Settings({ searchParams }: PageProps<"/admin/settings">) {
   await requireUser({ roles: ["admin"] });
   const rows = await settingsHistory(getDb());
   const roomLimit = await getPlatformSetting(getDb(), "max_student_rooms_per_host");
+  const rentRule = await getPlatformSetting(getDb(), "affordability_max_rent_percent");
   const gstRegistered = await isGstRegistered(getDb());
   const now = new Date();
   const current = (key: keyof typeof LABELS) => rows.find((r) => r.key === key && r.effectiveFrom <= now);
@@ -119,6 +120,23 @@ async function Settings({ searchParams }: PageProps<"/admin/settings">) {
             <input name="reason" maxLength={500} className={field} />
           </label>
           <div><button type="submit" className="rounded-md bg-brand-600 px-4 py-2 text-sm font-medium text-white hover:bg-brand-hover">Change limit</button></div>
+        </form>
+      </section>
+      <section className="mt-10 max-w-xl rounded-xl border border-zinc-200 bg-surface p-6">
+        <h2 className="mb-1 font-semibold">Affordability rule</h2>
+        <p className="mb-4 text-sm text-zinc-600">
+          Now: <strong>{rentRule}%</strong>. Rent counts as covered when it is at most this share of a student&apos;s verified
+          weekly money in (or savings and a family guarantee cover the whole stay). Hosts see only &ldquo;Rent covered&rdquo; or
+          &ldquo;Rent is a stretch&rdquo;. Takes effect straight away for new checks.
+        </p>
+        <form action={updateAffordabilityRule} className="grid gap-4 sm:grid-cols-[8rem_1fr]">
+          <label className="block text-sm font-medium">New rule (%)
+            <input name="value" type="number" min={10} max={100} defaultValue={rentRule} className={field} />
+          </label>
+          <label className="block text-sm font-medium">Reason
+            <input name="reason" maxLength={500} className={field} />
+          </label>
+          <div><button type="submit" className="rounded-md bg-brand-600 px-4 py-2 text-sm font-medium text-white hover:bg-brand-hover">Change rule</button></div>
         </form>
       </section>
       <section className="mt-10 max-w-xl rounded-xl border border-zinc-200 bg-surface p-6">

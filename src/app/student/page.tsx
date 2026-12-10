@@ -8,6 +8,7 @@ import { formatAud } from "@/lib/money";
 import { requireUser } from "@/modules/auth/server";
 import { getStudentProfile, STUDENT_SECTIONS, type StudentSection } from "@/modules/students/profile";
 import { listVerifications, verificationState } from "@/modules/students/verification";
+import { currentAssessment } from "@/modules/affordability/affordability";
 import { STUDENT_SECTION_INFO, STUDY_TYPES } from "./labels";
 
 const longDate = (iso: string) => new Intl.DateTimeFormat("en-AU", { day: "numeric", month: "long", year: "numeric", timeZone: "UTC" }).format(new Date(`${iso}T00:00:00Z`));
@@ -25,7 +26,7 @@ export default function StudentHome(props: PageProps<"/student">) {
 async function Overview({ searchParams }: PageProps<"/student">) {
   const me = await requireUser({ roles: ["student"] });
   const params = await searchParams;
-  const [state, verifications] = await Promise.all([getStudentProfile(getDb(), me.id), listVerifications(getDb(), me.id)]);
+  const [state, verifications, assessment] = await Promise.all([getStudentProfile(getDb(), me.id), listVerifications(getDb(), me.id), currentAssessment(getDb(), me.id)]);
   const verified = verificationState(verifications);
   const docWaiting = verifications.some((v) => v.method === "document" && v.status === "pending");
   const done = STUDENT_SECTIONS.filter((s) => state.sections[s]).length;
@@ -71,6 +72,19 @@ async function Overview({ searchParams }: PageProps<"/student">) {
               {docWaiting ? "See details" : verified.state === "verified" ? "Confirm again" : "Verify now"}
             </Link>
           )}
+        </div>
+      </Panel>
+
+      <Panel className="mb-6" title="Proof you can pay the rent" icon="wallet">
+        <div className="flex flex-wrap items-center justify-between gap-3">
+          <p className="text-zinc-700">
+            {assessment
+              ? `Checked: rent up to ${formatAud(Math.floor((assessment.weeklyIncomeCents * assessment.maxRentPercent) / 100))} a week counts as covered.`
+              : "Optional. Our team checks your proof of income, then deletes it. Hosts see only “Rent covered” or “Rent is a stretch”."}
+          </p>
+          <Link href="/student/income" className="rounded-md px-4 py-2 text-sm font-semibold text-brand-700 ring-1 ring-brand-200 hover:bg-brand-50">
+            {assessment ? "See details" : "Add proof of income"}
+          </Link>
         </div>
       </Panel>
 

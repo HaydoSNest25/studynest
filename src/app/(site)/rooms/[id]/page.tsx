@@ -14,6 +14,8 @@ import { getCurrentUser } from "@/modules/auth/server";
 import { mapsBrowserKey } from "@/modules/maps/server";
 import { campusDistanceKm, getLiveListing, listSaved, matchListing } from "@/modules/search/search";
 import { getStudentProfile } from "@/modules/students/profile";
+import { applyBlockers, openApplicationFor, STATUS_LABEL } from "@/modules/applications/applications";
+import { ApplyForm } from "@/components/rooms/apply-form";
 import { askHost } from "../../../student/messages/actions";
 
 export const metadata: Metadata = { title: "Room · StudyNest" };
@@ -49,7 +51,9 @@ async function Room({ params }: PageProps<"/rooms/[id]">) {
   if (!room) notFound();
   const user = await getCurrentUser();
   const isStudent = !!user?.roles.includes("student");
-  const [profile, saved] = isStudent ? await Promise.all([getStudentProfile(db, user!.id), listSaved(db, user!.id)]) : [null, [] as number[]];
+  const [profile, saved, blockers, applied]: [Awaited<ReturnType<typeof getStudentProfile>> | null, number[], { text: string; href: string }[], Awaited<ReturnType<typeof openApplicationFor>>] = isStudent
+    ? await Promise.all([getStudentProfile(db, user!.id), listSaved(db, user!.id), applyBlockers(db, user!.id), openApplicationFor(db, user!.id, id)])
+    : [null, [], [], null];
   const l = room.listing;
   const distance = profile?.campus ? campusDistanceKm(l, profile.campus) : null;
   const match = matchListing(profile?.student ?? null, l, distance);
@@ -200,6 +204,27 @@ async function Room({ params }: PageProps<"/rooms/[id]">) {
             </ul>
             {room.host.about && <p className="mt-4 whitespace-pre-wrap text-sm text-zinc-700">{room.host.about}</p>}
           </section>
+
+          {isStudent && (
+            <section aria-labelledby="apply-title" className="rounded-2xl border border-brand-200 bg-surface p-5 shadow-sm">
+              <h2 id="apply-title" className="mb-2 text-lg font-semibold">Apply for this room</h2>
+              {applied ? (
+                <p className="text-sm text-zinc-700">
+                  You&apos;ve applied: {STATUS_LABEL[applied.status].toLowerCase()}.{" "}
+                  <Link href="/student/applications" className="font-medium text-brand-700 underline">See your applications</Link>
+                </p>
+              ) : blockers.length ? (
+                <>
+                  <p className="mb-2 text-sm text-zinc-700">Before you can apply:</p>
+                  <ul className="space-y-1 text-sm">
+                    {blockers.map((b) => <li key={b.href}><Link href={b.href} className="font-medium text-brand-700 underline">{b.text}</Link></li>)}
+                  </ul>
+                </>
+              ) : (
+                <ApplyForm listingId={l.id} moveIn={profile?.student?.moveInFrom ?? ""} weeks={profile?.student?.stayWeeks ? String(profile.student.stayWeeks) : ""} />
+              )}
+            </section>
+          )}
 
           <section aria-labelledby="ask-title" className="rounded-2xl border border-zinc-200 bg-surface p-5 shadow-sm">
             <h2 id="ask-title" className="mb-2 text-lg font-semibold">Ask the host a question</h2>

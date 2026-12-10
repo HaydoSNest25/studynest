@@ -2,6 +2,20 @@
 
 Newest first. Each entry: date, decision, who approved, why, cost.
 
+## D-020 · 10 Dec 2026 · Applications, proof of income and affordability (Hayden)
+Students apply with dates and a note once their profile is complete and they are a verified
+student (D-019). Hosts see the profile (not phone, email or emergency contact), the Student
+verified badge and an affordability badge only: "Rent covered", "Rent is a stretch" or "Income
+not checked yet". Proof of income is optional: staff open the documents, enter each income line
+into the calculator (category, amount, frequency, converted to weekly: month = 52/12 weeks,
+year = 52), plus savings and any written family guarantee, and save. Saving records the
+working (append-only, valid 6 months) and deletes the documents. Rule (Hayden): rent is covered
+when it is at most 50% of verified weekly money in, OR savings plus guarantee pay for the whole
+stay. The 50% is `platform_settings.affordability_max_rent_percent` (Admin > Fees and rates).
+Hosts can shortlist or decline (optional reason shown to the student); offers, agreements and
+signing come in M22. Migration 0019 rebuilds the `platform_setting_key` enum instead of
+ADD VALUE so the new setting can be seeded in the same migration run.
+
 ## D-019 · 10 Dec 2026 · Student verification and access needs (Hayden)
 Students prove they study by (1) a 6-digit code sent to an address ending .edu.au (code
 hashed, 30-minute expiry, 5 tries, 5 codes a day; one address can verify only one account) or

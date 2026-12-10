@@ -114,7 +114,7 @@ test("a student verifies with a document, staff check it and the file is deleted
   await expect(item.getByRole("link", { name: /Open document/ })).toBeVisible();
   await item.getByRole("button", { name: "Verify student" }).click();
   await expect(staff.getByRole("status")).toContainText("Student verified and the file deleted.");
-  await expect(staff.getByRole("row", { name: /Vic Student/ })).toContainText("Verified");
+  await expect(staff.getByRole("row", { name: /Vic Student/ }).first()).toContainText("Verified");
   await staffContext.close();
 
   await page.goto("/student");

@@ -1,6 +1,8 @@
 import { Suspense } from "react";
 import { getDb } from "@/db";
 import { requireUser } from "@/modules/auth/server";
+import Link from "next/link";
+import { studentsWithIncomeWaiting } from "@/modules/affordability/affordability";
 import { pendingStudentDocuments, recentStudentChecks, STUDENT_DOC_LABEL } from "@/modules/students/verification";
 import { AdminPage, Badge, Notice } from "../ui";
 import { decideStudentDocument } from "./actions";
@@ -22,10 +24,27 @@ export default function StudentsPage(props: PageProps<"/admin/students">) {
 async function Students({ searchParams }: PageProps<"/admin/students">) {
   const me = await requireUser({ roles: ["staff", "admin"] });
   const db = getDb();
-  const [pending, recent] = await Promise.all([pendingStudentDocuments(db), recentStudentChecks(db)]);
+  const [pending, recent, income] = await Promise.all([pendingStudentDocuments(db), recentStudentChecks(db), studentsWithIncomeWaiting(db)]);
   return (
     <>
       <Notice searchParams={await searchParams} />
+      <section className="mb-8 rounded-xl border border-zinc-200 bg-surface p-6">
+        <h2 className="mb-1 text-lg font-bold">Proof of income to check ({income.length})</h2>
+        <p className="mb-4 text-sm text-zinc-600">Open the student, read their documents and use the affordability calculator. Saving deletes the files.</p>
+        {income.length === 0 ? (
+          <p className="text-zinc-600">Nothing waiting.</p>
+        ) : (
+          <ul className="space-y-2 text-sm">
+            {income.map((r) => (
+              <li key={r.studentId}>
+                <Link href={`/admin/students/${encodeURIComponent(r.studentId)}`} className="font-medium text-brand-700 underline">{r.name}</Link>
+                {" "}· {r.count} document{r.count === 1 ? "" : "s"} · waiting since {sydney(r.since)}
+              </li>
+            ))}
+          </ul>
+        )}
+      </section>
+
       <section className="mb-8 rounded-xl border border-zinc-200 bg-surface p-6">
         <h2 className="mb-1 text-lg font-bold">Student documents to check ({pending.length})</h2>
         <p className="mb-4 max-w-2xl text-sm text-zinc-600">
@@ -39,7 +58,7 @@ async function Students({ searchParams }: PageProps<"/admin/students">) {
             {pending.map((d) => (
               <li key={d.id} className="rounded-lg border border-zinc-200 p-4 text-sm">
                 <p>
-                  <strong>{d.name}</strong> ({d.email}) · {d.documentType ? STUDENT_DOC_LABEL[d.documentType] : "Document"} · sent {sydney(d.createdAt)}
+                  <Link href={`/admin/students/${encodeURIComponent(d.userId)}`} className="font-semibold text-brand-700 underline">{d.name}</Link> ({d.email}) · {d.documentType ? STUDENT_DOC_LABEL[d.documentType] : "Document"} · sent {sydney(d.createdAt)}
                 </p>
                 {d.userId === me.id ? (
                   <p className="mt-2 text-zinc-600">This is your own document: someone else must check it.</p>
