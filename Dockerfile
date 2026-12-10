@@ -15,6 +15,12 @@ COPY . .
 ENV NEXT_TELEMETRY_DISABLED=1
 RUN pnpm build
 
+# One-off database updates on the server, before starting a new version:
+#   docker build --target migrate -t studynest-migrate .
+#   docker run --rm --env-file .env.production studynest-migrate
+FROM build AS migrate
+CMD ["pnpm", "db:migrate"]
+
 FROM node:22-alpine AS run
 WORKDIR /app
 ENV NODE_ENV=production NEXT_TELEMETRY_DISABLED=1 PORT=3000 HOSTNAME=0.0.0.0

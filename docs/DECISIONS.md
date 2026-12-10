@@ -2,6 +2,15 @@
 
 Newest first. Each entry: date, decision, who approved, why, cost.
 
+## D-008 · 10 Dec 2026 · Content-Security-Policy without nonces
+Strict `script-src 'self'` was tried and blocks the site: Next.js streams page data as inline
+scripts. Per-request nonces would fix that but force every page to render on demand (no static
+pages; Next.js says Partial Prerendering is incompatible with nonces), and its experimental SRI
+covers only script files, not the inline ones. Chosen: allow inline scripts, block every other
+website's scripts, `eval`, plugins and framing. Risk is low because React escapes all
+user-written text and we never render user-supplied HTML. Revisit when Next.js supports hashes
+for its inline scripts. Cost $0.
+
 ## D-007 · 10 Dec 2026 · Management fee includes GST
 Hayden confirmed the 13% management fee is GST-inclusive. The calculator labels it "13%, incl. GST"
 (`FEE_GST_TREATMENT` in `src/modules/host-earnings/fee-rates.ts`). Showing the fee publicly still

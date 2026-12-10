@@ -14,7 +14,7 @@ import { accountType, grantRole } from "./roles";
 
 export type AuthDeps = {
   db: Database;
-  config: Pick<AuthEnv, "secret" | "baseUrl">;
+  config: Pick<AuthEnv, "secret" | "baseUrl"> & Partial<Pick<AuthEnv, "ipAddress">>;
   sendEmail: SendEmail;
 };
 
@@ -88,6 +88,12 @@ export function createAuth({ db, config, sendEmail }: AuthDeps) {
     advanced: {
       cookiePrefix: "studynest",
       useSecureCookies: config.baseUrl.startsWith("https://"),
+      // Rate limits are counted per visitor IP. Behind a proxy (Vercel, an AWS
+      // load balancer) the real IP arrives in a header; see docs/DEPLOYMENT.md.
+      ipAddress: {
+        ipAddressHeaders: config.ipAddress?.headers ?? ["x-forwarded-for"],
+        ...(config.ipAddress?.trustedProxies ? { trustedProxies: config.ipAddress.trustedProxies } : {}),
+      },
     },
     databaseHooks: {
       user: {
