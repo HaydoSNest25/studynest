@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { MASK, maskContactDetails } from "./contact-details";
+import { MASK, maskContactDetails, screenMessage } from "./contact-details";
 
 describe("contact detail masking", () => {
   it.each([
@@ -27,5 +27,25 @@ describe("contact detail masking", () => {
     "Is the room still free at 3pm on the 14th?",
   ])("leaves ordinary text alone: %s", (text) => {
     expect(maskContactDetails(text)).toEqual({ text, masked: false });
+  });
+});
+
+describe("screening messages before a stay", () => {
+  it.each(["I'm at 12 Willow Street, Kooringal", "unit 3/45 Fitzmaurice St", "BSB 062-000 account 12345678", "my licence is NC1234567", "passport PA1234567"])("hides %s", (text) => {
+    expect(screenMessage(text).text).toContain(MASK);
+  });
+
+  it("hides swearing but not innocent words", () => {
+    expect(screenMessage("this is fucking great").text).toBe("this is **** great");
+    expect(screenMessage("Scunthorpe class assessment").masked).toBe(false);
+  });
+
+  it.each(["I can pay $20 more a week than the listed rent", "Happy to pay extra on top of the asking price", "has anyone offered more?", "I'd like to outbid the others"])("flags rent bidding: %s", (text) => {
+    expect(screenMessage(text).rentBidding).toBe(true);
+  });
+
+  it("doesn't flag ordinary questions about rent", () => {
+    expect(screenMessage("Does the $250 a week include power and internet?").rentBidding).toBe(false);
+    expect(screenMessage("The room is $250 a week and available from 1 February 2027.").masked).toBe(false);
   });
 });

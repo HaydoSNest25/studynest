@@ -68,3 +68,33 @@ export async function updateListingLocation(db: Database, hostId: string, id: nu
     .set({ latitude: point?.lat ?? null, longitude: point?.lng ?? null, geocodedAddress: line, geocodedAt: line ? now : null })
     .where(eq(listings.id, id));
 }
+
+// ---- Search map pins (D-025) ----
+
+export type Pin = { id: number; lat: number; lng: number; price: number };
+
+/** "id,lat,lng,priceCents;..." with every value checked; anything odd is dropped. */
+export function parsePins(raw: string | null): Pin[] {
+  if (!raw) return [];
+  const out: Pin[] = [];
+  for (const part of raw.split(";").slice(0, 100)) {
+    const [id, lat, lng, price] = part.split(",").map(Number);
+    if (![id, lat, lng, price].every(Number.isFinite)) continue;
+    if (!Number.isSafeInteger(id) || id! <= 0 || lat! < -44 || lat! > -9 || lng! < 112 || lng! > 154 || !Number.isSafeInteger(price) || price! <= 0 || price! > 1_000_000) continue;
+    out.push({ id: id!, lat: lat!, lng: lng!, price: price! });
+  }
+  return out;
+}
+
+
+/** Pins for search results: each room at its approximate area, with its weekly price. */
+export function pinsFor(rooms: { id: number; latitude: number | null; longitude: number | null; weeklyPriceCents: number | null }[]): string {
+  return rooms
+    .filter((r) => r.latitude != null && r.longitude != null && r.weeklyPriceCents)
+    .slice(0, 100)
+    .map((r) => {
+      const a = approximateArea({ lat: r.latitude!, lng: r.longitude! });
+      return `${r.id},${a.lat},${a.lng},${r.weeklyPriceCents}`;
+    })
+    .join(";");
+}

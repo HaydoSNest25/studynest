@@ -18,7 +18,7 @@ export function BookingList({ rows, show, empty }: { rows: Row[]; show: "student
   }
   return (
     <ul className="space-y-3">
-      {rows.map(({ b, title, town, student, nextDue, owingCents }) => (
+      {rows.map(({ b, title, town, student, studentAccount, nextDue, owingCents }) => (
         <li key={b.id} className="rounded-2xl border border-zinc-200 bg-surface p-5 shadow-sm">
           <div className="flex flex-wrap items-start justify-between gap-3">
             <div>
@@ -27,7 +27,7 @@ export function BookingList({ rows, show, empty }: { rows: Row[]; show: "student
                 <span className="sr-only"> booking {bookingRef(b.id)}</span>
               </Link>
               <p className="text-sm text-zinc-600">
-                {show === "both" ? `${title ?? "Room"}, ${town ?? ""} · ${student} · ` : show === "room" ? `${town ?? ""} · ` : `${title ?? "Room"} · `}
+                {show === "both" ? `${title ?? "Room"}, ${town ?? ""} · ${student} (${studentAccount}) · ` : show === "room" ? `${town ?? ""} · ` : `${title ?? "Room"} · `}
                 {shortDate(b.startsOn)} to {shortDate(b.endsOn)} · {formatAud(b.weeklyRentCents)} a week
               </p>
               <p className="text-sm text-zinc-600">

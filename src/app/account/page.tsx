@@ -5,6 +5,8 @@ import { PageHeader, Panel } from "@/components/app/app-shell";
 import { Icon } from "@/components/app/icons";
 import { Alert } from "@/components/form";
 import { requireUser } from "@/modules/auth/server";
+import { getDb } from "@/db";
+import { accountNumberOf } from "@/modules/accounts/accounts";
 import type { Role } from "@/modules/auth/roles";
 import { SignOutButtons } from "./sign-out-buttons";
 
@@ -48,6 +50,7 @@ async function Details({ searchParams }: Pick<PageProps<"/account">, "searchPara
   const user = await requireUser();
   const { denied } = await searchParams;
   const first = user.name.split(" ")[0];
+  const accountNumber = await accountNumberOf(getDb(), user.id);
   return (
     <>
       <PageHeader title={`Hi ${first}`} intro="Your account details and security." />
@@ -69,6 +72,7 @@ async function Details({ searchParams }: Pick<PageProps<"/account">, "searchPara
 
       <Panel title="Profile" icon="user" className="mb-6">
         <dl className="divide-y divide-zinc-100">
+          <Row label="Account number">{accountNumber} <span className="text-sm text-zinc-500">(quote this when you contact StudyNest)</span></Row>
           <Row label="Name">{user.name}</Row>
           <Row label="Email">{user.email}</Row>
           <Row label="Account type">{user.roles.length ? user.roles.map((r) => roleNames[r]).join(", ") : "Not set yet. Contact StudyNest."}</Row>

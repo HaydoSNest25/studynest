@@ -6,7 +6,9 @@ import { BookingError, confirmPayment, getBooking, payerSchema, setPayer } from 
 import { checkoutClient } from "@/modules/bookings/server";
 import { stripeLogDetail } from "@/modules/payouts/stripe";
 import { eq } from "drizzle-orm";
-import { users } from "@/db/schema";
+import { bookings, hostPayoutAccounts, users } from "@/db/schema";
+import { confirmReceived, methodSchema, setPaymentMethod, studentSaysPaid } from "@/modules/bookings/offline";
+import { answerChange, feeChangeSchema, proposeFee, proposeRent, rentChangeSchema, withdrawChange } from "@/modules/bookings/rates";
 import { siteConfig } from "@/lib/site";
 import { emailSender, teamNotifier } from "@/modules/email/server";
 import { escapeHtml } from "@/modules/email/templates";
@@ -113,5 +115,74 @@ export async function raiseIssueAction(form: FormData) {
       await team.send({ to: team.to, subject: `Problem reported${issue.category === "safety" ? " (SAFETY)" : ""}`, text, html: `<p>${escapeHtml(text)}</p>` }).catch(() => console.error("Problem email not sent"));
     }
     return "problem=1";
+  });
+}
+
+// ---- Paying outside Stripe, and lowering rent or fee (D-024) ----
+
+export async function setMethodAction(form: FormData) {
+  await stayAction(form, "method", async (userId) => {
+    const p = methodSchema.safeParse(Object.fromEntries(form));
+    if (!p.success) return fail(p.error.issues[0]!.message);
+    const [acct] = await getDb().select({ ready: hostPayoutAccounts.chargesEnabled }).from(hostPayoutAccounts).innerJoin(bookings, eq(bookings.hostId, hostPayoutAccounts.userId)).where(eq(bookings.id, p.data.bookingId));
+    await setPaymentMethod(getDb(), userId, p.data, acct?.ready === true);
+    return "method=1";
+  });
+}
+
+export async function saysPaidAction(form: FormData) {
+  await stayAction(form, "pay-title", async (userId) => {
+    const b = await studentSaysPaid(getDb(), userId, Number(form.get("chargeId")));
+    await tell(b.hostId, "A student says they've paid rent", `A student says they've paid rent by ${b.paymentMethod === "centrepay" ? "Centrepay" : "bank transfer"}. When it arrives in your account, confirm it on the booking: ${new URL(`/bookings/${b.id}`, siteConfig().url)}`);
+    return "said=1";
+  });
+}
+
+export async function confirmReceivedAction(form: FormData) {
+  const me = await requireUser();
+  await stayAction(form, "pay-title", async () => {
+    const out = await confirmReceived(getDb(), me, Number(form.get("chargeId")), String(form.get("receivedOn") ?? ""));
+    await tell(out.booking.studentId, "Your rent payment was received", "Your host has confirmed your rent payment arrived. Thank you.");
+    return "received=1";
+  });
+}
+
+export async function proposeRentAction(form: FormData) {
+  const me = await requireUser();
+  await stayAction(form, "rates", async () => {
+    const p = rentChangeSchema.safeParse(Object.fromEntries(form));
+    if (!p.success) return fail(p.error.issues[0]!.message);
+    const { otherId } = await proposeRent(getDb(), me, p.data);
+    await tell(otherId, "Lower rent offered on your StudyNest booking", `Lower rent has been offered on your booking. Accept or decline it here: ${new URL(`/bookings/${p.data.bookingId}#rates`, siteConfig().url)}`);
+    return "proposed=1";
+  });
+}
+
+export async function proposeFeeAction(form: FormData) {
+  const me = await requireUser({ roles: ["staff", "admin"] });
+  await stayAction(form, "rates", async () => {
+    const p = feeChangeSchema.safeParse(Object.fromEntries(form));
+    if (!p.success) return fail(p.error.issues[0]!.message);
+    const { otherId } = await proposeFee(getDb(), me, p.data);
+    await tell(otherId, "StudyNest has offered you a lower fee", `StudyNest has offered a lower fee on one of your bookings. Accept it here: ${new URL(`/bookings/${p.data.bookingId}#rates`, siteConfig().url)}`);
+    return "proposed=1";
+  });
+}
+
+export async function answerChangeAction(form: FormData) {
+  const me = await requireUser();
+  await stayAction(form, "rates", async () => {
+    const accept = form.get("answer") === "accept";
+    const out = await answerChange(getDb(), me, Number(form.get("changeId")), accept);
+    await tell(out.proposerId, accept ? "Your change was accepted" : "Your change was declined", `Your ${out.change.kind === "fee" ? "fee" : "rent"} change on booking ${out.booking.id} was ${accept ? "accepted" : "declined"}.`);
+    return accept ? "accepted=1" : "declined=1";
+  });
+}
+
+export async function withdrawChangeAction(form: FormData) {
+  const me = await requireUser();
+  await stayAction(form, "rates", async () => {
+    await withdrawChange(getDb(), me, Number(form.get("changeId")));
+    return "withdrawn=1";
   });
 }

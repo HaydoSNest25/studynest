@@ -38,10 +38,19 @@ export const users = pgTable(
     status: userStatus("status").notNull().default("active"),
     // Set by Better Auth's two-factor plugin once an authenticator app is confirmed.
     twoFactorEnabled: boolean("two_factor_enabled").notNull().default(false),
+    // One account number per person (D-026), the same on their student and host sides,
+    // used on receipts, invoices and by staff instead of email. "AC-" and 7 digits,
+    // made by the database from a sequence scrambled so numbers don't reveal how
+    // many accounts exist (unique because 7919 and 9,000,000 share no factors).
+    accountNumber: text("account_number")
+      .notNull()
+      .default(sql`('AC-' || ((nextval('account_number_seq') * 7919 + 1000003) % 9000000 + 1000000)::text)`),
     createdAt: createdAt(),
     updatedAt: updatedAt(),
   },
   (t) => [
+    uniqueIndex("users_account_number_uq").on(t.accountNumber),
+    check("users_account_number_format", sql`${t.accountNumber} ~ '^AC-[0-9]{7}$'`),
     // Case-insensitive uniqueness: Jo@x.com and jo@x.com are the same person.
     uniqueIndex("users_email_lower_uq").on(sql`lower(${t.email})`),
     check("users_email_format", sql`${t.email} ~ '^[^@\\s]+@[^@\\s]+\\.[^@\\s]+$'`),
@@ -1149,6 +1158,7 @@ export const agreementSignatures = pgTable(
 export const bookingStatus = pgEnum("booking_status", ["awaiting_payment", "confirmed", "completed", "cancelled"]);
 export const paymentPlan = pgEnum("payment_plan", ["weekly", "upfront"]);
 export const payerType = pgEnum("payer_type", ["student", "organisation"]);
+export const paymentMethod = pgEnum("payment_method", ["card", "bank_transfer", "centrepay"]);
 export const rentChargeStatus = pgEnum("rent_charge_status", ["due", "paid", "cancelled"]);
 
 // Financial and short-term rental records are kept (3 years for STRA, 5 for tax), so
@@ -1187,6 +1197,10 @@ export const bookings = pgTable(
     noticeAt: timestamp("notice_at", { withTimezone: true }),
     originalEndsOn: date("original_ends_on", { mode: "string" }),
     cancelledBy: text("cancelled_by").references(() => users.id, { onDelete: "set null" }),
+    // A lower StudyNest fee agreed for this booking (D-024). Null: the fee setting in force at payment.
+    feeBps: integer("fee_bps"),
+    // How the student pays (D-024): card through Stripe, or bank transfer or Centrepay straight to the host.
+    paymentMethod: paymentMethod("payment_method").notNull().default("card"),
     createdAt: createdAt(),
     updatedAt: updatedAt(),
   },
@@ -1199,6 +1213,7 @@ export const bookings = pgTable(
     check("bookings_weeks", sql`${t.weeks} between 1 and 104`),
     check("bookings_rent_positive", sql`${t.weeklyRentCents} > 0`),
     check("bookings_payer_name", sql`(${t.payer} = 'organisation') = (${t.payerName} is not null)`),
+    check("bookings_fee_range", sql`${t.feeBps} is null or ${t.feeBps} between 0 and 10000`),
     check("bookings_short_stay_registered", sql`${t.plan} = 'weekly' or ${t.straNumber} is not null`),
   ],
 );
@@ -1223,6 +1238,11 @@ export const rentCharges = pgTable(
     paymentIntentId: text("payment_intent_id"),
     feeCents: integer("fee_cents"),
     paidAt: timestamp("paid_at", { withTimezone: true }),
+    // How it was paid, and for bank transfer or Centrepay: when the student said they
+    // paid, and who confirmed receipt (the host, or staff).
+    method: paymentMethod("method"),
+    studentSaysPaidAt: timestamp("student_says_paid_at", { withTimezone: true }),
+    confirmedBy: text("confirmed_by").references(() => users.id, { onDelete: "set null" }),
     createdAt: createdAt(),
   },
   (t) => [
@@ -1231,7 +1251,8 @@ export const rentCharges = pgTable(
     index("rent_charges_due_idx").on(t.status, t.dueOn),
     check("rent_charges_amount_positive", sql`${t.amountCents} > 0`),
     check("rent_charges_period", sql`${t.periodTo} > ${t.periodFrom}`),
-    check("rent_charges_paid", sql`(${t.status} = 'paid') = (${t.paidAt} is not null and ${t.paymentIntentId} is not null and ${t.feeCents} is not null)`),
+    check("rent_charges_paid", sql`(${t.status} = 'paid') = (${t.paidAt} is not null and ${t.feeCents} is not null and ${t.method} is not null)`),
+    check("rent_charges_card_has_payment", sql`${t.method} is distinct from 'card' or ${t.paymentIntentId} is not null`),
   ],
 );
 
@@ -1302,5 +1323,108 @@ export const bookingIssues = pgTable(
     index("booking_issues_booking_idx").on(t.bookingId),
     check("booking_issues_description_length", sql`length(${t.description}) between 20 and 2000`),
     check("booking_issues_resolved", sql`(${t.status} = 'resolved') = (${t.resolvedAt} is not null and ${t.resolution} is not null)`),
+  ],
+);
+
+// ---- Lower rent or fee by agreement (D-024) ----
+
+// Rent and StudyNest's fee can only go DOWN during a booking, and only when both
+// sides agree: host and student for rent; StudyNest staff and the host for the fee.
+// Increases are refused in code and by a check here.
+export const rateChangeKind = pgEnum("rate_change_kind", ["rent", "fee"]);
+export const rateChangeStatus = pgEnum("rate_change_status", ["proposed", "accepted", "declined", "withdrawn"]);
+export const proposerRole = pgEnum("proposer_role", ["host", "student", "staff"]);
+
+export const rateChanges = pgTable(
+  "rate_changes",
+  {
+    id: bigserial("id", { mode: "number" }).primaryKey(),
+    bookingId: bigint("booking_id", { mode: "number" })
+      .notNull()
+      .references(() => bookings.id, { onDelete: "restrict" }),
+    kind: rateChangeKind("kind").notNull(),
+    proposedBy: text("proposed_by")
+      .notNull()
+      .references(() => users.id, { onDelete: "restrict" }),
+    proposerRole: proposerRole("proposer_role").notNull(),
+    // Rent: weekly cents. Fee: basis points. "from" is the old value, so the check can refuse increases.
+    fromValue: integer("from_value").notNull(),
+    toValue: integer("to_value").notNull(),
+    effectiveFrom: date("effective_from", { mode: "string" }).notNull(),
+    reason: text("reason").notNull(),
+    status: rateChangeStatus("status").notNull().default("proposed"),
+    decidedBy: text("decided_by").references(() => users.id, { onDelete: "set null" }),
+    decidedAt: timestamp("decided_at", { withTimezone: true }),
+    createdAt: createdAt(),
+  },
+  (t) => [
+    index("rate_changes_booking_idx").on(t.bookingId, t.createdAt),
+    uniqueIndex("rate_changes_one_open_uq").on(t.bookingId, t.kind).where(sql`${t.status} = 'proposed'`),
+    check("rate_changes_decrease_only", sql`${t.toValue} < ${t.fromValue} and ${t.toValue} >= 0`),
+    check("rate_changes_reason_length", sql`length(${t.reason}) between 5 and 500`),
+  ],
+);
+
+// ---- Paying rent outside Stripe (D-024) ----
+
+// Card goes through Stripe with StudyNest's fee taken on the way. Bank transfer and
+// Centrepay go straight to the host (Centrepay can't be paid through StudyNest), the
+// host confirms each payment, and StudyNest invoices the host for its fee.
+export const feeInvoiceStatus = pgEnum("fee_invoice_status", ["unpaid", "paid", "cancelled"]);
+
+// The host's details for students paying by bank transfer or Centrepay. Shown only
+// to the host's own booked students who chose that method.
+export const hostPaymentDetails = pgTable(
+  "host_payment_details",
+  {
+    hostId: text("host_id")
+      .primaryKey()
+      .references(() => users.id, { onDelete: "cascade" }),
+    accountName: text("account_name"),
+    bsb: text("bsb"),
+    accountNumber: text("account_number"),
+    // The Centrepay reference number Services Australia gives a registered business.
+    centrepayReference: text("centrepay_reference"),
+    updatedAt: updatedAt(),
+  },
+  (t) => [
+    check("host_payment_details_bsb", sql`${t.bsb} is null or ${t.bsb} ~ '^[0-9]{3}-[0-9]{3}$'`),
+    check("host_payment_details_account", sql`${t.accountNumber} is null or ${t.accountNumber} ~ '^[0-9]{5,10}$'`),
+    check("host_payment_details_bank_complete", sql`(${t.bsb} is null) = (${t.accountNumber} is null) and (${t.bsb} is null) = (${t.accountName} is null)`),
+    check("host_payment_details_centrepay", sql`${t.centrepayReference} is null or ${t.centrepayReference} ~ '^[0-9A-Z ]{6,20}$'`),
+  ],
+);
+
+// StudyNest's fee on rent paid outside Stripe, invoiced to the host. The invoice
+// number is the fee's ledger document number.
+export const feeInvoices = pgTable(
+  "fee_invoices",
+  {
+    id: bigserial("id", { mode: "number" }).primaryKey(),
+    hostId: text("host_id")
+      .notNull()
+      .references(() => users.id, { onDelete: "restrict" }),
+    bookingId: bigint("booking_id", { mode: "number" })
+      .notNull()
+      .references(() => bookings.id, { onDelete: "restrict" }),
+    chargeId: bigint("charge_id", { mode: "number" })
+      .notNull()
+      .references(() => rentCharges.id, { onDelete: "restrict" }),
+    ledgerEntryId: bigint("ledger_entry_id", { mode: "number" })
+      .notNull()
+      .references(() => ledgerEntries.id, { onDelete: "restrict" }),
+    amountCents: integer("amount_cents").notNull(),
+    issuedOn: date("issued_on", { mode: "string" }).notNull(),
+    dueOn: date("due_on", { mode: "string" }).notNull(),
+    status: feeInvoiceStatus("status").notNull().default("unpaid"),
+    paidOn: date("paid_on", { mode: "string" }),
+    recordedBy: text("recorded_by").references(() => users.id, { onDelete: "set null" }),
+    createdAt: createdAt(),
+  },
+  (t) => [
+    uniqueIndex("fee_invoices_charge_uq").on(t.chargeId),
+    index("fee_invoices_host_idx").on(t.hostId, t.status),
+    check("fee_invoices_amount_positive", sql`${t.amountCents} > 0`),
+    check("fee_invoices_paid", sql`(${t.status} = 'paid') = (${t.paidOn} is not null)`),
   ],
 );

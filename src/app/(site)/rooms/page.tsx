@@ -9,6 +9,8 @@ import { getDb } from "@/db";
 import { getCurrentUser } from "@/modules/auth/server";
 import { filtersFromProfile, liveTowns, parseFilters, searchListings, type Filters } from "@/modules/search/search";
 import { getStudentProfile, listCampuses } from "@/modules/students/profile";
+import { pinsFor } from "@/modules/maps/maps";
+import { mapsBrowserKey } from "@/modules/maps/server";
 
 export const metadata: Metadata = {
   title: "Find a room · StudyNest",
@@ -51,13 +53,18 @@ async function Results({ searchParams }: PageProps<"/rooms">) {
   const user = await getCurrentUser();
   const isStudent = !!user?.roles.includes("student");
   const profile = isStudent ? await getStudentProfile(db, user!.id) : null;
-  const searched = Object.keys(params).length > 0;
+  const mapView = params.view === "map";
+  const searched = Object.keys(params).filter((k) => k !== "view").length > 0;
   // A student's first visit opens on rooms that fit their profile.
   const filters = !searched && profile?.student ? filtersFromProfile(profile.student, profile.campus) : parseFilters(params);
   const [campusRows, towns] = await Promise.all([listCampuses(db), liveTowns(db)]);
   const campus = filters.campus ? campusRows.find((c) => c.id === filters.campus) ?? null : null;
   const results = await searchListings(db, filters, { student: profile?.student ?? null, campus, viewerId: isStudent ? user!.id : null });
   const back = `/rooms${searched ? `?${toQuery(filters)}` : ""}`;
+  const listHref = back;
+  const mapHref = `/rooms?${searched ? `${toQuery(filters)}&` : ""}view=map`;
+  const pins = pinsFor(results.map((r) => r.listing));
+  const canMap = !!user && !!mapsBrowserKey();
   const toggles = [
     ["bills", "Bills included"],
     ["furnished", "Furnished"],
@@ -70,6 +77,7 @@ async function Results({ searchParams }: PageProps<"/rooms">) {
   return (
     <div className="mt-8 grid gap-8 lg:grid-cols-[18rem_1fr]">
       <form method="get" action="/rooms" aria-label="Search filters" className="h-fit space-y-4 rounded-2xl border border-zinc-200 bg-surface p-5 shadow-sm">
+        {mapView && <input type="hidden" name="view" value="map" />}
         <label className="block">
           <span className="mb-1 block text-sm font-medium">Town</span>
           <input name="town" list="towns" defaultValue={filters.town ?? ""} placeholder="Any town" className={field} />
@@ -156,6 +164,26 @@ async function Results({ searchParams }: PageProps<"/rooms">) {
           <p className="mb-4 rounded-md bg-brand-50 px-4 py-3 text-sm text-brand-900">
             <Link href="/sign-up" className="font-semibold underline">Create a free student account</Link> to see your match with each room, save rooms and ask hosts questions.
           </p>
+        )}
+        <div className="mb-4 flex flex-wrap items-center gap-2" role="group" aria-label="Show results as">
+          <Link href={listHref} aria-current={!mapView ? "page" : undefined} className={`rounded-full px-4 py-1.5 text-sm font-semibold ring-1 ${!mapView ? "bg-brand-600 text-white ring-brand-600" : "text-brand-700 ring-brand-200 hover:bg-brand-50"}`}>List</Link>
+          <Link href={mapHref} aria-current={mapView ? "page" : undefined} className={`rounded-full px-4 py-1.5 text-sm font-semibold ring-1 ${mapView ? "bg-brand-600 text-white ring-brand-600" : "text-brand-700 ring-brand-200 hover:bg-brand-50"}`}>Map</Link>
+        </div>
+        {mapView && (
+          <div className="mb-6">
+            {!user ? (
+              <p className="rounded-md bg-brand-50 px-4 py-3 text-sm text-brand-900"><Link href="/sign-in" className="font-semibold underline">Sign in</Link> to see rooms on a map.</p>
+            ) : !canMap ? (
+              <p className="rounded-md bg-zinc-100 px-4 py-3 text-sm text-zinc-700">The map isn&apos;t switched on yet.</p>
+            ) : pins ? (
+              <>
+                <iframe src={`/maps/rooms?p=${encodeURIComponent(pins)}`} title="Map of rooms with weekly prices" loading="lazy" referrerPolicy="strict-origin-when-cross-origin" className="h-[60vh] min-h-80 w-full rounded-2xl border-0 bg-zinc-100" />
+                <p className="mt-2 text-sm text-zinc-600">Pins show each room&apos;s approximate area and weekly price, not the exact address. Select a pin to open the room.</p>
+              </>
+            ) : (
+              <p className="rounded-md bg-zinc-100 px-4 py-3 text-sm text-zinc-700">None of these rooms are on the map yet.</p>
+            )}
+          </div>
         )}
         {results.length === 0 ? (
           <div className="rounded-2xl border border-dashed border-zinc-300 bg-surface p-8 text-center">

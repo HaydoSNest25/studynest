@@ -50,9 +50,10 @@ test("a host makes an offer, the student signs, and contact details are shared",
   await page.getByLabel("Type your full name").fill("Riley Park");
   await page.getByLabel(/I have read this agreement/).check();
   await page.getByRole("button", { name: "Sign and accept the room" }).click();
-  await expect(page.getByText("Signed. The room is yours.")).toBeVisible();
+  await expect(page.getByText("Signed. The room is yours once the first rent is paid.", { exact: false })).toBeVisible();
   await expect(page.getByText("Signed by both")).toBeVisible();
-  await expect(page.getByText(/0498111222/)).toBeVisible();
+  await expect(page.getByText(/0498111222/)).toHaveCount(0);
+  await expect(page.getByText("Phone numbers and emails are shared on", { exact: false })).toBeVisible();
   for (const scheme of ["light", "dark"] as const) {
     await page.emulateMedia({ colorScheme: scheme });
     const axe = await new AxeBuilder({ page }).withTags(["wcag2a", "wcag2aa", "wcag21a", "wcag21aa", "wcag22aa"]).analyze();
@@ -60,7 +61,7 @@ test("a host makes an offer, the student signs, and contact details are shared",
   }
 
   await host.reload();
-  await expect(host.getByText(/0411222333/)).toBeVisible();
+  await expect(host.getByText(/0411222333/)).toHaveCount(0);
 
   // --- The booking: weekly rent, paid by card (switched off without a Stripe key here) ---
   await page.getByRole("link", { name: "Go to your booking" }).click();
@@ -71,7 +72,7 @@ test("a host makes an offer, the student signs, and contact details are shared",
   await expect(page.getByText("Card payments aren't switched on yet.")).toBeVisible();
   await page.getByRole("radio", { name: "An organisation pays" }).check();
   await page.getByRole("textbox", { name: /Organisation name/ }).fill("Charles Sturt University");
-  await page.getByRole("button", { name: "Save" }).click();
+  await page.getByRole("button", { name: "Save who pays" }).click();
   await expect(page.getByText("Pay link for Charles Sturt University")).toBeVisible();
   await page.getByLabel("What is it about?").selectOption("condition");
   await page.getByLabel("What happened?").fill("The window in my room won't lock properly.");
@@ -95,6 +96,11 @@ test("a host makes an offer, the student signs, and contact details are shared",
   expect(axe.violations.map((v) => v.id)).toEqual([]);
   await orgContext.close();
 
+  await expect(page.getByText("Bank transfer to the host (your host hasn't set this up)")).toBeVisible();
+  await page.goto("/account");
+  await expect(page.getByText(/AC-\d{7}/)).toBeVisible();
+  await page.goto("/rooms?view=map");
+  await expect(page.getByRole("link", { name: "Map" })).toHaveAttribute("aria-current", "page");
   await page.goto("/student");
   await expect(page.getByText("Pay $230.00 to confirm your booking", { exact: false })).toBeVisible();
   await page.goto("/admin/problems");

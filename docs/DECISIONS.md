@@ -2,6 +2,40 @@
 
 Newest first. Each entry: date, decision, who approved, why, cost.
 
+## D-026 · 11 Dec 2026 · Account numbers (Hayden)
+Hayden asked for an account number per person so staff manage people by number instead of email.
+Every user gets one "AC-" + 7-digit number, the same across student and host sides, made by the
+database from a scrambled sequence (unique, and it doesn't reveal how many accounts exist). Shown on
+the Account page, host receipts, statements and fee invoices, and in admin lists; Admin > Users
+searches by it.
+
+## D-025 · 11 Dec 2026 · Map view in room search (Hayden)
+Room search has a List / Map switch. The map shows price pins at each room's APPROXIMATE area (the
+same grid square as room pages, never the home); rooms in the same square share a pin. Signed-in
+people only, like other maps, to stay within Google's free allowance (D-013). Runs in its own frame
+(/maps/rooms) under the Google map content policy.
+
+## D-024 · 11 Dec 2026 · Direct payments, fee invoices, payment watch, rent and fee decreases, message screening (Hayden)
+Hayden asked for these on 11 Dec. What was built:
+- Students can pay by card (Stripe, fee taken on the way), or by bank transfer or Centrepay straight
+  to the host. Centrepay can't go through StudyNest, and NSW tenancies need a fee-free way to pay.
+  Hosts add their bank details and Centrepay reference in Payments; only their own booked students
+  who chose that method see them. The student says "I've paid"; the host (or staff) confirms
+  receipt, which records the rent receipt, the fee in the ledger and a fee invoice due in 14 days.
+  Staff mark invoices paid. Env `FEE_INVOICE_PAY_TO` prints how to pay (optional).
+- Payment watch (Admin): rent over 7 days late, student-says-paid not confirmed after 5 days,
+  overdue fee invoices, bookings cancelled after signing, bookings moved off card. Worked out on
+  each visit; nothing automatic happens to anyone.
+- Rent and fee can only go DOWN during a booking, with both sides agreeing (host and student for
+  rent; staff offer and host accepts for the fee), applied to unpaid amounts. Increases are refused
+  in code and by a database check.
+- No rent bidding: rent is fixed at the listed price on the application; messages or applications
+  offering or asking for more are refused with an explanation.
+- Host-student messages, until the stay starts (booking confirmed and start date reached): phone
+  numbers, emails, links, handles, street addresses, BSB/account/ID-style numbers are masked and
+  swearing is hidden. Phone and email on the agreement page also wait until the stay starts. Messages
+  are text only (no uploads or images exist).
+
 ## D-023 · 10 Dec 2026 · Ending stays, reviews and problem reports (build)
 Part of Hayden's ask to build the whole student side. Weekly stays can be ended early by either
 side with the agreement's notice; the stay ends at the end of a rent week, later unpaid rent is

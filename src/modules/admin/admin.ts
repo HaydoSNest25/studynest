@@ -2,6 +2,7 @@
 // the same transaction, so the log can't miss an action. Callers check the
 // person's role first (see src/app/admin/actions.ts).
 import { count, desc, eq, ilike, inArray, lt, or, sql } from "drizzle-orm";
+import { normaliseAccountNumber } from "@/modules/accounts/accounts";
 import { z } from "zod";
 import type { Database } from "@/db/client";
 import {
@@ -76,13 +77,14 @@ export async function listUsers(db: Database, search = "") {
       id: users.id,
       name: users.name,
       email: users.email,
+      accountNumber: users.accountNumber,
       status: users.status,
       emailVerified: users.emailVerified,
       twoFactorEnabled: users.twoFactorEnabled,
       createdAt: users.createdAt,
     })
     .from(users)
-    .where(q ? or(ilike(users.email, `%${q.replace(/[%_\\]/g, "\\$&")}%`), ilike(users.name, `%${q.replace(/[%_\\]/g, "\\$&")}%`)) : undefined)
+    .where(q && normaliseAccountNumber(q) ? eq(users.accountNumber, normaliseAccountNumber(q)!) : q ? or(ilike(users.email, `%${q.replace(/[%_\\]/g, "\\$&")}%`), ilike(users.name, `%${q.replace(/[%_\\]/g, "\\$&")}%`)) : undefined)
     .orderBy(desc(users.createdAt))
     .limit(200);
   const roleRows = rows.length

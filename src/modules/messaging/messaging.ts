@@ -5,12 +5,35 @@
 import { and, desc, eq, gt, inArray, isNull, or, sql } from "drizzle-orm";
 import { z } from "zod";
 import type { Database } from "@/db/client";
-import { auditLog, conversationReads, conversations, listings, messageReports, messages, users } from "@/db/schema";
+import { auditLog, bookings, conversationReads, conversations, listings, messageReports, messages, users } from "@/db/schema";
 import { isListingLive } from "@/modules/search/search";
 import type { Role } from "@/modules/auth/roles";
-import { maskContactDetails } from "./contact-details";
+import { screenMessage } from "./contact-details";
 
 export class MessagingError extends Error {}
+
+export const RENT_BIDDING_REFUSAL =
+  "Offering or asking for more than the listed rent (rent bidding) isn't allowed on StudyNest. The rent is the price shown on the listing. Please reword your message.";
+
+/** Has this student's stay in this room started (signed, first rent paid, start date reached)? Then messages go through as written. */
+async function stayStarted(db: Database, listingId: number | null, studentId: string | null, now: Date) {
+  if (!listingId || !studentId) return false;
+  const today = new Intl.DateTimeFormat("en-CA", { timeZone: "Australia/Sydney" }).format(now);
+  const rows = await db
+    .select({ id: bookings.id })
+    .from(bookings)
+    .where(and(eq(bookings.listingId, listingId), eq(bookings.studentId, studentId), inArray(bookings.status, ["confirmed", "completed"]), sql`${bookings.startsOn} <= ${today}`))
+    .limit(1);
+  return rows.length > 0;
+}
+
+/** Screens a host-student message: masks contact details and swearing before the stay starts, and refuses rent bidding. */
+async function screenForEnquiry(db: Database, c: { listingId: number | null; studentId: string | null }, text: string, now: Date) {
+  const screened = screenMessage(text);
+  if (screened.rentBidding) throw new MessagingError(RENT_BIDDING_REFUSAL);
+  if (await stayStarted(db, c.listingId, c.studentId, now)) return { text, masked: false };
+  return { text: screened.text, masked: screened.masked };
+}
 
 /** Who is asking. Staff powers only count with an authenticator app (callers pass effective roles). */
 export type Viewer = { id: string; roles: readonly Role[] };
@@ -99,7 +122,7 @@ export async function sendMessage(db: Database, sender: Viewer, conversationId: 
   if (c.status === "closed" && !isStaff(sender)) throw new MessagingError("This conversation is closed. Start a new one if you need help.");
   await assertNotFlooding(db, sender.id, now);
   const fromStaff = c.kind === "support" && c.hostId !== sender.id && c.studentId !== sender.id;
-  const { text: stored, masked } = c.kind === "enquiry" ? maskContactDetails(text) : { text, masked: false };
+  const { text: stored, masked } = c.kind === "enquiry" ? await screenForEnquiry(db, c, text, now) : { text, masked: false };
   return db.transaction(async (tx) => {
     const [m] = await tx
       .insert(messages)
@@ -331,7 +354,7 @@ export async function startEnquiry(db: Database, student: Viewer, listingId: num
   }
   await assertNotFlooding(db, student.id, now);
   const subject = `Question about: ${(l.title ?? "a room").slice(0, 100)}`;
-  const { text: stored, masked } = maskContactDetails(text);
+  const { text: stored, masked } = await screenForEnquiry(db, { listingId, studentId: student.id }, text, now);
   const id = await db.transaction(async (tx) => {
     const [c] = await tx
       .insert(conversations)

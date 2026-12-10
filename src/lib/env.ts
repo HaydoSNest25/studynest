@@ -61,6 +61,10 @@ const envSchema = z.object({
     .transform((v) => v.replace(/\s/g, ""))
     .refine(isValidAbn, "must be a valid 11-digit ABN")
     .optional(),
+  // How hosts pay StudyNest's fee invoices (rent paid by bank transfer or Centrepay),
+  // printed on each invoice, e.g. "StudyNest Pty Ltd, BSB 062-000, account 1234 5678".
+  // Not secret. Without it, invoices say our team will send payment details.
+  FEE_INVOICE_PAY_TO: z.string().trim().min(10).max(200).optional(),
   // Which request header holds the visitor's real IP address, for login rate
   // limits. Only name a header that your own proxy sets and overwrites.
   // Vercel and most proxies: x-forwarded-for (the default).

@@ -1,7 +1,7 @@
 import { eq } from "drizzle-orm";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
 import type { Database } from "@/db/client";
-import { agreements, agreementSignatures, applications, hostBackgroundChecks, hostPayoutAccounts, hostProfiles, listings, profiles, userRoles, users } from "@/db/schema";
+import { agreements, agreementSignatures, bookings, applications, hostBackgroundChecks, hostPayoutAccounts, hostProfiles, listings, profiles, userRoles, users } from "@/db/schema";
 import { resetAndMigrate } from "../../../tests/db-setup";
 import { approveTemplate, declineOffer, getAgreement, makeOffer, signAsStudent, withdrawOffer } from "./agreements";
 import { sha256 } from "./render";
@@ -80,7 +80,11 @@ describe("the student signs", () => {
     await expect(signAsStudent(db, "stu", { ...sign, typedName: "Jordan" }, meta, now)).rejects.toThrow(/full name/);
     await signAsStudent(db, "stu", sign, meta, now);
     const after = await getAgreement(db, { id: "host1", roles: ["host"] }, agreement.id, now);
-    expect(after).toMatchObject({ role: "host", intact: true, otherContact: { phone: "0412345678" } });
+    // Contact details wait until the stay starts and the first rent is paid.
+    expect(after).toMatchObject({ role: "host", intact: true, otherContact: null, contactsFrom: "2027-02-15" });
+    await db.update(bookings).set({ status: "confirmed" }).where(eq(bookings.agreementId, agreement.id));
+    const started = await getAgreement(db, { id: "host1", roles: ["host"] }, agreement.id, new Date("2027-02-15T01:00:00Z"));
+    expect(started).toMatchObject({ otherContact: { phone: "0412345678" }, contactsFrom: null });
     expect(after!.agreement.status).toBe("signed");
     expect((await db.select().from(applications).where(eq(applications.id, a)))[0]!.status).toBe("accepted");
     await expect(signAsStudent(db, "stu", sign, meta, now)).rejects.toThrow(/closed/);

@@ -8,7 +8,7 @@ import type { Database } from "@/db/client";
 import { agreements, auditLog, bookingIssues, bookings, listings, profiles, rentCharges, reviews, users } from "@/db/schema";
 import type { Role } from "@/modules/auth/roles";
 import { sydneyToday } from "@/modules/ledger/ledger";
-import { maskContactDetails } from "@/modules/messaging/contact-details";
+import { screenMessage } from "@/modules/messaging/contact-details";
 
 export class StayError extends Error {}
 
@@ -108,7 +108,7 @@ export const reviewSchema = z.object({
 });
 
 export async function writeReview(db: Database, userId: string, input: z.infer<typeof reviewSchema>, now = new Date()) {
-  if (maskContactDetails(input.body).masked) throw new StayError("Please leave phone numbers, emails and links out of reviews.");
+  if (screenMessage(input.body).masked) throw new StayError("Please leave phone numbers, emails, links, addresses and swearing out of reviews.");
   return db.transaction(async (tx) => {
     const [b] = await tx.select().from(bookings).where(eq(bookings.id, input.bookingId)).for("update");
     const side = b ? sideOf(b, userId) : null;
@@ -213,7 +213,7 @@ export async function issuesForBooking(db: Database, viewer: Viewer, bookingId: 
 
 export async function listIssuesForStaff(db: Database) {
   const rows = await db
-    .select({ i: bookingIssues, raisedBy: users.name, title: listings.title, hostId: bookings.hostId })
+    .select({ i: bookingIssues, raisedBy: users.name, account: users.accountNumber, title: listings.title, hostId: bookings.hostId })
     .from(bookingIssues)
     .innerJoin(bookings, eq(bookings.id, bookingIssues.bookingId))
     .innerJoin(listings, eq(listings.id, bookings.listingId))
