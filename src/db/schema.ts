@@ -584,3 +584,40 @@ export const messageReports = pgTable(
     check("message_reports_reason_length", sql`length(${t.reason}) between 1 and 1000`),
   ],
 );
+
+// ---- Background (police) checks, milestone 15 ----
+// Provider-agnostic: "manual" means staff saw a current National Police Check
+// certificate. We keep the outcome and dates only, never the certificate or its
+// details. A provider integration (e.g. National Crime Check) adds rows with its
+// own reference later.
+export const backgroundCheckProvider = pgEnum("background_check_provider", ["manual", "national_crime_check"]);
+export const backgroundCheckStatus = pgEnum("background_check_status", ["requested", "in_progress", "clear", "needs_review", "withdrawn"]);
+
+export const hostBackgroundChecks = pgTable(
+  "host_background_checks",
+  {
+    id: bigserial("id", { mode: "number" }).primaryKey(),
+    hostId: text("host_id")
+      .notNull()
+      .references(() => users.id, { onDelete: "cascade" }),
+    // The host or another adult who lives in the home.
+    subjectName: text("subject_name").notNull(),
+    subjectIsHost: boolean("subject_is_host").notNull(),
+    provider: backgroundCheckProvider("provider").notNull(),
+    // The provider's own id for the check; never a certificate number.
+    externalRef: text("external_ref"),
+    status: backgroundCheckStatus("status").notNull(),
+    checkedOn: date("checked_on", { mode: "string" }),
+    expiresOn: date("expires_on", { mode: "string" }),
+    note: text("note"),
+    recordedBy: text("recorded_by").references(() => users.id, { onDelete: "set null" }),
+    createdAt: createdAt(),
+    updatedAt: updatedAt(),
+  },
+  (t) => [
+    index("host_background_checks_host_idx").on(t.hostId),
+    check("host_background_checks_name_length", sql`length(${t.subjectName}) between 2 and 120`),
+    check("host_background_checks_note_length", sql`${t.note} is null or length(${t.note}) <= 500`),
+    check("host_background_checks_dates", sql`${t.status} <> 'clear' or (${t.checkedOn} is not null and ${t.expiresOn} > ${t.checkedOn})`),
+  ],
+);

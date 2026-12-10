@@ -53,8 +53,11 @@ Status key: done · in progress · next · later
    changes to what or where the place is, number of places, or free text go back to review. Duplicate a
    listing as a new draft (no photos). Yearly check: hosts confirm each live listing every 365 days
    (warned 30 days ahead; staff see "overdue"). Public search will hide overdue listings (Phase 3).
+15a. done — Police checks (D-012): staff record a check per adult (outcome and dates only, 3-year
+   validity); rooms can't be approved or resumed until the household is clear; host sees status and a
+   timeline step. Provider integration slot ready (interface only) pending Hayden's provider choice.
 Next in Phase 2 (Hayden asked 10 Dec 2026 to build out the whole host side):
-M15 background-check slot + host public profile, M16 Google Maps (free tier, capped), M17 ledger,
+M15b background-check slot + host public profile, M16 Google Maps (free tier, capped), M17 ledger,
 receipts and exports.
 Not in Phase 2: charging rent (needs bookings, Phase 3), host agreement (needs lawyer-reviewed
 wording), phone verification by SMS (paid), under-18 placements.

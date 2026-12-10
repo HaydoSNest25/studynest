@@ -103,6 +103,11 @@
 - Reports go to staff; hiding a message keeps it on record. Every staff decision is in the audit log.
 - Signed-in pages show a friendly error with a reference code instead of the raw error.
 
+## In place (milestone 15a: police checks)
+- Rooms can't go live until every adult in the home has a current clear check (D-012), enforced in the
+  listing module, not just the page. Only staff record checks, never their own.
+- Only the outcome, certificate date and expiry are kept; no copies, numbers or offence details.
+
 ## Planned
 - Launch: database encryption at rest (RDS), automated backups with a tested restore, TLS everywhere,
   least-privilege AWS IAM, uptime monitoring.

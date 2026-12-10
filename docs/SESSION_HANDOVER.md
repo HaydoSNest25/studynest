@@ -50,6 +50,9 @@ timeline is `hostJourney()` in `src/modules/hosts/dashboard.ts`. Migration 0009 
 Milestone 14 (listing workflows): `MATERIAL_FIELDS`, `changedFields`, `duplicateListing`,
 `confirmListing`, `reconfirmState` in `src/modules/listings/listings.ts`. Migration 0010 (confirmed_at).
 
+Milestone 15a (police checks, D-012): `src/modules/background-checks/`; gate in `assertPoliceChecks`
+(listings.ts) on approve and resume; staff form on the admin host page. Migration 0011.
+
 Gotcha: if a page errors straight after a merge, check Vercel logs for "relation ... does not exist":
 Hayden hasn't run Migrate database yet.
 

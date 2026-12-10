@@ -33,16 +33,18 @@ const states = (steps: ReturnType<typeof hostJourney>) => steps.map((s) => `${s.
 
 describe("host journey", () => {
   it("starts on the details step, with ID and payouts only when switched on", () => {
-    expect(states(hostJourney({ status: "draft", identity: null, roomsSent: false, roomsLive: 0, payout: null }))).toEqual([
+    expect(states(hostJourney({ status: "draft", identity: null, roomsSent: false, roomsLive: 0, payout: null, policeClear: false }))).toEqual([
       "details:current",
       "review:upcoming",
+      "police:upcoming",
       "room:upcoming",
       "live:upcoming",
     ]);
-    expect(states(hostJourney({ status: "draft", identity: "not_started", roomsSent: false, roomsLive: 0, payout: "not_started" }))).toEqual([
+    expect(states(hostJourney({ status: "draft", identity: "not_started", roomsSent: false, roomsLive: 0, payout: "not_started", policeClear: false }))).toEqual([
       "details:current",
       "id:upcoming",
       "review:upcoming",
+      "police:upcoming",
       "room:upcoming",
       "live:upcoming",
       "paid:upcoming",
@@ -50,17 +52,23 @@ describe("host journey", () => {
   });
 
   it("moves to photo ID and review once details are sent", () => {
-    const sent = { status: "submitted" as const, roomsSent: false, roomsLive: 0, payout: null };
+    const sent = { status: "submitted" as const, roomsSent: false, roomsLive: 0, payout: null, policeClear: false };
     expect(states(hostJourney({ ...sent, identity: "in_progress" })).slice(0, 3)).toEqual(["details:done", "id:current", "review:upcoming"]);
     expect(states(hostJourney({ ...sent, identity: "passed" })).slice(0, 3)).toEqual(["details:done", "id:done", "review:current"]);
   });
 
   it("goes back to details when changes are asked for", () => {
-    expect(hostJourney({ status: "changes_requested", identity: null, roomsSent: false, roomsLive: 0, payout: null })[0]?.state).toBe("current");
+    expect(hostJourney({ status: "changes_requested", identity: null, roomsSent: false, roomsLive: 0, payout: null, policeClear: false })[0]?.state).toBe("current");
+  });
+
+  it("asks for police checks after approval, before rooms go live", () => {
+    const approved = { status: "approved" as const, identity: null, roomsSent: true, roomsLive: 0, payout: null };
+    expect(states(hostJourney({ ...approved, policeClear: false })).slice(1, 3)).toEqual(["review:done", "police:current"]);
+    expect(states(hostJourney({ ...approved, policeClear: true })).slice(2)).toEqual(["police:done", "room:done", "live:current"]);
   });
 
   it("finishes with a live room and payouts ready", () => {
-    const all = hostJourney({ status: "approved", identity: "not_started", roomsSent: true, roomsLive: 1, payout: "ready" });
+    const all = hostJourney({ status: "approved", identity: "not_started", roomsSent: true, roomsLive: 1, payout: "ready", policeClear: true });
     expect(all.every((s) => s.state === "done")).toBe(true);
   });
 });

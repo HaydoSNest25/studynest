@@ -33,6 +33,8 @@ const ACTIONS: Record<string, string> = {
   "listing.changes_requested": "Listing: changes asked for",
   "listing.rejected": "Listing not approved",
   "listing.reopened": "Approved listing edited (back to review)",
+  "background_check.recorded": "Police check recorded",
+  "background_check.withdrawn": "Police check withdrawn",
   "listing.updated_live": "Live listing updated (price, dates or features)",
   "listing.duplicated": "Listing copied",
   "listing.reconfirmed": "Host confirmed listing is still accurate",
