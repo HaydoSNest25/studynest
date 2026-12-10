@@ -2,7 +2,8 @@ import { Suspense } from "react";
 import { getDb } from "@/db";
 import { settingsHistory } from "@/modules/admin/admin";
 import { requireUser } from "@/modules/auth/server";
-import { scheduleSetting } from "../actions";
+import { getPlatformSetting } from "@/modules/listings/listings";
+import { scheduleSetting, updateRoomLimit } from "../actions";
 import { AdminPage, Badge, Notice, sydney } from "../ui";
 
 const LABELS = { management_fee_bps: "Management fee", gst_rate_bps: "GST rate" } as const;
@@ -22,6 +23,7 @@ export default function SettingsPage(props: PageProps<"/admin/settings">) {
 async function Settings({ searchParams }: PageProps<"/admin/settings">) {
   await requireUser({ roles: ["admin"] });
   const rows = await settingsHistory(getDb());
+  const roomLimit = await getPlatformSetting(getDb(), "max_student_rooms_per_host");
   const now = new Date();
   const current = (key: keyof typeof LABELS) => rows.find((r) => r.key === key && r.effectiveFrom <= now);
   const today = new Intl.DateTimeFormat("en-CA", { timeZone: "Australia/Sydney" }).format(now);
@@ -100,6 +102,23 @@ async function Settings({ searchParams }: PageProps<"/admin/settings">) {
           </tbody>
         </table>
       </div>
+      <section className="mt-10 max-w-xl rounded-xl border border-zinc-200 bg-white p-6">
+        <h2 className="mb-1 font-semibold">Student places per host</h2>
+        <p className="mb-4 text-sm text-zinc-600">
+          Now: <strong>{roomLimit}</strong>. The most students one host can offer places to, across all their listings.
+          Five or more unrelated residents can make a home a registrable boarding house in NSW. Takes effect straight away
+          for new and changed listings.
+        </p>
+        <form action={updateRoomLimit} className="grid gap-4 sm:grid-cols-[8rem_1fr]">
+          <label className="block text-sm font-medium">New limit
+            <input name="value" type="number" min={1} max={20} defaultValue={roomLimit} className={field} />
+          </label>
+          <label className="block text-sm font-medium">Reason
+            <input name="reason" maxLength={500} className={field} />
+          </label>
+          <div><button type="submit" className="rounded-md bg-brand-600 px-4 py-2 text-sm font-medium text-white hover:bg-brand-700">Change limit</button></div>
+        </form>
+      </section>
     </>
   );
 }

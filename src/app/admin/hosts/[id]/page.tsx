@@ -1,0 +1,152 @@
+import Link from "next/link";
+import { notFound } from "next/navigation";
+import { Suspense, type ReactNode } from "react";
+import { getDb } from "@/db";
+import { requireUser } from "@/modules/auth/server";
+import { getHostForReview } from "@/modules/hosts/onboarding";
+import { AUTHORITY, ID_DOCUMENTS, ID_METHODS, PROPERTY_TYPES, STATUS_INFO, statusTone } from "../../../host/labels";
+import { recordHostIdentityCheck, reviewHostApplication } from "../../actions";
+import { AdminPage, Badge, Notice, SmallButton, sydney } from "../../ui";
+
+const yesNo = (v: boolean | null | undefined) => (v == null ? "—" : v ? "Yes" : "No");
+const box = "rounded-xl border border-zinc-200 bg-white p-6";
+const input = "block w-full rounded-md border border-zinc-300 px-3 py-2 text-base";
+
+function Item({ label, children }: { label: string; children: ReactNode }) {
+  return (
+    <div>
+      <dt className="text-sm text-zinc-500">{label}</dt>
+      <dd className="whitespace-pre-wrap">{children ?? "—"}</dd>
+    </div>
+  );
+}
+
+export default function HostReviewPage(props: PageProps<"/admin/hosts/[id]">) {
+  return (
+    <AdminPage title="Host" actions={<Link href="/admin/hosts" className="text-sm text-brand-700 underline">Back to hosts</Link>}>
+      <Suspense fallback={<p className="text-zinc-600">Loading…</p>}>
+        <Detail {...props} />
+      </Suspense>
+    </AdminPage>
+  );
+}
+
+async function Detail({ params, searchParams }: PageProps<"/admin/hosts/[id]">) {
+  const me = await requireUser({ roles: ["staff", "admin"] });
+  const userId = decodeURIComponent((await params).id);
+  const h = await getHostForReview(getDb(), userId);
+  if (!h || !h.host) notFound();
+  const p = h.host;
+  const isSelf = userId === me.id;
+  return (
+    <div className="max-w-3xl space-y-6">
+      <Notice searchParams={await searchParams} />
+      <div className={box}>
+        <div className="mb-4 flex flex-wrap items-center gap-3">
+          <Badge tone={statusTone(h.status)}>{STATUS_INFO[h.status].label}</Badge>
+          <span className="text-sm text-zinc-500">
+            Signed up {sydney(h.signedUpAt, false)}{p.submittedAt ? ` · sent ${sydney(p.submittedAt)}` : ""}
+          </span>
+        </div>
+        <h2 className="mb-3 font-semibold">About</h2>
+        <dl className="mb-6 grid gap-3 sm:grid-cols-2">
+          <Item label="Name on account">{h.name}</Item>
+          <Item label="Legal name">{[h.personal.givenName, h.personal.familyName].filter(Boolean).join(" ") || null}</Item>
+          <Item label="Email"><a className="text-brand-700 underline" href={`mailto:${h.email}`}>{h.email}</a></Item>
+          <Item label="Phone">{h.personal.phone ? <a className="text-brand-700 underline" href={`tel:${h.personal.phone}`}>{h.personal.phone}</a> : null}</Item>
+          <Item label="Where">{[p.suburb, p.town, p.postcode].filter(Boolean).join(", ") || null}</Item>
+        </dl>
+        <Item label="Introduction">{p.about}</Item>
+
+        <h2 className="mt-6 mb-3 font-semibold">Home and household</h2>
+        <dl className="grid gap-3 sm:grid-cols-2">
+          <Item label="Type of home">{p.propertyType ? PROPERTY_TYPES[p.propertyType] : null}</Item>
+          <Item label="Adults / children">{p.adultsInHome ?? "—"} / {p.childrenInHome ?? "—"}</Item>
+          <Item label="Pets">{p.petsInHome ?? "None listed"}</Item>
+          <Item label="Smoking inside">{yesNo(p.smokingInHome)}</Item>
+        </dl>
+
+        <h2 className="mt-6 mb-3 font-semibold">Permission and safety</h2>
+        <dl className="grid gap-3 sm:grid-cols-2">
+          <Item label="Permission">{p.authority ? AUTHORITY[p.authority] : null}</Item>
+          <Item label="Confirmed">{p.authorityConfirmedAt ? sydney(p.authorityConfirmedAt) : null}</Item>
+          <Item label="Smoke alarms working">{yesNo(p.smokeAlarmsWorking)}</Item>
+          <Item label="Bedroom exit safe">{yesNo(p.bedroomExitSafe)}</Item>
+          <Item label="No known hazards">{yesNo(p.noKnownHazards)}</Item>
+          <Item label="Insurance checked">{yesNo(p.insuranceChecked)}</Item>
+        </dl>
+        {p.safetyNotes && <div className="mt-3"><Item label="Safety notes">{p.safetyNotes}</Item></div>}
+        {p.authority === "tenant_with_consent" && (
+          <p className="mt-4 rounded-md bg-amber-50 p-3 text-sm text-amber-900">
+            Renter: ask to see the landlord&apos;s written permission on the call.
+          </p>
+        )}
+      </div>
+
+      <div className={box}>
+        <h2 className="mb-1 font-semibold">Photo ID check</h2>
+        <p className="mb-4 text-sm text-zinc-600">
+          Look at the host&apos;s photo ID on a video call or in person. Record only that you saw it. Never save a copy,
+          screenshot or ID number.
+        </p>
+        {h.identityChecks.length > 0 && (
+          <ul className="mb-4 space-y-2">
+            {h.identityChecks.map((c) => (
+              <li key={c.id} className="rounded-md bg-brand-50 p-3 text-sm text-brand-900">
+                ✓ {ID_DOCUMENTS[c.documentType]} seen by {c.checkedBy ?? "a former team member"} ({ID_METHODS[c.method].toLowerCase()}), {sydney(c.checkedAt)}
+                {c.note && <span className="block text-zinc-700">{c.note}</span>}
+              </li>
+            ))}
+          </ul>
+        )}
+        {isSelf ? (
+          <p className="text-sm text-zinc-600">Someone else must check your own ID.</p>
+        ) : (
+          <form action={recordHostIdentityCheck} className="grid gap-4 sm:grid-cols-2">
+            <input type="hidden" name="userId" value={userId} />
+            <label className="block text-sm font-medium">How
+              <select name="method" className={input} defaultValue="video_call">
+                {Object.entries(ID_METHODS).map(([v, t]) => <option key={v} value={v}>{t}</option>)}
+              </select>
+            </label>
+            <label className="block text-sm font-medium">ID seen
+              <select name="documentType" className={input} defaultValue="">
+                <option value="" disabled>Choose one</option>
+                {Object.entries(ID_DOCUMENTS).map(([v, t]) => <option key={v} value={v}>{t}</option>)}
+              </select>
+            </label>
+            <label className="flex items-start gap-2 text-sm sm:col-span-2"><input type="checkbox" name="nameMatches" className="mt-1" /> The name on the ID matches the account&apos;s legal name.</label>
+            <label className="flex items-start gap-2 text-sm sm:col-span-2"><input type="checkbox" name="photoMatches" className="mt-1" /> The photo matches the person I saw.</label>
+            <label className="block text-sm font-medium sm:col-span-2">Note (optional, no ID numbers)
+              <input name="note" maxLength={500} className={input} />
+            </label>
+            <div><SmallButton>Record ID check</SmallButton></div>
+          </form>
+        )}
+      </div>
+
+      {h.status === "submitted" && !isSelf && (
+        <form action={reviewHostApplication} className={box}>
+          <h2 className="mb-1 font-semibold">Decision</h2>
+          <p className="mb-4 text-sm text-zinc-600">The host is emailed your decision and any note.</p>
+          <input type="hidden" name="userId" value={userId} />
+          <label className="mb-4 block text-sm font-medium">Note to the host (needed to ask for changes or decline)
+            <textarea name="note" rows={3} maxLength={2000} className={input} />
+          </label>
+          <div className="flex flex-wrap gap-2">
+            <button name="decision" value="approve" disabled={h.identityChecks.length === 0} className="rounded-md bg-brand-600 px-4 py-2 text-sm font-medium text-white hover:bg-brand-700 disabled:cursor-not-allowed disabled:opacity-50">
+              Approve
+            </button>
+            <button name="decision" value="request_changes" className="rounded-md px-4 py-2 text-sm font-medium text-brand-700 ring-1 ring-brand-200 hover:bg-brand-50">
+              Ask for changes
+            </button>
+            <button name="decision" value="decline" className="rounded-md px-4 py-2 text-sm font-medium text-red-700 ring-1 ring-red-300 hover:bg-red-50">
+              Decline
+            </button>
+          </div>
+          {h.identityChecks.length === 0 && <p className="mt-2 text-sm text-zinc-500">Record an ID check before approving.</p>}
+        </form>
+      )}
+    </div>
+  );
+}

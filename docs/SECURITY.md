@@ -54,6 +54,28 @@
   never in the running site.
 - Contact form: honeypot field plus per-email and global limits stored in the database.
 
+## In place (milestone 7: host onboarding)
+- Photo ID is checked by a person on a video call or in person; the database records only that it was
+  seen (method, type, who, when). There is nowhere to store a copy or ID number, and a note that looks
+  like an ID number is refused. Staff can't check or approve themselves.
+- Answers are frozen while under review, so staff approve exactly what the host sent.
+- Every submit, ID check and decision is audited in the same transaction.
+- A host's phone number is visible only to staff; the street address is not collected yet.
+
+## In place (milestone 8: listings)
+- A listing's street address is stored for staff and (later) an agreed student only; it is never on a
+  public page, and a description that repeats it is refused.
+- Hosts only ever load their own listings (every query filters by the signed-in host). Editing an approved
+  listing sends it back to review, so students only see checked details. Staff can't review their own.
+- The per-host room limit is checked on create, save and submit inside the same transaction.
+
+## In place (milestone 9: photos)
+- Photos live in a private store and are only sent by `/api/listing-photos/[id]`, which checks the viewer
+  is the listing's host or staff/admin with an authenticator app. Never cached by shared caches.
+- Only real JPEGs are accepted (checked byte by byte, not by file name). Location (GPS) and other hidden
+  metadata are removed on the server even though the browser already re-saves the photo.
+- 1.5 MB per photo, 12 per listing, at least 400 px a side; server action body limit 2 MB.
+
 ## Planned
 - Launch: database encryption at rest (RDS), automated backups with a tested restore, TLS everywhere,
   least-privilege AWS IAM, uptime monitoring.

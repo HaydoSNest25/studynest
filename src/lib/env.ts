@@ -35,6 +35,11 @@ const envSchema = z.object({
   CONTACT_NOTIFY_EMAIL: z.email().optional(),
   // Search engines may list the site only when this is exactly "true" (at launch).
   SITE_INDEXABLE: z.enum(["true", "false"]).default("false"),
+  // Private photo storage (Vercel Blob). On Vercel, connecting the store to the
+  // project sets BLOB_STORE_ID and the app signs in automatically (OIDC); a
+  // BLOB_READ_WRITE_TOKEN is only needed when running elsewhere.
+  BLOB_STORE_ID: z.string().min(1).optional(),
+  BLOB_READ_WRITE_TOKEN: z.string().startsWith("vercel_blob_rw_").optional(),
   // Which request header holds the visitor's real IP address, for login rate
   // limits. Only name a header that your own proxy sets and overwrites.
   // Vercel and most proxies: x-forwarded-for (the default).

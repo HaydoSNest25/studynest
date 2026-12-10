@@ -9,6 +9,7 @@ import {
   commercialSettings,
   enquiries,
   enquiryStatus,
+  hostProfiles,
   sessions,
   userRoles,
   users,
@@ -211,6 +212,7 @@ export async function dashboardCounts(db: Database) {
   const [row] = await db
     .select({
       newEnquiries: sql<number>`(select count(*)::int from ${enquiries} where ${enquiries.status} = 'new')`,
+      hostsToReview: sql<number>`(select count(*)::int from ${hostProfiles} where ${hostProfiles.status} = 'submitted')`,
       users: sql<number>`(select count(*)::int from ${users})`,
       hosts: sql<number>`(select count(*)::int from ${userRoles} where ${userRoles.role} = 'host')`,
       students: sql<number>`(select count(*)::int from ${userRoles} where ${userRoles.role} = 'student')`,

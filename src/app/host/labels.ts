@@ -1,0 +1,80 @@
+import type { ListingStatus } from "@/modules/listings/listings";
+import type { HostStatus, Section } from "@/modules/hosts/onboarding";
+
+export const SECTION_INFO: Record<Section, { title: string; summary: string; why: string }> = {
+  about: {
+    title: "About you",
+    summary: "Your name, phone and a short introduction for students.",
+    why: "Students and their families want to know who they'll live with. Your phone number is only for our team; your exact address is never shown publicly.",
+  },
+  home: {
+    title: "Your home and household",
+    summary: "The type of home and who lives there.",
+    why: "Students choose a home that suits them. Knowing who lives there helps us match the right student to the right household.",
+  },
+  permission: {
+    title: "Permission to host",
+    summary: "Confirm you're allowed to offer a room.",
+    why: "You need the legal right to host: for example your landlord's written OK if you rent, and any strata or council permission.",
+  },
+  safety: {
+    title: "Safety",
+    summary: "Smoke alarms, safe exits and insurance.",
+    why: "Every student deserves a safe home. These answers help our team check the basics before anyone moves in.",
+  },
+};
+
+export const STATUS_INFO: Record<HostStatus, { label: string; message: string }> = {
+  draft: { label: "Not sent yet", message: "Fill in each section below, then send your details to our team. Your answers save as you go." },
+  submitted: { label: "With our team", message: "Thanks! Our team is reviewing your details and will contact you to arrange a quick video call to check your photo ID." },
+  changes_requested: { label: "Changes needed", message: "Our team has asked for a few changes. Update the sections below, then send your details again." },
+  approved: { label: "Approved", message: "You're approved to host. Next you'll be able to add your room." },
+  declined: { label: "Not approved", message: "We couldn't approve your application. Contact us if you have questions." },
+};
+
+export const PROPERTY_TYPES = {
+  house: "House",
+  townhouse: "Townhouse or villa",
+  unit: "Unit or apartment",
+  rural: "Rural property",
+  other: "Something else",
+} as const;
+
+export const AUTHORITY = {
+  owner: "I own the home (alone or with others who agree to hosting)",
+  tenant_with_consent: "I rent the home and have my landlord's written permission",
+  authorised_manager: "I manage the home with the owner's written authority",
+} as const;
+
+export const ID_METHODS = { video_call: "Video call", in_person: "In person" } as const;
+export const ID_DOCUMENTS = {
+  driver_licence: "Driver licence",
+  passport: "Passport",
+  photo_card: "NSW Photo Card",
+  other_photo_id: "Other government photo ID",
+} as const;
+
+export const statusTone = (s: HostStatus) =>
+  s === "submitted" ? "amber" : s === "approved" ? "brand" : s === "declined" ? "red" : "grey";
+
+// ---- Listings ----
+
+export const LISTING_STATUS: Record<ListingStatus, { label: string; tone: "grey" | "brand" | "amber" | "red"; message: string }> = {
+  draft: { label: "Draft", tone: "grey", message: "Fill in the details, then send it to our team to check." },
+  submitted: { label: "With our team", tone: "amber", message: "Our team is checking this listing. You'll get an email when it's done." },
+  changes_requested: { label: "Changes needed", tone: "amber", message: "Our team asked for some changes. Update the listing, then send it again." },
+  approved: { label: "Approved", tone: "brand", message: "Approved. It will be shown to students when StudyNest opens to students in your town." },
+  paused: { label: "Paused", tone: "grey", message: "Paused: students won't see it until you resume it." },
+  rejected: { label: "Not approved", tone: "red", message: "Our team couldn't approve this listing." },
+  archived: { label: "Removed", tone: "grey", message: "Removed." },
+};
+
+export const ACCOMMODATION_TYPES = {
+  room_in_home: "A room in my home (I live there too)",
+  granny_flat: "A granny flat or studio on my property",
+  self_contained: "A separate self-contained home or unit",
+} as const;
+export const FURNISHING = { furnished: "Furnished", partly_furnished: "Partly furnished", unfurnished: "Unfurnished" } as const;
+export const BATHROOM = { ensuite: "Ensuite (attached to the room)", private: "Private bathroom", shared: "Shared bathroom" } as const;
+export const KITCHEN = { full: "Full use of the kitchen", shared: "Shared kitchen at set times", own_kitchen: "Their own kitchen", limited: "Limited (e.g. microwave and fridge)" } as const;
+export const PARKING = { off_street: "Off-street parking", street: "Street parking", none: "No parking" } as const;

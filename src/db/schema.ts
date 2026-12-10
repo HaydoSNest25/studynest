@@ -6,6 +6,7 @@ import {
   bigserial,
   boolean,
   check,
+  date,
   index,
   integer,
   jsonb,
@@ -227,5 +228,199 @@ export const enquiries = pgTable(
     index("enquiries_email_created_idx").on(sql`lower(${t.email})`, t.createdAt),
     check("enquiries_message_length", sql`length(${t.message}) between 1 and 5000`),
     check("enquiries_name_length", sql`length(${t.name}) between 1 and 200`),
+  ],
+);
+
+// ---- Hosts (Phase 2, milestone 7) ----
+
+// Where a host's application is up to. Only staff move it past "submitted".
+export const hostStatus = pgEnum("host_status", ["draft", "submitted", "changes_requested", "approved", "declined"]);
+export const hostAuthority = pgEnum("host_authority", ["owner", "tenant_with_consent", "authorised_manager"]);
+export const propertyType = pgEnum("property_type", ["house", "townhouse", "unit", "rural", "other"]);
+
+// One row per host: the onboarding answers, saved section by section. Columns stay
+// null until answered. Nothing here identifies the host beyond what students will
+// eventually need; identity documents are never stored (see identity_checks).
+export const hostProfiles = pgTable(
+  "host_profiles",
+  {
+    userId: text("user_id")
+      .primaryKey()
+      .references(() => users.id, { onDelete: "cascade" }),
+    status: hostStatus("status").notNull().default("draft"),
+    // About you (phone number lives in profiles, shared with other account types)
+    town: text("town"),
+    suburb: text("suburb"),
+    postcode: text("postcode"),
+    about: text("about"),
+    // Your home and household
+    propertyType: propertyType("property_type"),
+    adultsInHome: integer("adults_in_home"),
+    childrenInHome: integer("children_in_home"),
+    petsInHome: text("pets_in_home"),
+    smokingInHome: boolean("smoking_in_home"),
+    // Permission to host
+    authority: hostAuthority("authority"),
+    authorityConfirmedAt: timestamp("authority_confirmed_at", { withTimezone: true }),
+    // Safety
+    smokeAlarmsWorking: boolean("smoke_alarms_working"),
+    bedroomExitSafe: boolean("bedroom_exit_safe"),
+    noKnownHazards: boolean("no_known_hazards"),
+    insuranceChecked: boolean("insurance_checked"),
+    safetyNotes: text("safety_notes"),
+    // Review
+    submittedAt: timestamp("submitted_at", { withTimezone: true }),
+    reviewedAt: timestamp("reviewed_at", { withTimezone: true }),
+    reviewedBy: text("reviewed_by").references(() => users.id, { onDelete: "set null" }),
+    reviewNote: text("review_note"),
+    createdAt: createdAt(),
+    updatedAt: updatedAt(),
+  },
+  (t) => [
+    index("host_profiles_status_idx").on(t.status, t.submittedAt),
+    index("host_profiles_town_idx").on(t.town),
+    check("host_profiles_people_range", sql`coalesce(${t.adultsInHome}, 1) between 1 and 20 and coalesce(${t.childrenInHome}, 0) between 0 and 20`),
+    check("host_profiles_about_length", sql`length(coalesce(${t.about}, '')) <= 2000`),
+  ],
+);
+
+export const identityCheckMethod = pgEnum("identity_check_method", ["video_call", "in_person"]);
+export const identityDocumentType = pgEnum("identity_document_type", ["driver_licence", "passport", "photo_card", "other_photo_id"]);
+
+// A record that a staff member SAW someone's photo ID and it matched them. By
+// design there is no column for document numbers or images: StudyNest never
+// keeps copies of identity documents.
+export const identityChecks = pgTable(
+  "identity_checks",
+  {
+    id: bigserial("id", { mode: "number" }).primaryKey(),
+    userId: text("user_id")
+      .notNull()
+      .references(() => users.id, { onDelete: "cascade" }),
+    method: identityCheckMethod("method").notNull(),
+    documentType: identityDocumentType("document_type").notNull(),
+    nameMatches: boolean("name_matches").notNull(),
+    photoMatches: boolean("photo_matches").notNull(),
+    checkedBy: text("checked_by").references(() => users.id, { onDelete: "set null" }),
+    checkedAt: timestamp("checked_at", { withTimezone: true }).notNull().defaultNow(),
+    note: text("note"),
+  },
+  (t) => [
+    index("identity_checks_user_idx").on(t.userId, t.checkedAt),
+    check("identity_checks_note_length", sql`length(coalesce(${t.note}, '')) <= 500`),
+  ],
+);
+
+// ---- Operating rules (milestone 8) ----
+
+export const platformSettingKey = pgEnum("platform_setting_key", ["max_student_rooms_per_host"]);
+
+// Versioned operating rules that aren't money, e.g. the most student rooms one host
+// may offer (NSW: 5+ unrelated residents can make a home a registrable boarding
+// house). Same pattern as commercial_settings: append-only, effective-dated.
+export const platformSettings = pgTable(
+  "platform_settings",
+  {
+    id: bigserial("id", { mode: "number" }).primaryKey(),
+    key: platformSettingKey("key").notNull(),
+    value: integer("value").notNull(),
+    effectiveFrom: timestamp("effective_from", { withTimezone: true }).notNull(),
+    reason: text("reason").notNull(),
+    createdBy: text("created_by").references(() => users.id, { onDelete: "set null" }),
+    createdAt: createdAt(),
+  },
+  (t) => [
+    uniqueIndex("platform_settings_key_effective_uq").on(t.key, t.effectiveFrom),
+    check("platform_settings_value_range", sql`${t.value} between 0 and 1000`),
+    check("platform_settings_reason_present", sql`length(trim(${t.reason})) > 0`),
+  ],
+);
+
+// ---- Listings (milestone 8) ----
+
+export const listingStatus = pgEnum("listing_status", ["draft", "submitted", "changes_requested", "approved", "paused", "rejected", "archived"]);
+// Room in the host's home: usually a lodger (outside the Residential Tenancies Act).
+// Granny flat / self-contained: likely a full tenancy (bond, standard lease). See compliance notes.
+export const accommodationType = pgEnum("accommodation_type", ["room_in_home", "granny_flat", "self_contained"]);
+export const furnishing = pgEnum("furnishing", ["furnished", "partly_furnished", "unfurnished"]);
+export const bathroomType = pgEnum("bathroom_type", ["ensuite", "private", "shared"]);
+export const kitchenAccess = pgEnum("kitchen_access", ["full", "shared", "own_kitchen", "limited"]);
+export const parkingType = pgEnum("parking_type", ["off_street", "street", "none"]);
+
+export const listings = pgTable(
+  "listings",
+  {
+    id: bigserial("id", { mode: "number" }).primaryKey(),
+    hostId: text("host_id")
+      .notNull()
+      .references(() => users.id, { onDelete: "cascade" }),
+    status: listingStatus("status").notNull().default("draft"),
+    accommodationType: accommodationType("accommodation_type"),
+    title: text("title"),
+    description: text("description"),
+    // Private: shared with a student only once a stay is agreed. Never on public pages.
+    streetAddress: text("street_address"),
+    suburb: text("suburb"),
+    town: text("town"),
+    postcode: text("postcode"),
+    studentPlaces: integer("student_places").notNull().default(1),
+    weeklyPriceCents: integer("weekly_price_cents"),
+    billsIncluded: boolean("bills_included"),
+    otherCharges: text("other_charges"),
+    furnishing: furnishing("furnishing"),
+    bathroom: bathroomType("bathroom"),
+    kitchen: kitchenAccess("kitchen"),
+    laundry: boolean("laundry"),
+    internet: boolean("internet"),
+    parking: parkingType("parking"),
+    availableFrom: date("available_from", { mode: "string" }),
+    availableTo: date("available_to", { mode: "string" }),
+    minWeeks: integer("min_weeks"),
+    maxWeeks: integer("max_weeks"),
+    petsAllowed: boolean("pets_allowed"),
+    smokingAllowed: boolean("smoking_allowed"),
+    houseRules: text("house_rules"),
+    accessibility: text("accessibility"),
+    nearby: text("nearby"),
+    submittedAt: timestamp("submitted_at", { withTimezone: true }),
+    reviewedAt: timestamp("reviewed_at", { withTimezone: true }),
+    reviewedBy: text("reviewed_by").references(() => users.id, { onDelete: "set null" }),
+    reviewNote: text("review_note"),
+    createdAt: createdAt(),
+    updatedAt: updatedAt(),
+  },
+  (t) => [
+    index("listings_host_idx").on(t.hostId),
+    index("listings_status_idx").on(t.status, t.submittedAt),
+    index("listings_town_idx").on(t.town),
+    check("listings_places_range", sql`${t.studentPlaces} between 1 and 10`),
+    check("listings_price_range", sql`${t.weeklyPriceCents} is null or ${t.weeklyPriceCents} between 5000 and 200000`),
+    check("listings_weeks_range", sql`(${t.minWeeks} is null or ${t.minWeeks} between 1 and 104) and (${t.maxWeeks} is null or ${t.maxWeeks} between 1 and 104)`),
+    check("listings_description_length", sql`length(coalesce(${t.description}, '')) <= 4000`),
+  ],
+);
+
+// ---- Listing photos (milestone 9) ----
+
+// The image itself lives in private file storage (Vercel Blob now, S3 at launch)
+// under storage_key; it's only ever served through our own access check.
+export const listingPhotos = pgTable(
+  "listing_photos",
+  {
+    id: bigserial("id", { mode: "number" }).primaryKey(),
+    listingId: bigint("listing_id", { mode: "number" })
+      .notNull()
+      .references(() => listings.id, { onDelete: "cascade" }),
+    storageKey: text("storage_key").notNull().unique(),
+    contentType: text("content_type").notNull(),
+    bytes: integer("bytes").notNull(),
+    width: integer("width").notNull(),
+    height: integer("height").notNull(),
+    position: integer("position").notNull().default(0),
+    createdAt: createdAt(),
+  },
+  (t) => [
+    index("listing_photos_listing_idx").on(t.listingId, t.position),
+    check("listing_photos_size", sql`${t.bytes} between 1 and 5000000`),
   ],
 );

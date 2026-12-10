@@ -2,6 +2,20 @@
 
 Newest first. Each entry: date, decision, who approved, why, cost.
 
+## D-010 · 10 Dec 2026 · Payments: Stripe Connect, straight to the host (Hayden)
+Rent is charged on the host's own Stripe account (Connect direct charges); StudyNest's 13%
+(GST-inclusive) management fee is taken as an application fee on the way through, so StudyNest
+never holds rent. The host pays Stripe's card fee (1.65% + A$0.30 domestic, from Oct 2026); no
+Connect platform fees for StudyNest. Hayden's view: no real estate licence is needed on this model.
+Live payments stay off (test mode only) until a lawyer confirms the licensing position, because the
+NSW rule concerns collecting rent for a fee, not only holding money. Granny-flat tenancies need a
+fee-free way to pay rent (bank transfer), so that option must stay available.
+
+## D-009 · 10 Dec 2026 · Listing photos in Vercel Blob during preview (Hayden)
+Private Vercel Blob store on the Hobby plan: free (1 GB), never billed; uploads pause if the limit is
+hit. Behind a small storage interface so it moves to Amazon S3 at launch. Photos stay private until a
+listing is approved.
+
 ## D-008 · 10 Dec 2026 · Content-Security-Policy without nonces
 Strict `script-src 'self'` was tried and blocks the site: Next.js streams page data as inline
 scripts. Per-request nonces would fix that but force every page to render on demand (no static

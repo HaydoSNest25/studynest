@@ -18,6 +18,17 @@
 - Publishing the fee publicly (pricing approval) at launch.
 - Website wording review.
 
+## Phase 2 (host side), agreed with Hayden 10 Dec 2026
+Milestones 7 to 11 in docs/ROADMAP.md. Milestone 7 (host onboarding) code: `src/modules/hosts/`,
+`src/app/host/`, `src/app/admin/hosts/`. Shared e2e helpers in `tests/e2e/helpers.ts`.
+Email helpers that never throw: `src/modules/email/server.ts`. Decisions D-009 (photos) and
+D-010 (Stripe Connect direct charges, test mode only).
+
+Milestone 8 (listings): `src/modules/listings/`, `src/app/host/listings/`, `src/app/admin/listings/`;
+room limit in `platform_settings`, changed in Admin > Fees and rates.
+
+Milestone 9 (photos): `src/modules/photos/` (jpeg.ts strips metadata, store.ts = Vercel Blob or local
+disk in dev/tests under `.data/photos`), route `src/app/api/listing-photos/[id]`.
+
 ## Next
-Phase 2: host acquisition (plan it with Hayden first). AWS launch follows docs/DEPLOYMENT.md
-when Hayden approves.
+Milestone 10: Stripe Connect host payout setup, test mode only (D-010). AWS launch follows docs/DEPLOYMENT.md when Hayden approves.

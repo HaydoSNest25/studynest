@@ -29,6 +29,27 @@
       "when": 1796875524842,
       "tag": "0003_enquiries",
       "breakpoints": true
+    },
+    {
+      "idx": 4,
+      "version": "7",
+      "when": 1796878200604,
+      "tag": "0004_hosts",
+      "breakpoints": true
+    },
+    {
+      "idx": 5,
+      "version": "7",
+      "when": 1796878669777,
+      "tag": "0005_listings",
+      "breakpoints": true
+    },
+    {
+      "idx": 6,
+      "version": "7",
+      "when": 1796879112502,
+      "tag": "0006_listing_photos",
+      "breakpoints": true
     }
   ]
 }

@@ -20,8 +20,8 @@ async function Overview() {
   const c = await dashboardCounts(getDb());
   const tiles = [
     { label: "New enquiries", value: c.newEnquiries, href: "/admin/enquiries?status=new" },
-    { label: "Accounts", value: c.users, href: "/admin/users" },
-    { label: "Hosts", value: c.hosts, href: "/admin/users" },
+    { label: "Hosts to review", value: c.hostsToReview, href: "/admin/hosts?status=submitted" },
+    { label: "Host accounts", value: c.hosts, href: "/admin/hosts" },
     { label: "Students", value: c.students, href: "/admin/users" },
   ];
   return (

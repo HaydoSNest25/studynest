@@ -1,0 +1,83 @@
+"use client";
+import { useActionState, type ReactNode } from "react";
+import { Alert } from "@/components/form";
+import { Choice, Select, TextArea, TextField, YES_NO } from "../../fields";
+import { ACCOMMODATION_TYPES, BATHROOM, FURNISHING, KITCHEN, PARKING } from "../../labels";
+import { saveListingForm } from "../actions";
+
+function Group({ title, children }: { title: string; children: ReactNode }) {
+  return (
+    <section className="mb-6 border-b border-zinc-100 pb-2 last:border-b-0">
+      <h2 className="mb-4 text-lg font-semibold">{title}</h2>
+      {children}
+    </section>
+  );
+}
+
+export function ListingForm({ id, defaults, maxPlaces }: { id: number; defaults: Record<string, string>; maxPlaces: number }) {
+  const [state, action, pending] = useActionState(saveListingForm.bind(null, id), null);
+  const v = state?.values ?? defaults;
+  const e = state?.fieldErrors ?? {};
+  return (
+    <form key={state?.attempt ?? 0} action={action} noValidate>
+      {state && <Alert>{state.error}</Alert>}
+      <p className="mb-6 text-sm text-zinc-600">You can save part-way and come back later.</p>
+
+      <Group title="The place">
+        <Choice name="accommodationType" legend="What are you offering?" options={ACCOMMODATION_TYPES} defaultValue={v.accommodationType} error={e.accommodationType} />
+        <TextField name="title" label="Headline" hint="For example: Quiet furnished room near the hospital." maxLength={80} defaultValue={v.title} error={e.title} />
+        <TextArea name="description" label="Description" hint="What the room and home are like, and what's nearby. At least 80 characters. Don't include your street address." maxLength={4000} defaultValue={v.description} error={e.description} />
+        <TextField name="studentPlaces" label="How many students can stay?" type="number" min={1} max={maxPlaces} hint={`Up to ${maxPlaces} students in total across all your listings.`} defaultValue={v.studentPlaces || "1"} error={e.studentPlaces} />
+      </Group>
+
+      <Group title="Where">
+        <TextField name="streetAddress" label="Street address" autoComplete="street-address" hint="Private. Only shared with a student once a stay is agreed." maxLength={200} defaultValue={v.streetAddress} error={e.streetAddress} />
+        <div className="grid gap-x-4 sm:grid-cols-3">
+          <TextField name="suburb" label="Suburb" defaultValue={v.suburb} error={e.suburb} />
+          <TextField name="town" label="Town" defaultValue={v.town} error={e.town} />
+          <TextField name="postcode" label="Postcode" inputMode="numeric" maxLength={4} defaultValue={v.postcode} error={e.postcode} />
+        </div>
+        <TextArea name="nearby" label="What's nearby? (optional)" hint="Distance to campus, hospital or TAFE, bus routes, shops." rows={3} maxLength={1000} defaultValue={v.nearby} error={e.nearby} />
+      </Group>
+
+      <Group title="Price">
+        <TextField name="weeklyPrice" label="Weekly price per student ($)" inputMode="decimal" hint="For example 250." defaultValue={v.weeklyPrice} error={e.weeklyPrice} />
+        <Choice name="billsIncluded" legend="Are bills (power, water, internet) included?" options={YES_NO} defaultValue={v.billsIncluded} error={e.billsIncluded} />
+        <TextField name="otherCharges" label="Any other charges? (optional)" hint="Everything a student pays must be shown up front." maxLength={500} defaultValue={v.otherCharges} error={e.otherCharges} />
+      </Group>
+
+      <Group title="Features">
+        <Select name="furnishing" label="Furniture" options={FURNISHING} defaultValue={v.furnishing} error={e.furnishing} />
+        <Select name="bathroom" label="Bathroom" options={BATHROOM} defaultValue={v.bathroom} error={e.bathroom} />
+        <Select name="kitchen" label="Kitchen" options={KITCHEN} defaultValue={v.kitchen} error={e.kitchen} />
+        <Select name="parking" label="Parking" options={PARKING} defaultValue={v.parking} error={e.parking} />
+        <div className="grid gap-x-4 sm:grid-cols-2">
+          <Choice name="laundry" legend="Laundry access?" options={YES_NO} defaultValue={v.laundry} error={e.laundry} />
+          <Choice name="internet" legend="Wi-Fi or internet?" options={YES_NO} defaultValue={v.internet} error={e.internet} />
+        </div>
+        <TextArea name="accessibility" label="Accessibility (optional)" hint="Steps, ramps, ground-floor room, rails." rows={3} maxLength={1000} defaultValue={v.accessibility} error={e.accessibility} />
+      </Group>
+
+      <Group title="Dates and stay length">
+        <div className="grid gap-x-4 sm:grid-cols-2">
+          <TextField name="availableFrom" label="Available from" type="date" defaultValue={v.availableFrom} error={e.availableFrom} />
+          <TextField name="availableTo" label="Available until (optional)" type="date" defaultValue={v.availableTo} error={e.availableTo} />
+          <TextField name="minWeeks" label="Shortest stay (weeks)" type="number" min={1} max={104} defaultValue={v.minWeeks} error={e.minWeeks} />
+          <TextField name="maxWeeks" label="Longest stay (weeks, optional)" type="number" min={1} max={104} defaultValue={v.maxWeeks} error={e.maxWeeks} />
+        </div>
+      </Group>
+
+      <Group title="House rules">
+        <div className="grid gap-x-4 sm:grid-cols-2">
+          <Choice name="petsAllowed" legend="Can students bring a pet?" options={YES_NO} defaultValue={v.petsAllowed} error={e.petsAllowed} />
+          <Choice name="smokingAllowed" legend="Is smoking allowed outside?" options={YES_NO} defaultValue={v.smokingAllowed} error={e.smokingAllowed} />
+        </div>
+        <TextArea name="houseRules" label="Other house rules (optional)" hint="Quiet hours, guests, shared chores." rows={3} maxLength={2000} defaultValue={v.houseRules} error={e.houseRules} />
+      </Group>
+
+      <button type="submit" disabled={pending} className="rounded-md bg-brand-600 px-5 py-2.5 font-medium text-white hover:bg-brand-700 disabled:opacity-50">
+        {pending ? "Saving…" : "Save"}
+      </button>
+    </form>
+  );
+}

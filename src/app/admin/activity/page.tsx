@@ -17,6 +17,21 @@ const ACTIONS: Record<string, string> = {
   "user.status_changed": "Account status changed",
   "enquiry.status_changed": "Enquiry status changed",
   "setting.scheduled": "Fee or rate change scheduled",
+  "host.submitted": "Host sent details for review",
+  "host.identity_checked": "Host photo ID checked",
+  "host.approved": "Host approved",
+  "host.changes_requested": "Host asked for changes",
+  "host.declined": "Host declined",
+  "listing.created": "Listing started",
+  "listing.submitted": "Listing sent for review",
+  "listing.approved": "Listing approved",
+  "listing.changes_requested": "Listing: changes asked for",
+  "listing.rejected": "Listing not approved",
+  "listing.reopened": "Approved listing edited (back to review)",
+  "listing.paused": "Listing paused",
+  "listing.resumed": "Listing resumed",
+  "listing.archived": "Listing removed",
+  "setting.changed": "Operating rule changed",
 };
 
 export default function ActivityPage(props: PageProps<"/admin/activity">) {
