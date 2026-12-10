@@ -18,6 +18,7 @@ Source of truth: `src/db/schema.ts` plus migrations in `db/migrations` (never ed
 | `identity_checks` | Proof that staff SAW a host's photo ID | Method (video call, in person), document type, who checked, when, short note. No document numbers or images, by design. |
 | `listings` | A host's room or place | Type (room in home, granny flat, self-contained), headline, description, private street address, suburb/town/postcode, student places, weekly price in cents, bills, features, dates, stay length, rules; status (draft, submitted, changes requested, approved, paused, rejected, archived) with reviewer and note. |
 | `platform_settings` | Versioned operating rules (not money) | `max_student_rooms_per_host` (starts at 4). Append-only like `commercial_settings`. |
+| `listing_photos` | Photos of a listing | Storage key (file in private storage), size, width, height, order (first is the cover). |
 | `commercial_settings` | Fees and rates in basis points | Versioned by `effective_from`; append-only; value 0–10000; reason required. Seeded: management fee 1300 (13%), GST 1000 (10%). |
 
 Reading a rate: `getCommercialSetting(db, key, at)` in `src/modules/settings` returns the value in

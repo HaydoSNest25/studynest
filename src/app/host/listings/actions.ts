@@ -6,6 +6,8 @@ import { siteConfig } from "@/lib/site";
 import { requireUser } from "@/modules/auth/server";
 import { teamNotifier } from "@/modules/email/server";
 import { listingSubmittedEmail } from "@/modules/email/templates";
+import { addListingPhoto, makeCoverPhoto, removeListingPhoto } from "@/modules/photos/listing-photos";
+import { photoStore } from "@/modules/photos/store";
 import {
   archiveListing,
   createListing,
@@ -78,4 +80,44 @@ export async function removeListing(form: FormData) {
   const id = idOf(form);
   await attempt(`/host/listings/${id}`, () => archiveListing(getDb(), me.id, id));
   redirect("/host?removed=1");
+}
+
+// ---- Photos ----
+
+export type PhotoUploadResult = { ok: true } | { ok: false; error: string };
+
+// Called once per photo by the upload form, after the browser has shrunk it and
+// converted it to JPEG. Returns a result instead of redirecting, so several photos
+// can upload one after another.
+export async function uploadListingPhoto(id: number, form: FormData): Promise<PhotoUploadResult> {
+  const me = await requireUser({ roles: ["host"] });
+  const store = photoStore();
+  if (!store) return { ok: false, error: "Photo uploads aren't set up yet. Please try again later." };
+  const file = form.get("photo");
+  if (!(file instanceof File)) return { ok: false, error: "Choose a photo to upload." };
+  try {
+    await addListingPhoto(getDb(), store, me.id, id, new Uint8Array(await file.arrayBuffer()));
+  } catch (error) {
+    if (error instanceof ListingError) return { ok: false, error: error.message };
+    throw error;
+  }
+  return { ok: true };
+}
+
+export async function deleteListingPhoto(form: FormData) {
+  const me = await requireUser({ roles: ["host"] });
+  const photoId = z.coerce.number().int().positive().parse(form.get("photoId"));
+  const listingId = idOf(form);
+  const store = photoStore();
+  if (!store) redirect(`/host/listings/${listingId}?error=${encodeURIComponent("Photo storage isn't set up yet.")}`);
+  await attempt(`/host/listings/${listingId}`, () => removeListingPhoto(getDb(), store, me.id, photoId));
+  redirect(`/host/listings/${listingId}#photos`);
+}
+
+export async function coverListingPhoto(form: FormData) {
+  const me = await requireUser({ roles: ["host"] });
+  const photoId = z.coerce.number().int().positive().parse(form.get("photoId"));
+  const listingId = idOf(form);
+  await attempt(`/host/listings/${listingId}`, () => makeCoverPhoto(getDb(), me.id, photoId));
+  redirect(`/host/listings/${listingId}#photos`);
 }

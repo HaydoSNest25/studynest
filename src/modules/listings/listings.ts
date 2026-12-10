@@ -1,7 +1,7 @@
 // Room listings. An approved host drafts a listing, sends it for review, and staff
 // approve it, ask for changes or reject it. Listings aren't public until the
 // student side is built (Phase 3). The street address is private by design.
-import { and, desc, eq, lte, ne, notInArray, sql } from "drizzle-orm";
+import { and, count, desc, eq, lte, ne, notInArray, sql } from "drizzle-orm";
 import { z } from "zod";
 import type { Database } from "@/db/client";
 import {
@@ -11,6 +11,7 @@ import {
   furnishing,
   hostProfiles,
   kitchenAccess,
+  listingPhotos,
   listings,
   listingStatus,
   parkingType,
@@ -160,9 +161,10 @@ const REQUIRED: [keyof Listing, string][] = [
   ["smokingAllowed", "Smoking"],
 ];
 
-export function missingAnswers(l: Listing): string[] {
+export function missingAnswers(l: Listing, photos: number): string[] {
   const missing = REQUIRED.filter(([key]) => l[key] === null || l[key] === "").map(([, label]) => label);
   if (l.description && l.description.length < 80) missing.push("Description (at least 80 characters)");
+  if (photos < 1) missing.push("At least one photo");
   return missing;
 }
 
@@ -268,7 +270,8 @@ export async function submitListing(db: Database, hostId: string, id: number, no
     const l = await lockOwned(tx, hostId, id);
     if (l.status !== "draft" && l.status !== "changes_requested") throw new ListingError("This listing can't be sent for review right now.");
     await assertApprovedHost(tx, hostId);
-    const missing = missingAnswers(l);
+    const [{ photos }] = await tx.select({ photos: count() }).from(listingPhotos).where(eq(listingPhotos.listingId, id));
+    const missing = missingAnswers(l, photos);
     if (missing.length) throw new ListingError(`Please answer: ${missing.join(", ")}.`);
     await assertWithinLimit(tx, hostId, l.studentPlaces, id);
     await tx.update(listings).set({ status: "submitted", submittedAt: now, reviewNote: null, updatedAt: now }).where(eq(listings.id, id));

@@ -41,6 +41,29 @@ test("an approved host adds a room, staff approve it, and the host can pause it"
   await page.getByRole("group", { name: /smoking/ }).getByLabel("No").check();
   await page.getByRole("button", { name: "Save" }).click();
   await expect(page.getByRole("status")).toContainText("Saved.");
+  await expect(page.getByText(/Still to answer: At least one photo\./)).toBeVisible();
+
+  // Add a photo: the browser makes a real JPEG, as a phone camera would.
+  const photo = await page.evaluate(async () => {
+    const canvas = Object.assign(document.createElement("canvas"), { width: 1200, height: 900 });
+    const ctx = canvas.getContext("2d")!;
+    ctx.fillStyle = "#027D8E";
+    ctx.fillRect(0, 0, 1200, 900);
+    const blob = await new Promise<Blob>((r) => canvas.toBlob((b) => r(b!), "image/jpeg", 0.9));
+    return Array.from(new Uint8Array(await blob.arrayBuffer()));
+  });
+  await page.locator('input[type="file"]').setInputFiles({ name: "room.jpg", mimeType: "image/jpeg", buffer: Buffer.from(photo) });
+  await expect(page.getByText("1 photo uploaded.")).toBeVisible();
+  const img = page.getByRole("img", { name: "Photo 1 of this listing" });
+  await expect(img).toBeVisible();
+  await expect.poll(() => img.evaluate((el: HTMLImageElement) => el.naturalWidth)).toBe(1200);
+  // Someone who isn't signed in can't fetch it.
+  const src = await img.getAttribute("src");
+  expect((await page.request.get(src!)).status()).toBe(200);
+  const stranger = await browser.newContext();
+  expect((await stranger.request.get(new URL(src!, page.url()).toString())).status()).toBe(404);
+  await stranger.close();
+
   // The fee comes from the settings table: $250 less 13% is $217.50.
   await expect(page.getByText("$217.50")).toBeVisible();
   await page.getByRole("button", { name: "Send for review" }).click();

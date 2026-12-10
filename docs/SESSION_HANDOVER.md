@@ -27,5 +27,8 @@ D-010 (Stripe Connect direct charges, test mode only).
 Milestone 8 (listings): `src/modules/listings/`, `src/app/host/listings/`, `src/app/admin/listings/`;
 room limit in `platform_settings`, changed in Admin > Fees and rates.
 
+Milestone 9 (photos): `src/modules/photos/` (jpeg.ts strips metadata, store.ts = Vercel Blob or local
+disk in dev/tests under `.data/photos`), route `src/app/api/listing-photos/[id]`.
+
 ## Next
-Milestone 9: listing photos (Vercel Blob private store; Hayden creates the store in Vercel). AWS launch follows docs/DEPLOYMENT.md when Hayden approves.
+Milestone 10: Stripe Connect host payout setup, test mode only (D-010). AWS launch follows docs/DEPLOYMENT.md when Hayden approves.

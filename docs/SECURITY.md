@@ -69,6 +69,13 @@
   listing sends it back to review, so students only see checked details. Staff can't review their own.
 - The per-host room limit is checked on create, save and submit inside the same transaction.
 
+## In place (milestone 9: photos)
+- Photos live in a private store and are only sent by `/api/listing-photos/[id]`, which checks the viewer
+  is the listing's host or staff/admin with an authenticator app. Never cached by shared caches.
+- Only real JPEGs are accepted (checked byte by byte, not by file name). Location (GPS) and other hidden
+  metadata are removed on the server even though the browser already re-saves the photo.
+- 1.5 MB per photo, 12 per listing, at least 400 px a side; server action body limit 2 MB.
+
 ## Planned
 - Launch: database encryption at rest (RDS), automated backups with a tested restore, TLS everywhere,
   least-privilege AWS IAM, uptime monitoring.

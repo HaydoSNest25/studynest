@@ -1,7 +1,7 @@
 import { eq } from "drizzle-orm";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
 import type { Database } from "@/db/client";
-import { auditLog, hostProfiles, platformSettings, users } from "@/db/schema";
+import { auditLog, hostProfiles, listingPhotos, platformSettings, users } from "@/db/schema";
 import { resetAndMigrate } from "../../../tests/db-setup";
 import {
   archiveListing,
@@ -99,12 +99,14 @@ describe("host listings", () => {
   });
 
   it("lists what's missing before it can be sent", async () => {
-    await expect(submitListing(db, "ann", id)).rejects.toThrow(/Please answer: Type of place/);
+    await expect(submitListing(db, "ann", id)).rejects.toThrow(/Please answer: Type of place.*At least one photo/);
   });
 
   it("stores the price in cents and sends for review", async () => {
     expect(await saveListing(db, "ann", id, complete)).toEqual({ ok: true, reopened: false });
     expect((await getHostListing(db, "ann", id))!.weeklyPriceCents).toBe(25000);
+    await expect(submitListing(db, "ann", id)).rejects.toThrow(/Please answer: At least one photo\./);
+    await db.insert(listingPhotos).values({ listingId: id, storageKey: `test/${id}.jpg`, contentType: "image/jpeg", bytes: 10, width: 800, height: 600 });
     await submitListing(db, "ann", id);
     expect((await getHostListing(db, "ann", id))!.status).toBe("submitted");
     const locked = await saveListing(db, "ann", id, complete);

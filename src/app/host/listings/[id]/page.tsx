@@ -10,8 +10,11 @@ import { currentFeeRates } from "@/modules/host-earnings/fee-rates";
 import { getHostListing, getPlatformSetting, HOST_EDITABLE, missingAnswers } from "@/modules/listings/listings";
 import { yesNoValue } from "../../fields";
 import { LISTING_STATUS } from "../../labels";
-import { pauseListing, removeListing, sendListing } from "../actions";
+import { listPhotos, MAX_PHOTOS } from "@/modules/photos/listing-photos";
+import { photoStore } from "@/modules/photos/store";
+import { coverListingPhoto, deleteListingPhoto, pauseListing, removeListing, sendListing } from "../actions";
 import { ListingForm } from "./listing-form";
+import { PhotoUploader } from "./photo-uploader";
 
 export default function ListingPage(props: PageProps<"/host/listings/[id]">) {
   return (
@@ -33,7 +36,9 @@ async function Content({ params, searchParams }: PageProps<"/host/listings/[id]"
   const query = await searchParams;
   const status = LISTING_STATUS[l.status];
   const editable = HOST_EDITABLE.includes(l.status);
-  const missing = missingAnswers(l);
+  const photos = await listPhotos(db, l.id);
+  const photosReady = photoStore() !== null;
+  const missing = missingAnswers(l, photos.length);
   const canSend = (l.status === "draft" || l.status === "changes_requested") && missing.length === 0;
   const [rates, maxPlaces] = await Promise.all([currentFeeRates(), getPlatformSetting(db, "max_student_rooms_per_host")]);
   const weeklyFee = l.weeklyPriceCents ? feeOn(l.weeklyPriceCents * l.studentPlaces, rates) : null;
@@ -112,6 +117,48 @@ async function Content({ params, searchParams }: PageProps<"/host/listings/[id]"
           </form>
         )}
       </div>
+
+      <section id="photos" className={box}>
+        <h2 className="mb-1 text-lg font-semibold">Photos</h2>
+        <p className="mb-4 text-sm text-zinc-600">
+          Add at least one; 4 to 8 bright photos of the room, bathroom, kitchen and outside work best. Location data hidden
+          in phone photos is removed. The first photo is the cover.
+        </p>
+        {photos.length > 0 && (
+          <ul className="mb-4 grid grid-cols-2 gap-3 sm:grid-cols-3">
+            {photos.map((p, i) => (
+              <li key={p.id} className="overflow-hidden rounded-lg border border-zinc-200">
+                {/* Plain img: photos are private and served by our own checked route. */}
+                {/* eslint-disable-next-line @next/next/no-img-element */}
+                <img src={`/api/listing-photos/${p.id}`} alt={`Photo ${i + 1} of this listing`} width={p.width} height={p.height} className="aspect-[4/3] w-full object-cover" loading="lazy" />
+                {editable && (
+                  <div className="flex items-center justify-between gap-2 p-2 text-sm">
+                    {i === 0 ? (
+                      <span className="font-medium text-brand-700">Cover photo</span>
+                    ) : (
+                      <form action={coverListingPhoto}>
+                        <input type="hidden" name="id" value={l.id} />
+                        <input type="hidden" name="photoId" value={p.id} />
+                        <button type="submit" className="text-brand-700 underline">Make cover<span className="sr-only"> (photo {i + 1})</span></button>
+                      </form>
+                    )}
+                    <form action={deleteListingPhoto}>
+                      <input type="hidden" name="id" value={l.id} />
+                      <input type="hidden" name="photoId" value={p.id} />
+                      <button type="submit" className="text-red-700 underline">Delete<span className="sr-only"> photo {i + 1}</span></button>
+                    </form>
+                  </div>
+                )}
+              </li>
+            ))}
+          </ul>
+        )}
+        {editable && photosReady && <PhotoUploader listingId={l.id} remaining={MAX_PHOTOS - photos.length} />}
+        {editable && !photosReady && <p className="text-sm text-amber-800">Photo uploads aren&apos;t switched on yet. Please check back soon.</p>}
+        {(l.status === "approved" || l.status === "paused") && photos.length > 0 && (
+          <p className="mt-2 text-sm text-zinc-500">Changing photos sends the listing back to our team to check.</p>
+        )}
+      </section>
 
       {editable ? (
         <div className={box}>

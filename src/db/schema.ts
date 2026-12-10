@@ -399,3 +399,28 @@ export const listings = pgTable(
     check("listings_description_length", sql`length(coalesce(${t.description}, '')) <= 4000`),
   ],
 );
+
+// ---- Listing photos (milestone 9) ----
+
+// The image itself lives in private file storage (Vercel Blob now, S3 at launch)
+// under storage_key; it's only ever served through our own access check.
+export const listingPhotos = pgTable(
+  "listing_photos",
+  {
+    id: bigserial("id", { mode: "number" }).primaryKey(),
+    listingId: bigint("listing_id", { mode: "number" })
+      .notNull()
+      .references(() => listings.id, { onDelete: "cascade" }),
+    storageKey: text("storage_key").notNull().unique(),
+    contentType: text("content_type").notNull(),
+    bytes: integer("bytes").notNull(),
+    width: integer("width").notNull(),
+    height: integer("height").notNull(),
+    position: integer("position").notNull().default(0),
+    createdAt: createdAt(),
+  },
+  (t) => [
+    index("listing_photos_listing_idx").on(t.listingId, t.position),
+    check("listing_photos_size", sql`${t.bytes} between 1 and 5000000`),
+  ],
+);

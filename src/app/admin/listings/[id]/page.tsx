@@ -5,6 +5,7 @@ import { getDb } from "@/db";
 import { formatAud } from "@/lib/money";
 import { requireUser } from "@/modules/auth/server";
 import { getListingForReview } from "@/modules/listings/listings";
+import { listPhotos } from "@/modules/photos/listing-photos";
 import { ACCOMMODATION_TYPES, BATHROOM, FURNISHING, KITCHEN, LISTING_STATUS, PARKING, STATUS_INFO } from "../../../host/labels";
 import { reviewListingApplication } from "../../actions";
 import { AdminPage, Badge, Notice, sydney } from "../../ui";
@@ -40,6 +41,7 @@ async function Detail({ params, searchParams }: PageProps<"/admin/listings/[id]"
   const l = row.listing;
   const status = LISTING_STATUS[l.status];
   const isOwn = l.hostId === me.id;
+  const photos = await listPhotos(getDb(), l.id);
   return (
     <div className="max-w-3xl space-y-6">
       <Notice searchParams={await searchParams} />
@@ -54,6 +56,20 @@ async function Detail({ params, searchParams }: PageProps<"/admin/listings/[id]"
           ({row.hostStatus ? STATUS_INFO[row.hostStatus].label : "no host details"})
         </p>
         <p className="mb-6 whitespace-pre-wrap leading-relaxed">{l.description}</p>
+        {photos.length === 0 ? (
+          <p className="mb-6 text-sm text-zinc-500">No photos.</p>
+        ) : (
+          <ul className="mb-6 grid grid-cols-2 gap-3 sm:grid-cols-3">
+            {photos.map((p, i) => (
+              <li key={p.id}>
+                <a href={`/api/listing-photos/${p.id}`} target="_blank" rel="noopener">
+                  {/* eslint-disable-next-line @next/next/no-img-element */}
+                  <img src={`/api/listing-photos/${p.id}`} alt={`Photo ${i + 1}`} width={p.width} height={p.height} className="aspect-[4/3] w-full rounded-lg object-cover" loading="lazy" />
+                </a>
+              </li>
+            ))}
+          </ul>
+        )}
         <dl className="grid gap-3 sm:grid-cols-2">
           <Item label="Type">{l.accommodationType ? ACCOMMODATION_TYPES[l.accommodationType] : null}</Item>
           <Item label="Student places">{l.studentPlaces}</Item>
