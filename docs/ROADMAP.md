@@ -64,8 +64,11 @@ Status key: done · in progress · next · later
    two keys. Address autocomplete is a later polish.
 17a. done — Exports: hosts download their listings as CSV (spreadsheet-safe); everyone can "Download my
    data" (JSON, Australian Privacy Principle 12) from their account.
-Host side is complete for Phase 2. Rent ledger, receipts and statements (M17b) are built with bookings
-and payments in Phase 3, because they're generated from real payments (no empty screens).
+17b. done — Money (D-014): append-only ledger with numbered receipts, police check fee and refund
+   recorded by staff, GST registration setting (receipts until registered, tax invoices after), host
+   Payments page (Stripe status, live balance and payouts, receipts, financial-year statements as
+   print/PDF and CSV). Phase 3 adds rent and management-fee entries from bookings to the same ledger.
+Host side is complete for Phase 2.
 Not in Phase 2: charging rent (needs bookings, Phase 3), host agreement (needs lawyer-reviewed
 wording), phone verification by SMS (paid), under-18 placements.
 

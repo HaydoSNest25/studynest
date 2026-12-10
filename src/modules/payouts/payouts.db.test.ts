@@ -24,6 +24,8 @@ function fakeStripe(account: Partial<StripeAccount> = {}) {
     createAccount: vi.fn(async () => ({ ...state })),
     retrieveAccount: vi.fn(async () => ({ ...state })),
     createOnboardingLink: vi.fn(async () => "https://connect.stripe.com/setup/s/x"),
+    listPayouts: vi.fn(async () => []),
+    retrieveBalance: vi.fn(async () => ({ availableCents: 0, pendingCents: 0 })),
   };
   return client satisfies StripeConnect;
 }

@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { authEnv, parseEnv } from "./env";
+import { authEnv, isValidAbn, parseEnv } from "./env";
 
 describe("parseEnv", () => {
   it("accepts a minimal valid environment", () => {
@@ -79,5 +79,22 @@ describe("authEnv", () => {
     for (const bad of ["sk_live_abc123", "rk_live_abc123", "pk_test_abc123", "sk_test_"]) {
       expect(() => parseEnv({ STRIPE_SECRET_KEY: bad })).toThrow(/STRIPE_SECRET_KEY/);
     }
+  });
+});
+
+describe("business details and keys", () => {
+  it("checks ABNs with the ATO's checksum", () => {
+    expect(isValidAbn("51824753556")).toBe(true);
+    expect(isValidAbn("51824753557")).toBe(false);
+    expect(isValidAbn("123")).toBe(false);
+    expect(parseEnv({ BUSINESS_ABN: "51 824 753 556" }).BUSINESS_ABN).toBe("51824753556");
+    expect(() => parseEnv({ BUSINESS_ABN: "12 345 678 901" })).toThrow(/BUSINESS_ABN/);
+    expect(parseEnv({}).BUSINESS_LEGAL_NAME).toBe("StudyNest");
+  });
+
+  it("forgives spaces pasted around keys but still refuses live Stripe keys", () => {
+    expect(parseEnv({ STRIPE_SECRET_KEY: " sk_test_abc123\n" }).STRIPE_SECRET_KEY).toBe("sk_test_abc123");
+    expect(() => parseEnv({ STRIPE_SECRET_KEY: "sk_live_abc123" })).toThrow(/STRIPE_SECRET_KEY/);
+    expect(() => parseEnv({ STRIPE_SECRET_KEY: "pk_test_abc123" })).toThrow(/STRIPE_SECRET_KEY/);
   });
 });

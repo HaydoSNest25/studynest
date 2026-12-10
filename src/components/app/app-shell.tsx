@@ -21,6 +21,7 @@ async function navItems(): Promise<{ items: Item[]; name: string } | null> {
     items.push(
       { href: "/host", label: "Hosting", icon: "home", exact: true },
       { href: "/host/messages", label: "Messages", icon: "message", badge: unread },
+      { href: "/host/payments", label: "Payments", icon: "wallet" },
     );
   }
   if (user.roles.includes("staff") || user.roles.includes("admin")) items.push({ href: "/admin", label: "Admin", icon: "grid" });
@@ -80,7 +81,7 @@ async function Nav() {
 export function AppShell({ children, width = "max-w-4xl" }: { children: ReactNode; width?: string }) {
   return (
     <>
-      <header className="sticky top-0 z-30 border-b border-zinc-200/80 bg-white/90 backdrop-blur">
+      <header className="sticky top-0 z-30 border-b border-zinc-200/80 bg-white/90 backdrop-blur print:hidden">
         <a href="#main" className="sr-only focus:not-sr-only focus:absolute focus:left-4 focus:top-4 focus:rounded focus:bg-white focus:px-3 focus:py-2">
           Skip to content
         </a>
@@ -91,10 +92,10 @@ export function AppShell({ children, width = "max-w-4xl" }: { children: ReactNod
           </Suspense>
         </Container>
       </header>
-      <main id="main" className="flex-1 bg-zinc-50 py-8 sm:py-12">
+      <main id="main" className="flex-1 bg-zinc-50 py-8 sm:py-12 print:bg-white print:py-0">
         <Container className={width}>{children}</Container>
       </main>
-      <footer className="border-t border-zinc-200 bg-white py-6 text-sm text-zinc-500">
+      <footer className="border-t border-zinc-200 bg-white py-6 text-sm text-zinc-500 print:hidden">
         <Container className="flex flex-wrap items-center justify-between gap-3">
           <p>© StudyNest · Wagga Wagga, NSW</p>
           <nav aria-label="Help" className="flex gap-5">

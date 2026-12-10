@@ -45,13 +45,22 @@ const envSchema = z.object({
   // A restricted test key (rk_test_) with Connect account write access also works.
   STRIPE_SECRET_KEY: z
     .string()
+    .trim()
     .regex(/^(sk|rk)_test_[A-Za-z0-9]+$/, "must be a Stripe TEST key (sk_test_ or rk_test_)")
     .optional(),
   // Google Maps (D-013; capped at the free tier with daily quotas in Google
   // Cloud). The server key is for Geocoding only; the browser key is restricted to
   // our website and shows maps. Without them, maps are hidden.
-  GOOGLE_MAPS_SERVER_KEY: z.string().regex(/^AIza[\w-]{30,}$/, "must be a Google API key").optional(),
-  NEXT_PUBLIC_GOOGLE_MAPS_BROWSER_KEY: z.string().regex(/^AIza[\w-]{30,}$/, "must be a Google API key").optional(),
+  GOOGLE_MAPS_SERVER_KEY: z.string().trim().regex(/^AIza[\w-]{30,}$/, "must be a Google API key").optional(),
+  NEXT_PUBLIC_GOOGLE_MAPS_BROWSER_KEY: z.string().trim().regex(/^AIza[\w-]{30,}$/, "must be a Google API key").optional(),
+  // Who issues receipts to hosts. The ABN is printed on every receipt once set;
+  // spaces are fine ("12 345 678 901"). Both are public business details.
+  BUSINESS_LEGAL_NAME: z.string().trim().min(2).max(120).default("StudyNest"),
+  BUSINESS_ABN: z
+    .string()
+    .transform((v) => v.replace(/\s/g, ""))
+    .refine(isValidAbn, "must be a valid 11-digit ABN")
+    .optional(),
   // Which request header holds the visitor's real IP address, for login rate
   // limits. Only name a header that your own proxy sets and overwrites.
   // Vercel and most proxies: x-forwarded-for (the default).
@@ -68,6 +77,15 @@ const envSchema = z.object({
 });
 
 export type Env = z.infer<typeof envSchema>;
+
+/** The ATO's ABN check: subtract 1 from the first digit, weight, and the sum must divide by 89. */
+export function isValidAbn(abn: string): boolean {
+  if (!/^\d{11}$/.test(abn)) return false;
+  const weights = [10, 1, 3, 5, 7, 9, 11, 13, 15, 17, 19];
+  const digits = abn.split("").map(Number);
+  digits[0]! -= 1;
+  return digits.reduce((sum, d, i) => sum + d * weights[i]!, 0) % 89 === 0;
+}
 
 export function parseEnv(source: Record<string, string | undefined>): Env {
   const result = envSchema.safeParse(source);

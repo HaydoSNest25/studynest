@@ -79,3 +79,44 @@ describe("Stripe Connect client", () => {
     expect((error as Error).message).not.toContain("example.com");
   });
 });
+
+describe("Stripe payouts and balance (host's own account)", () => {
+  it("reads payouts from the host's account, newest first, as Sydney dates", async () => {
+    const fetch = fakeFetch(200, {
+      data: [
+        { id: "po_1", amount: 51234, currency: "aud", arrival_date: 1796860800, status: "paid", automatic: true },
+        { id: "po_2", amount: 100, currency: "aud", arrival_date: 1796947200, status: "weird", automatic: false },
+      ],
+    });
+    const payouts = await stripeConnect("sk_test_x", fetch).listPayouts("acct_123ABC", 500);
+    expect(payouts[0]).toEqual({ id: "po_1", amountCents: 51234, currency: "AUD", arrivalDate: "2026-12-10", status: "paid", automatic: true });
+    expect(payouts[1]!.status).toBe("pending");
+    const [url, init] = fetch.mock.calls[0];
+    expect(url).toBe("https://api.stripe.com/v1/payouts?limit=100");
+    expect(init?.method).toBe("GET");
+    expect(init?.body).toBeUndefined();
+    expect((init?.headers as Record<string, string>)["Stripe-Account"]).toBe("acct_123ABC");
+  });
+
+  it("adds up only the Australian dollar balance", async () => {
+    const fetch = fakeFetch(200, {
+      available: [{ amount: 1000, currency: "aud" }, { amount: 999, currency: "usd" }],
+      pending: [{ amount: 250, currency: "aud" }],
+    });
+    expect(await stripeConnect("sk_test_x", fetch).retrieveBalance("acct_123ABC")).toEqual({ availableCents: 1000, pendingCents: 250 });
+  });
+
+  it("refuses bad account ids and odd payout ids", async () => {
+    await expect(stripeConnect("sk_test_x", fakeFetch(200, {})).listPayouts("acct_../x")).rejects.toThrow(StripeError);
+    const odd = fakeFetch(200, { data: [{ id: "<script>", amount: 1, currency: "aud", arrival_date: 0, status: "paid" }] });
+    await expect(stripeConnect("sk_test_x", odd).listPayouts("acct_123ABC")).rejects.toThrow(StripeError);
+  });
+});
+
+describe("stripeFailureMessage", () => {
+  it("doesn't blame an outage for a refused key", async () => {
+    const { stripeFailureMessage } = await import("./stripe");
+    expect(stripeFailureMessage(new StripeError("x", 403, "more_permissions_required"))).toMatch(/our side/);
+    expect(stripeFailureMessage(new StripeError("x", 503))).toMatch(/couldn't be reached/);
+  });
+});

@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { applyRate, formatAud, splitManagementFee } from "./money";
+import { applyRate, formatAud, splitManagementFee, gstIncluded, parseAudToCents } from "./money";
 
 describe("applyRate", () => {
   it("applies a basis-point rate exactly", () => {
@@ -39,5 +39,30 @@ describe("formatAud", () => {
   it("formats cents as Australian dollars", () => {
     expect(formatAud(123_456)).toBe("$1,234.56");
     expect(formatAud(0)).toBe("$0.00");
+  });
+});
+
+describe("gstIncluded", () => {
+  it("is one eleventh at 10%", () => {
+    expect(gstIncluded(1100, 1000)).toBe(100);
+    expect(gstIncluded(5990, 1000)).toBe(545); // 544.545... rounds to 545
+    expect(gstIncluded(13000, 1000)).toBe(1182); // 1181.81...
+  });
+  it("is zero at a zero rate", () => expect(gstIncluded(5990, 0)).toBe(0));
+  it("rejects floats and negatives", () => {
+    expect(() => gstIncluded(10.5, 1000)).toThrow(RangeError);
+    expect(() => gstIncluded(-1, 1000)).toThrow(RangeError);
+  });
+});
+
+describe("parseAudToCents", () => {
+  it("reads common ways of typing dollars", () => {
+    expect(parseAudToCents("60")).toBe(6000);
+    expect(parseAudToCents("59.9")).toBe(5990);
+    expect(parseAudToCents("$1,234.50")).toBe(123450);
+    expect(parseAudToCents(" 0.05 ")).toBe(5);
+  });
+  it("refuses anything else", () => {
+    for (const bad of ["", "abc", "1.234", "-5", "1e3", "12,34.5x"]) expect(parseAudToCents(bad)).toBeNull();
   });
 });

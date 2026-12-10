@@ -5,9 +5,18 @@ import { getDb } from "@/db";
 import { requireUser } from "@/modules/auth/server";
 import { HostPhotoError, reviewHostPhoto } from "@/modules/hosts/host-photo";
 import { photoStore } from "@/modules/photos/store";
+import {
+  correctEntry,
+  correctionSchema,
+  LedgerError,
+  policeFeeSchema,
+  recordPoliceCheckFee,
+  refundPoliceCheckFee,
+  refundSchema,
+} from "@/modules/ledger/ledger";
 import { BackgroundCheckError, manualCheckSchema, recordManualCheck, withdrawCheck } from "@/modules/background-checks/background-checks";
 
-// Staff actions on a host's police checks and profile photo. Each re-checks the role on the server.
+// Staff actions on a host's police checks, profile photo and money records. Each re-checks the role on the server.
 
 function back(userId: string, outcome: { ok?: string; error?: string }): never {
   const params = new URLSearchParams(outcome.ok ? { ok: outcome.ok } : { error: outcome.error ?? "" });
@@ -52,4 +61,50 @@ export async function decideHostPhoto(form: FormData) {
     throw error;
   }
   back(userId, { ok: approve ? "Photo approved." : "Photo removed. The host will see they need a new one." });
+}
+
+// ---- Money (ledger) ----
+
+export async function recordPoliceFee(form: FormData) {
+  const me = await requireUser({ roles: ["staff", "admin"] });
+  const userId = String(form.get("userId") ?? "");
+  const parsed = policeFeeSchema.safeParse(Object.fromEntries(form));
+  if (!parsed.success) back(userId, { error: parsed.error.issues[0]!.message });
+  try {
+    await recordPoliceCheckFee(getDb(), me, userId, parsed.data);
+  } catch (error) {
+    if (error instanceof LedgerError) back(userId, { error: error.message });
+    throw error;
+  }
+  back(userId, { ok: "Fee recorded. The host can see the receipt under Payments." });
+}
+
+export async function refundPoliceFee(form: FormData) {
+  const me = await requireUser({ roles: ["staff", "admin"] });
+  const userId = String(form.get("userId") ?? "");
+  const entryId = z.coerce.number().int().positive().parse(form.get("entryId"));
+  const parsed = refundSchema.safeParse(Object.fromEntries(form));
+  if (!parsed.success) back(userId, { error: parsed.error.issues[0]!.message });
+  try {
+    await refundPoliceCheckFee(getDb(), me, entryId, parsed.data);
+  } catch (error) {
+    if (error instanceof LedgerError) back(userId, { error: error.message });
+    throw error;
+  }
+  back(userId, { ok: "Refund recorded. The host can see the refund receipt under Payments." });
+}
+
+export async function correctLedgerEntry(form: FormData) {
+  const me = await requireUser({ roles: ["staff", "admin"] });
+  const userId = String(form.get("userId") ?? "");
+  const entryId = z.coerce.number().int().positive().parse(form.get("entryId"));
+  const parsed = correctionSchema.safeParse(Object.fromEntries(form));
+  if (!parsed.success) back(userId, { error: parsed.error.issues[0]!.message });
+  try {
+    await correctEntry(getDb(), me, entryId, parsed.data);
+  } catch (error) {
+    if (error instanceof LedgerError) back(userId, { error: error.message });
+    throw error;
+  }
+  back(userId, { ok: "Entry cancelled with a correction. Both stay on the record." });
 }

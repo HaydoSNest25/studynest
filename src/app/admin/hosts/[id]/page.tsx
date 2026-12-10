@@ -9,7 +9,9 @@ import { getPayoutAccount, payoutState } from "@/modules/payouts/payouts";
 import { getIdentitySession, identityState } from "@/modules/identity/identity";
 import { checkHostIdentity, checkHostPayouts, recordHostIdentityCheck, reviewHostApplication } from "../../actions";
 import { listBackgroundChecks, summariseChecks, type CheckSummary } from "@/modules/background-checks/background-checks";
-import { decideHostPhoto, recordPoliceCheck, withdrawPoliceCheck } from "./host-actions";
+import { correctLedgerEntry, decideHostPhoto, recordPoliceCheck, recordPoliceFee, refundPoliceFee, withdrawPoliceCheck } from "./host-actions";
+import { KIND_LABEL, listHostEntries, sydneyToday, type LedgerRow } from "@/modules/ledger/ledger";
+import { FEE_STATUS, longDate, signedAud } from "../../../host/payments/format";
 import { hostPhotoState } from "@/modules/hosts/host-photo";
 import { AdminPage, Badge, Notice, SmallButton, sydney } from "../../ui";
 
@@ -58,10 +60,11 @@ async function Detail({ params, searchParams }: PageProps<"/admin/hosts/[id]">) 
   const db = getDb();
   const h = await getHostForReview(db, userId);
   if (!h || !h.host) notFound();
-  const [payout, idSession, checks] = await Promise.all([
+  const [payout, idSession, checks, money] = await Promise.all([
     getPayoutAccount(db, userId),
     getIdentitySession(db, userId),
     listBackgroundChecks(db, userId),
+    listHostEntries(db, userId),
   ]);
   const checkSummary = summariseChecks(checks, h.host?.adultsInHome ?? null);
   const idState = identityState(idSession);
@@ -244,6 +247,8 @@ async function Detail({ params, searchParams }: PageProps<"/admin/hosts/[id]">) 
         )}
       </div>
 
+      <Money userId={userId} rows={money} isSelf={isSelf} />
+
       {h.status === "approved" && (
         <div className={box}>
           <h2 className="mb-1 font-semibold">Payouts (Stripe, test mode)</h2>
@@ -286,6 +291,90 @@ async function Detail({ params, searchParams }: PageProps<"/admin/hosts/[id]">) 
     </div>
   );
 }
+
+function Money({ userId, rows, isSelf }: { userId: string; rows: LedgerRow[]; isSelf: boolean }) {
+  const today = sydneyToday();
+  return (
+    <div className={box}>
+      <h2 className="mb-1 font-semibold">Money</h2>
+      <p className="mb-4 text-sm text-zinc-600">
+        Fees the host paid and refunds we made. Each line gets a numbered receipt the host sees under Payments. Entries
+        can&apos;t be edited: cancel a mistake with a correction, then record it again.
+      </p>
+      {rows.length > 0 && (
+        <ul className="mb-5 divide-y divide-zinc-100 rounded-md border border-zinc-200">
+          {[...rows].reverse().map((r) => (
+            <li key={r.id} className={`flex flex-wrap items-start justify-between gap-3 p-3 text-sm ${r.cancelledBy ? "text-zinc-400" : ""}`}>
+              <span>
+                <Link href={`/host/payments/documents/${r.id}`} className="font-medium text-brand-700 underline">{r.documentNumber}</Link>
+                {" · "}{longDate(r.occurredOn)} · {KIND_LABEL[r.kind]} · <span className="tabular-nums">{signedAud(r.signedCents)}</span>
+                {r.feeStatus && <span className="ml-2"><Badge tone={r.feeStatus === "held" ? "amber" : r.feeStatus === "refunded" ? "brand" : "grey"}>{r.feeStatus === "held" ? "Refund due after first hosting" : FEE_STATUS[r.feeStatus].label}</Badge></span>}
+                <span className="block text-zinc-600">{r.description}{r.paymentMethod ? ` · ${r.paymentMethod}` : ""}</span>
+                {r.cancelledBy && <span className="block text-xs">Cancelled by {r.cancelledBy}</span>}
+              </span>
+              {!isSelf && !r.cancelledBy && r.kind !== "correction" && (
+                <span className="flex flex-col items-end gap-2">
+                  {r.feeStatus === "held" && (
+                    <details>
+                      <summary className="cursor-pointer text-sm font-medium text-brand-700">Record refund</summary>
+                      <form action={refundPoliceFee} className="mt-2 grid gap-2">
+                        <input type="hidden" name="userId" value={userId} />
+                        <input type="hidden" name="entryId" value={r.id} />
+                        <label className="text-xs font-medium">Date refunded
+                          <input type="date" name="occurredOn" required max={today} defaultValue={today} className={input} />
+                        </label>
+                        <label className="text-xs font-medium">How
+                          <input name="paymentMethod" required minLength={2} maxLength={60} placeholder="Added to payout" className={input} />
+                        </label>
+                        <SmallButton>Record refund of {formatAudPlain(r.amountCents)}</SmallButton>
+                      </form>
+                    </details>
+                  )}
+                  {r.feeStatus !== "refunded" && (
+                    <details>
+                      <summary className="cursor-pointer text-sm text-red-700">Cancel (mistake)</summary>
+                      <form action={correctLedgerEntry} className="mt-2 grid gap-2">
+                        <input type="hidden" name="userId" value={userId} />
+                        <input type="hidden" name="entryId" value={r.id} />
+                        <label className="text-xs font-medium">What was wrong
+                          <input name="reason" required minLength={5} maxLength={150} className={input} />
+                        </label>
+                        <SmallButton danger>Cancel {r.documentNumber}</SmallButton>
+                      </form>
+                    </details>
+                  )}
+                </span>
+              )}
+            </li>
+          ))}
+        </ul>
+      )}
+      {isSelf ? (
+        <p className="text-sm text-zinc-600">Someone else must record payments on your own account.</p>
+      ) : (
+        <form action={recordPoliceFee} className="grid gap-4 sm:grid-cols-2">
+          <input type="hidden" name="userId" value={userId} />
+          <p className="text-sm font-medium sm:col-span-2">Record a police check fee the host paid</p>
+          <label className="block text-sm font-medium">Amount (dollars)
+            <input name="amount" required inputMode="decimal" placeholder="59.90" className={input} />
+          </label>
+          <label className="block text-sm font-medium">Number of people checked
+            <input type="number" name="people" min={1} max={8} defaultValue={1} required className={input} />
+          </label>
+          <label className="block text-sm font-medium">Date paid
+            <input type="date" name="occurredOn" required max={today} defaultValue={today} className={input} />
+          </label>
+          <label className="block text-sm font-medium">How it was paid
+            <input name="paymentMethod" required minLength={2} maxLength={60} placeholder="Card, bank transfer" className={input} />
+          </label>
+          <div><SmallButton>Record fee</SmallButton></div>
+        </form>
+      )}
+    </div>
+  );
+}
+
+const formatAudPlain = (cents: number) => signedAud(cents).slice(1);
 
 function CheckBadge({ s }: { s: CheckSummary }) {
   if (s.state === "clear") {
