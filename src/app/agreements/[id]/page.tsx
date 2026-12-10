@@ -49,7 +49,7 @@ async function AgreementView({ params, searchParams }: PageProps<"/agreements/[i
   const data = await getAgreement(getDb(), me, id);
   if (!data) notFound();
   const q = await searchParams;
-  const { agreement: ag, signatures, role, otherContact, intact } = data;
+  const { agreement: ag, signatures, role, otherContact, contactsFrom, intact } = data;
   const hostSig = signatures.find((s) => s.role === "host");
   const studentSig = signatures.find((s) => s.role === "student");
   const booking = ag.status === "signed" ? await bookingForAgreement(getDb(), ag.id) : null;
@@ -64,7 +64,7 @@ async function AgreementView({ params, searchParams }: PageProps<"/agreements/[i
       <div className="mb-6 space-y-3 print:hidden">
         {typeof q.error === "string" && <Alert>{q.error}</Alert>}
         {q.sent && <Alert tone="info">Offer sent and signed by you. We&apos;ve emailed the student; they have 7 days to sign.</Alert>}
-        {q.signed && <Alert tone="info">Signed. The room is yours. Both of you can see each other&apos;s contact details below.</Alert>}
+        {q.signed && <Alert tone="info">Signed. The room is yours once the first rent is paid. Phone numbers and emails are shared when the stay starts; until then, use StudyNest messages.</Alert>}
         {q.withdrawn && <Alert tone="info">Offer withdrawn. The application is back on your shortlist.</Alert>}
       </div>
 
@@ -117,6 +117,9 @@ async function AgreementView({ params, searchParams }: PageProps<"/agreements/[i
         </section>
       )}
 
+      {!otherContact && contactsFrom && (
+        <p className="mt-6 text-sm text-zinc-600 print:hidden">Phone numbers and emails are shared on {new Intl.DateTimeFormat("en-AU", { day: "numeric", month: "long", year: "numeric", timeZone: "UTC" }).format(new Date(`${contactsFrom}T00:00:00Z`))}, when the stay starts and the first rent is paid. Until then, talk through StudyNest messages.</p>
+      )}
       {otherContact && (
         <section className="mt-6 rounded-2xl border border-brand-200 bg-brand-50 p-5 print:hidden">
           <h2 className="mb-1 font-semibold text-brand-900">{role === "host" ? "Your student's contact details" : role === "student" ? "Your host's contact details" : "Contact details"}</h2>

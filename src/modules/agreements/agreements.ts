@@ -9,7 +9,7 @@
 import { and, desc, eq, lt } from "drizzle-orm";
 import { z } from "zod";
 import type { Database } from "@/db/client";
-import { agreements, agreementSignatures, agreementTemplates, applications, auditLog, hostPayoutAccounts, listings, profiles, users } from "@/db/schema";
+import { agreements, agreementSignatures, agreementTemplates, applications, auditLog, bookings, hostPayoutAccounts, listings, profiles, users } from "@/db/schema";
 import { formatAud } from "@/lib/money";
 import type { Role } from "@/modules/auth/roles";
 import { createBooking, paymentTerms, planFor, SHORT_STAY_MAX_WEEKS } from "@/modules/bookings/bookings";
@@ -244,15 +244,19 @@ export async function getAgreement(db: Database, viewer: { id: string; roles: re
   const role = ag.hostId === viewer.id ? "host" : ag.studentId === viewer.id ? "student" : isStaff(viewer.roles) ? "staff" : null;
   if (!role) return null;
   const signatures = await db.select().from(agreementSignatures).where(eq(agreementSignatures.agreementId, id)).orderBy(agreementSignatures.signedAt);
+  // Phone and email are shared once the stay has started (signed, first rent paid,
+  // start date reached). Until then everything goes through StudyNest messages.
+  const [b] = ag.status === "signed" ? await db.select({ status: bookings.status, startsOn: bookings.startsOn }).from(bookings).where(eq(bookings.agreementId, ag.id)) : [];
+  const started = !!b && (b.status === "confirmed" || b.status === "completed") && b.startsOn <= today(now);
   const contacts =
-    ag.status === "signed" || role === "staff"
+    started || role === "staff"
       ? await db
           .select({ id: users.id, email: users.email, phone: profiles.phone })
           .from(users)
           .leftJoin(profiles, eq(profiles.userId, users.id))
           .where(eq(users.id, role === "host" ? ag.studentId : ag.hostId))
       : [];
-  return { agreement: ag, signatures, role, otherContact: contacts[0] ?? null, intact: sha256(ag.body) === ag.bodySha256 };
+  return { agreement: ag, signatures, role, otherContact: contacts[0] ?? null, contactsFrom: b && !started ? b.startsOn : null, intact: sha256(ag.body) === ag.bodySha256 };
 }
 
 export async function agreementForApplication(db: Database, applicationId: number, now = new Date()) {

@@ -52,7 +52,8 @@ test("a host makes an offer, the student signs, and contact details are shared",
   await page.getByRole("button", { name: "Sign and accept the room" }).click();
   await expect(page.getByText("Signed. The room is yours.")).toBeVisible();
   await expect(page.getByText("Signed by both")).toBeVisible();
-  await expect(page.getByText(/0498111222/)).toBeVisible();
+  await expect(page.getByText(/0498111222/)).toHaveCount(0);
+  await expect(page.getByText("Phone numbers and emails are shared on", { exact: false })).toBeVisible();
   for (const scheme of ["light", "dark"] as const) {
     await page.emulateMedia({ colorScheme: scheme });
     const axe = await new AxeBuilder({ page }).withTags(["wcag2a", "wcag2aa", "wcag21a", "wcag21aa", "wcag22aa"]).analyze();
@@ -60,7 +61,7 @@ test("a host makes an offer, the student signs, and contact details are shared",
   }
 
   await host.reload();
-  await expect(host.getByText(/0411222333/)).toBeVisible();
+  await expect(host.getByText(/0411222333/)).toHaveCount(0);
 
   // --- The booking: weekly rent, paid by card (switched off without a Stripe key here) ---
   await page.getByRole("link", { name: "Go to your booking" }).click();

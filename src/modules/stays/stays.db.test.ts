@@ -111,3 +111,19 @@ describe("problems", () => {
     expect((await issuesForBooking(db, { id: "staff1", roles: ["staff"] }, id))[0]).toMatchObject({ status: "resolved", resolution: "Host replaced the heater." });
   });
 });
+
+describe("messages between host and student", () => {
+  it("refuse rent bidding, and stay screened until the stay starts", async () => {
+    const { startEnquiry, sendMessage } = await import("@/modules/messaging/messaging");
+    const stu = { id: "stu", roles: ["student"] as const };
+    await expect(startEnquiry(db, stu, room, "I can pay $30 more a week than the listed rent", now)).rejects.toThrow(/rent bidding/);
+    const { conversationId } = await startEnquiry(db, stu, room, "Hi, is it quiet? Call me 0412 345 678", now);
+    const before = await sendMessage(db, { id: "host1", roles: ["host"] }, conversationId, "Yes, I'm at 7 Hidden Lane, it's a damn shit street though", now);
+    expect(before.message.body).not.toContain("Hidden Lane");
+    expect(before.message.body).toContain("****");
+    const id = await book(20, "2027-02-15");
+    await confirm(id);
+    const after = await sendMessage(db, { id: "host1", roles: ["host"] }, conversationId, "See you at 7 Hidden Lane, call 0498 111 222", at("2027-02-15"));
+    expect(after.message).toMatchObject({ masked: false, body: "See you at 7 Hidden Lane, call 0498 111 222" });
+  });
+});

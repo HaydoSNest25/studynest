@@ -9,7 +9,8 @@ import type { Database } from "@/db/client";
 import { applications, auditLog, campuses, listings, profiles, studentProfiles, users } from "@/db/schema";
 import { currentAssessment, rentBadge } from "@/modules/affordability/affordability";
 import type { Viewer } from "@/modules/messaging/messaging";
-import { maskContactDetails } from "@/modules/messaging/contact-details";
+import { screenMessage } from "@/modules/messaging/contact-details";
+import { RENT_BIDDING_REFUSAL } from "@/modules/messaging/messaging";
 import { getLiveListing } from "@/modules/search/search";
 import { getStudentProfile } from "@/modules/students/profile";
 import { verifiedStudents } from "@/modules/students/verification";
@@ -70,7 +71,10 @@ export async function applyForRoom(db: Database, student: Viewer, input: ApplyIn
   if (l.maxWeeks && input.weeks > l.maxWeeks) throw new ApplicationError(`The longest stay here is ${l.maxWeeks} weeks.`);
   const price = l.weeklyPriceCents;
   if (!price) throw new ApplicationError("That room isn't available any more.");
-  const { text } = maskContactDetails(input.message);
+  // Rent is always the listed price (stored on the application); offers of more are refused.
+  const screened = screenMessage(input.message);
+  if (screened.rentBidding) throw new ApplicationError(RENT_BIDDING_REFUSAL);
+  const { text } = screened;
   return db.transaction(async (tx) => {
     const [{ open }] = await tx
       .select({ open: count() })
@@ -128,7 +132,7 @@ export async function decideApplication(db: Database, hostId: string, input: z.i
     if (!UNDECIDED.includes(a.status)) throw new ApplicationError("That application is already closed.");
     if (input.decision === "shortlist" && a.status === "shortlisted") return { studentId: a.studentId, title: row.title, status: a.status };
     const status = input.decision === "shortlist" ? "shortlisted" : "declined";
-    const reason = input.decision === "decline" && input.reason ? maskContactDetails(input.reason).text : null;
+    const reason = input.decision === "decline" && input.reason ? screenMessage(input.reason).text : null;
     await tx
       .update(applications)
       .set({ status, declineReason: reason, decidedAt: status === "declined" ? now : null, updatedAt: now })
