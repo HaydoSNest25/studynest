@@ -14,7 +14,7 @@ import { reviewListingApplication } from "../../actions";
 import { AdminPage, Badge, Notice, sydney } from "../../ui";
 
 const yesNo = (v: boolean | null | undefined) => (v == null ? "—" : v ? "Yes" : "No");
-const box = "rounded-xl border border-zinc-200 bg-white p-6";
+const box = "rounded-xl border border-zinc-200 bg-surface p-6";
 
 function Item({ label, children }: { label: string; children: ReactNode }) {
   return (
@@ -134,7 +134,7 @@ async function Detail({ params, searchParams }: PageProps<"/admin/listings/[id]"
             <textarea name="note" rows={3} maxLength={2000} className="block w-full rounded-md border border-zinc-300 px-3 py-2 text-base" />
           </label>
           <div className="flex flex-wrap gap-2">
-            <button name="decision" value="approve" className="rounded-md bg-brand-600 px-4 py-2 text-sm font-medium text-white hover:bg-brand-700">Approve</button>
+            <button name="decision" value="approve" className="rounded-md bg-brand-600 px-4 py-2 text-sm font-medium text-white hover:bg-brand-hover">Approve</button>
             <button name="decision" value="request_changes" className="rounded-md px-4 py-2 text-sm font-medium text-brand-700 ring-1 ring-brand-200 hover:bg-brand-50">Ask for changes</button>
             <button name="decision" value="reject" className="rounded-md px-4 py-2 text-sm font-medium text-red-700 ring-1 ring-red-300 hover:bg-red-50">Don&apos;t approve</button>
           </div>

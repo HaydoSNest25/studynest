@@ -1,10 +1,11 @@
 import Link from "next/link";
 import { Logo, NAV } from "./site-header";
+import { ThemeSwitch } from "./theme-switch";
 import { Container } from "./ui";
 
 export function SiteFooter() {
   return (
-    <footer className="border-t border-zinc-200 bg-white py-12">
+    <footer className="border-t border-zinc-200 bg-surface py-12">
       <Container className="flex flex-col gap-8 md:flex-row md:items-start md:justify-between">
         <div className="max-w-sm">
           <Logo />
@@ -22,7 +23,10 @@ export function SiteFooter() {
         </nav>
       </Container>
       <Container>
-        <p className="mt-10 text-xs text-zinc-500">© StudyNest. Wagga Wagga, NSW.</p>
+        <div className="mt-10 flex flex-wrap items-center justify-between gap-4">
+          <p className="text-xs text-zinc-500">© StudyNest. Wagga Wagga, NSW.</p>
+          <ThemeSwitch />
+        </div>
       </Container>
     </footer>
   );

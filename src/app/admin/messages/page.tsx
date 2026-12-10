@@ -42,11 +42,11 @@ async function Inbox({ searchParams }: PageProps<"/admin/messages">) {
         </Link>
       </div>
       {rows.length === 0 ? (
-        <p className="rounded-xl border border-dashed border-zinc-300 bg-white p-6 text-center text-zinc-600">
+        <p className="rounded-xl border border-dashed border-zinc-300 bg-surface p-6 text-center text-zinc-600">
           {filter === "unread" ? "All caught up. Nothing needs a reply." : "No conversations here."}
         </p>
       ) : (
-        <ul className="divide-y divide-zinc-200 rounded-xl border border-zinc-200 bg-white">
+        <ul className="divide-y divide-zinc-200 rounded-xl border border-zinc-200 bg-surface">
           {rows.map((c) => (
             <li key={c.id}>
               <Link href={`/admin/messages/${c.id}`} className="flex items-center justify-between gap-4 p-4 hover:bg-zinc-50">

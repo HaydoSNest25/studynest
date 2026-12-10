@@ -31,13 +31,13 @@ async function Inbox() {
   return (
     <>
       {rows.length === 0 ? (
-        <div className="mb-6 rounded-2xl border border-dashed border-zinc-300 bg-white p-8 text-center">
+        <div className="mb-6 rounded-2xl border border-dashed border-zinc-300 bg-surface p-8 text-center">
           <Icon name="message" className="mx-auto size-8 text-zinc-400" />
           <p className="mt-2 font-medium text-zinc-900">No messages yet</p>
           <p className="text-sm text-zinc-600">Questions about hosting? Send us a message below.</p>
         </div>
       ) : (
-        <ul className="mb-6 divide-y divide-zinc-200 overflow-hidden rounded-2xl border border-zinc-200 bg-white shadow-sm">
+        <ul className="mb-6 divide-y divide-zinc-200 overflow-hidden rounded-2xl border border-zinc-200 bg-surface shadow-sm">
           {rows.map((c) => (
             <li key={c.id}>
               <Link href={`/host/messages/${c.id}`} className="flex items-center justify-between gap-4 p-4 hover:bg-zinc-50">

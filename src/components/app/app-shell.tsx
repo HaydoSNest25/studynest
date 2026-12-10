@@ -6,6 +6,7 @@ import { getDb } from "@/db";
 import { getCurrentUser } from "@/modules/auth/server";
 import { unreadCount } from "@/modules/messaging/messaging";
 import { Logo } from "../site-header";
+import { ThemeSwitch } from "../theme-switch";
 import { Container } from "../ui";
 import { Icon, type IconName } from "./icons";
 import { NavLink } from "./nav-link";
@@ -62,7 +63,7 @@ async function Nav() {
           Menu
           <Badge n={nav.items.reduce((n, i) => n + (i.badge ?? 0), 0)} />
         </summary>
-        <nav aria-label="Your StudyNest (mobile)" className="absolute inset-x-0 top-full border-b border-zinc-200 bg-white shadow-lg">
+        <nav aria-label="Your StudyNest (mobile)" className="absolute inset-x-0 top-full border-b border-zinc-200 bg-surface shadow-lg">
           <Container className="flex flex-col gap-1 py-3">
             {nav.items.map((i) => (
               <NavLink key={i.href} href={i.href} exact={i.exact} className="rounded-lg py-3">
@@ -81,8 +82,8 @@ async function Nav() {
 export function AppShell({ children, width = "max-w-4xl" }: { children: ReactNode; width?: string }) {
   return (
     <>
-      <header className="sticky top-0 z-30 border-b border-zinc-200/80 bg-white/90 backdrop-blur print:hidden">
-        <a href="#main" className="sr-only focus:not-sr-only focus:absolute focus:left-4 focus:top-4 focus:rounded focus:bg-white focus:px-3 focus:py-2">
+      <header className="sticky top-0 z-30 border-b border-zinc-200/80 bg-surface/90 backdrop-blur print:hidden">
+        <a href="#main" className="sr-only focus:not-sr-only focus:absolute focus:left-4 focus:top-4 focus:rounded focus:bg-surface focus:px-3 focus:py-2">
           Skip to content
         </a>
         <Container className="relative flex h-16 items-center justify-between gap-6">
@@ -95,13 +96,16 @@ export function AppShell({ children, width = "max-w-4xl" }: { children: ReactNod
       <main id="main" className="flex-1 bg-zinc-50 py-8 sm:py-12 print:bg-white print:py-0">
         <Container className={width}>{children}</Container>
       </main>
-      <footer className="border-t border-zinc-200 bg-white py-6 text-sm text-zinc-500 print:hidden">
+      <footer className="border-t border-zinc-200 bg-surface py-6 text-sm text-zinc-500 print:hidden">
         <Container className="flex flex-wrap items-center justify-between gap-3">
           <p>© StudyNest · Wagga Wagga, NSW</p>
-          <nav aria-label="Help" className="flex gap-5">
-            <Link href="/faq" className="hover:text-brand-700">FAQ</Link>
-            <Link href="/contact" className="hover:text-brand-700">Contact us</Link>
-          </nav>
+          <div className="flex flex-wrap items-center gap-5">
+            <nav aria-label="Help" className="flex gap-5">
+              <Link href="/faq" className="hover:text-brand-700">FAQ</Link>
+              <Link href="/contact" className="hover:text-brand-700">Contact us</Link>
+            </nav>
+            <ThemeSwitch />
+          </div>
         </Container>
       </footer>
     </>
@@ -124,7 +128,7 @@ export function PageHeader({ title, intro, children }: { title: string; intro?: 
 /** A white panel with an optional icon heading. */
 export function Panel({ title, icon, children, className = "", id }: { title?: ReactNode; icon?: IconName; children: ReactNode; className?: string; id?: string }) {
   return (
-    <section aria-labelledby={title && id ? id : undefined} className={`rounded-2xl border border-zinc-200 bg-white p-5 shadow-sm sm:p-6 ${className}`}>
+    <section aria-labelledby={title && id ? id : undefined} className={`rounded-2xl border border-zinc-200 bg-surface p-5 shadow-sm sm:p-6 ${className}`}>
       {title && (
         <h2 id={id} className="mb-4 flex items-center gap-2.5 text-lg font-semibold text-zinc-900">
           {icon && (

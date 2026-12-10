@@ -27,11 +27,11 @@ async function Reports({ searchParams }: PageProps<"/admin/messages/reports">) {
         it as it is. Either way the report closes and is logged.
       </p>
       {rows.length === 0 ? (
-        <p className="rounded-xl border border-dashed border-zinc-300 bg-white p-6 text-center text-zinc-600">No reports to review.</p>
+        <p className="rounded-xl border border-dashed border-zinc-300 bg-surface p-6 text-center text-zinc-600">No reports to review.</p>
       ) : (
         <ul className="space-y-4">
           {rows.map((r) => (
-            <li key={r.id} className="rounded-xl border border-zinc-200 bg-white p-5">
+            <li key={r.id} className="rounded-xl border border-zinc-200 bg-surface p-5">
               <p className="mb-2 text-sm text-zinc-500">
                 Reported by {r.reporterName ?? "a deleted account"} · {sydney(r.createdAt)} ·{" "}
                 <Badge tone={r.kind === "support" ? "grey" : "amber"}>{r.kind === "support" ? "Team conversation" : "Student enquiry"}</Badge>

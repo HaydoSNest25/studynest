@@ -37,7 +37,7 @@ async function Report() {
           ["Approved hosts", total.hosts],
           ["Hosts in the pipeline", total.pipeline],
         ].map(([label, value]) => (
-          <div key={label} className="rounded-xl border border-zinc-200 bg-white p-5">
+          <div key={label} className="rounded-xl border border-zinc-200 bg-surface p-5">
             <dt className="text-sm text-zinc-600">{label}</dt>
             <dd className="mt-1 font-display text-3xl font-bold tabular-nums">{value}</dd>
           </div>
@@ -46,7 +46,7 @@ async function Report() {
       {rows.length === 0 ? (
         <p className="rounded-xl border border-dashed border-zinc-300 p-8 text-center text-zinc-600">No hosts have named a town yet.</p>
       ) : (
-        <div className="overflow-x-auto rounded-xl border border-zinc-200 bg-white">
+        <div className="overflow-x-auto rounded-xl border border-zinc-200 bg-surface">
           <table className="min-w-full divide-y divide-zinc-200 text-sm">
             <caption className="sr-only">Hosts and rooms by town</caption>
             <thead className="bg-zinc-50">

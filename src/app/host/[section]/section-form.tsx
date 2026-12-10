@@ -6,7 +6,7 @@ import { saveHostSection } from "../actions";
 import { Choice, Select, TextArea, TextField, YES_NO } from "../fields";
 import { AUTHORITY, PROPERTY_TYPES } from "../labels";
 
-const primary = "rounded-md bg-brand-600 px-5 py-2.5 font-medium text-white hover:bg-brand-700 disabled:opacity-50";
+const primary = "rounded-md bg-brand-600 px-5 py-2.5 font-medium text-white hover:bg-brand-hover disabled:opacity-50";
 const secondary = "rounded-md px-5 py-2.5 font-medium text-brand-700 ring-1 ring-brand-200 hover:bg-brand-50 disabled:opacity-50";
 
 export function SectionForm({ section, defaults }: { section: Section; defaults: Record<string, string> }) {

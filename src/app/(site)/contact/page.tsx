@@ -19,7 +19,7 @@ export default function ContactPage() {
         </Lead>
       </Section>
       <Section>
-        <div className="max-w-2xl rounded-2xl border border-zinc-200 bg-white p-6 sm:p-8">
+        <div className="max-w-2xl rounded-2xl border border-zinc-200 bg-surface p-6 sm:p-8">
           <ContactForm />
         </div>
       </Section>

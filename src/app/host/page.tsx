@@ -119,7 +119,7 @@ async function Overview({ searchParams }: PageProps<"/host">) {
 
       {approved && <ApprovedHost rows={rows} account={account} stripeOn={stripeOn} />}
 
-      <details open={!approved} className="group mb-6 rounded-2xl border border-zinc-200 bg-white shadow-sm">
+      <details open={!approved} className="group mb-6 rounded-2xl border border-zinc-200 bg-surface shadow-sm">
         <summary className="flex cursor-pointer list-none items-center justify-between gap-3 p-5 sm:p-6 [&::-webkit-details-marker]:hidden">
           <span className="text-lg font-semibold">
             Your details <span className="font-normal text-zinc-500">({done} of {SECTIONS.length} done)</span>
@@ -194,7 +194,7 @@ async function Overview({ searchParams }: PageProps<"/host">) {
             <button
               type="submit"
               disabled={!state.readyToSubmit}
-              className="rounded-full bg-brand-600 px-6 py-3 font-semibold text-white shadow-sm hover:bg-brand-700 disabled:cursor-not-allowed disabled:opacity-50"
+              className="rounded-full bg-brand-600 px-6 py-3 font-semibold text-white shadow-sm hover:bg-brand-hover disabled:cursor-not-allowed disabled:opacity-50"
             >
               Send my details for review
             </button>
@@ -225,8 +225,8 @@ function Journey({ steps }: { steps: JourneyStep[] }) {
                 step.state === "done"
                   ? "bg-brand-600 text-white"
                   : step.state === "current"
-                    ? "bg-white text-brand-700 ring-2 ring-brand-600"
-                    : "bg-white text-zinc-400 ring-1 ring-zinc-300"
+                    ? "bg-surface text-brand-700 ring-2 ring-brand-600"
+                    : "bg-surface text-zinc-400 ring-1 ring-zinc-300"
               }`}
             >
               {step.state === "done" ? <Icon name="check" className="size-4" /> : i + 1}
@@ -384,7 +384,7 @@ async function ApprovedHost({ rows, account, stripeOn }: { rows: HostListing[]; 
 
 function Stat({ icon, label, value, note }: { icon: IconName; label: string; value: string; note: string }) {
   return (
-    <div className="rounded-2xl border border-zinc-200 bg-white p-5 shadow-sm">
+    <div className="rounded-2xl border border-zinc-200 bg-surface p-5 shadow-sm">
       <dt className="flex items-center gap-2 text-sm text-zinc-600">
         <Icon name={icon} className="size-4 text-brand-700" />
         {label}
@@ -461,7 +461,7 @@ const PAYOUT_INFO = {
   ready: { label: "✓ Ready to receive rent", tone: "text-brand-700" },
 } as const;
 
-const button = "rounded-full bg-brand-600 px-5 py-2.5 text-sm font-semibold text-white shadow-sm hover:bg-brand-700";
+const button = "rounded-full bg-brand-600 px-5 py-2.5 text-sm font-semibold text-white shadow-sm hover:bg-brand-hover";
 const quiet = "rounded-full px-5 py-2.5 text-sm font-semibold text-brand-700 ring-1 ring-brand-200 hover:bg-brand-50";
 
 function Payouts({ account, managementFeeBps }: { account: PayoutAccount | null; managementFeeBps: number }) {

@@ -59,7 +59,7 @@ async function Content({ params }: PageProps<"/host/[section]">) {
       </div>
       <h1 className="mt-4 mb-2 font-display text-3xl font-bold tracking-tight">{info.title}</h1>
       <p className="mb-6 text-zinc-600"><strong>Why we ask:</strong> {info.why}</p>
-      <div className="rounded-xl border border-zinc-200 bg-white p-6">
+      <div className="rounded-xl border border-zinc-200 bg-surface p-6">
         <SectionForm section={section} defaults={defaults} />
       </div>
     </>

@@ -2,6 +2,15 @@
 
 Newest first. Each entry: date, decision, who approved, why, cost.
 
+## D-015 · 10 Dec 2026 · Dark mode and accessibility bar (Claude, within Hayden's host polish ask)
+Dark mode follows the device setting, with an Auto / Light / Dark switch in the footer (kept in the
+browser's localStorage only; an inline head script applies it before paint). Pages keep the same
+colour names; `src/app/globals.css` points them at dark values in dark mode, so no `dark:` classes are
+needed. Role tokens stay fixed in both modes: `surface` (cards; use instead of `bg-white`),
+`brand-hover`, `brand-deep`, `on-brand`. Buttons stay the logo teal with white text. Print is always
+light. Bar: every public and host page passes axe WCAG 2.2 AA in light and dark
+(`tests/e2e/a11y.spec.ts`); visible focus ring; reduced motion respected.
+
 ## D-014 · 10 Dec 2026 · Money ledger, receipts and GST wording (Claude, within Hayden's host build-out ask)
 - Every amount between StudyNest and a host goes in an append-only ledger (`ledger_entries`, database
   trigger): integer cents, a numbered document (SN-000001...), corrections as new entries, never edits.

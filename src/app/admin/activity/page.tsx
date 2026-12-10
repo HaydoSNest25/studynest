@@ -80,7 +80,7 @@ async function Activity({ searchParams }: PageProps<"/admin/activity">) {
       <p className="mb-4 text-sm text-zinc-600">
         Every important action, newest first. Entries can&apos;t be edited or deleted, even by an administrator.
       </p>
-      <div className="overflow-x-auto rounded-xl border border-zinc-200 bg-white">
+      <div className="overflow-x-auto rounded-xl border border-zinc-200 bg-surface">
         <table className="w-full text-left text-sm">
           <thead className="bg-zinc-50 text-zinc-600">
             <tr>

@@ -88,7 +88,7 @@ const STATE: Record<PayoutState, { label: string; tone: string }> = {
   ready: { label: "Ready to receive rent", tone: "bg-brand-50 text-brand-800 ring-brand-200" },
 };
 
-const button = "rounded-full bg-brand-600 px-5 py-2.5 text-sm font-semibold text-white shadow-sm hover:bg-brand-700";
+const button = "rounded-full bg-brand-600 px-5 py-2.5 text-sm font-semibold text-white shadow-sm hover:bg-brand-hover";
 const quiet = "rounded-full px-5 py-2.5 text-sm font-semibold text-brand-700 ring-1 ring-brand-200 hover:bg-brand-50";
 const pill = "inline-flex items-center rounded-full px-2.5 py-0.5 text-xs font-semibold ring-1 ring-inset";
 

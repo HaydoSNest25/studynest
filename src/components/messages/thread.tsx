@@ -35,15 +35,15 @@ export function Thread({
         return (
           <li key={m.id} className={`flex flex-col ${mine ? "items-end" : "items-start"}`}>
             <div
-              className={`max-w-[85%] rounded-2xl px-4 py-3 ${mine ? "rounded-br-sm bg-brand-600 text-white" : "rounded-bl-sm border border-zinc-200 bg-white"} ${m.hiddenAt ? "opacity-60" : ""}`}
+              className={`max-w-[85%] rounded-2xl px-4 py-3 ${mine ? "rounded-br-sm bg-brand-600 text-white" : "rounded-bl-sm border border-zinc-200 bg-surface"} ${m.hiddenAt ? "opacity-60" : ""}`}
             >
-              <p className={`mb-1 text-xs font-medium ${mine ? "text-brand-100" : "text-zinc-500"}`}>
+              <p className={`mb-1 text-xs font-medium ${mine ? "text-on-brand" : "text-zinc-500"}`}>
                 {mine ? "You" : who} · <time dateTime={m.createdAt.toISOString()}>{when(m.createdAt)}</time>
               </p>
               <p className="whitespace-pre-wrap break-words">{m.body}</p>
               {m.hiddenAt && <p className="mt-2 text-xs font-medium">Hidden by our team. Only staff can see this.</p>}
               {m.masked && (
-                <p className={`mt-2 text-xs ${mine ? "text-brand-100" : "text-zinc-500"}`}>
+                <p className={`mt-2 text-xs ${mine ? "text-on-brand" : "text-zinc-500"}`}>
                   Contact details are hidden until a booking is confirmed, to keep everyone safe.
                 </p>
               )}

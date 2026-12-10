@@ -17,13 +17,127 @@
   --color-brand-800: #014750;
   --color-brand-900: #012c32;
 
+  /* Roles that must stay the same in light and dark mode (white text sits on them). */
+  --color-surface: #ffffff; /* cards, panels, header */
+  --color-brand-hover: #02616f; /* button hover */
+  --color-brand-deep: #014750; /* dark brand bands with white text */
+  --color-on-brand: #d5eef1; /* softer light text on brand-600 or brand-deep */
+
   --font-sans: var(--font-body), system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
   --font-display: var(--font-heading), var(--font-body), system-ui, sans-serif;
 }
 
 :root {
+  color-scheme: light;
   --background: #ffffff;
   --foreground: #171717;
+}
+
+/*
+ * Dark mode. Pages use the same colour names in both modes; in dark mode those
+ * names point at dark-friendly values. It follows the device setting unless the
+ * person picks Light or Dark (stored on their device, see ThemeSwitch). Paper is
+ * always printed in light mode.
+ */
+@media screen {
+  :root[data-theme="dark"] {
+  color-scheme: dark;
+  --background: #0e1113;
+  --foreground: #eef1f3;
+  --color-surface: #171b1e;
+
+  --color-zinc-50: #1c2125;
+  --color-zinc-100: #232a2f;
+  --color-zinc-200: #313a40;
+  --color-zinc-300: #435058;
+  --color-zinc-400: #7d8a92;
+  --color-zinc-500: #a3aeb5;
+  --color-zinc-600: #bcc5cb;
+  --color-zinc-700: #d3d9dd;
+  --color-zinc-800: #e6eaec;
+  --color-zinc-900: #f3f5f6;
+  --color-zinc-950: #fafbfb;
+
+  /* brand-600 stays the logo teal: it is the button colour, with white text. */
+  --color-brand-50: #0d2a2f;
+  --color-brand-100: #103840;
+  --color-brand-200: #17505a;
+  --color-brand-300: #2a6f7a;
+  --color-brand-400: #3aa2b0;
+  --color-brand-500: #4fb6c3;
+  --color-brand-700: #6fd0dc;
+  --color-brand-800: #9fe1e9;
+  --color-brand-900: #cdf1f5;
+
+  --color-amber-50: #2b2110;
+  --color-amber-100: #3a2c12;
+  --color-amber-200: #5a4317;
+  --color-amber-300: #7a5a1c;
+  --color-amber-700: #f3c66b;
+  --color-amber-800: #f6d28a;
+  --color-amber-900: #f9e0ae;
+  --color-amber-950: #fcefd2;
+
+  --color-red-50: #2d1416;
+  --color-red-100: #3d1a1d;
+  --color-red-200: #5c2328;
+  --color-red-300: #7d2f35;
+  --color-red-600: #f08a8a;
+  --color-red-700: #f4a3a3;
+  --color-red-800: #f7baba;
+  --color-red-900: #fad1d1;
+  --color-red-950: #fde6e6;
+  }
+}
+@media screen and (prefers-color-scheme: dark) {
+  :root:not([data-theme="light"]) {
+  color-scheme: dark;
+  --background: #0e1113;
+  --foreground: #eef1f3;
+  --color-surface: #171b1e;
+
+  --color-zinc-50: #1c2125;
+  --color-zinc-100: #232a2f;
+  --color-zinc-200: #313a40;
+  --color-zinc-300: #435058;
+  --color-zinc-400: #7d8a92;
+  --color-zinc-500: #a3aeb5;
+  --color-zinc-600: #bcc5cb;
+  --color-zinc-700: #d3d9dd;
+  --color-zinc-800: #e6eaec;
+  --color-zinc-900: #f3f5f6;
+  --color-zinc-950: #fafbfb;
+
+  /* brand-600 stays the logo teal: it is the button colour, with white text. */
+  --color-brand-50: #0d2a2f;
+  --color-brand-100: #103840;
+  --color-brand-200: #17505a;
+  --color-brand-300: #2a6f7a;
+  --color-brand-400: #3aa2b0;
+  --color-brand-500: #4fb6c3;
+  --color-brand-700: #6fd0dc;
+  --color-brand-800: #9fe1e9;
+  --color-brand-900: #cdf1f5;
+
+  --color-amber-50: #2b2110;
+  --color-amber-100: #3a2c12;
+  --color-amber-200: #5a4317;
+  --color-amber-300: #7a5a1c;
+  --color-amber-700: #f3c66b;
+  --color-amber-800: #f6d28a;
+  --color-amber-900: #f9e0ae;
+  --color-amber-950: #fcefd2;
+
+  --color-red-50: #2d1416;
+  --color-red-100: #3d1a1d;
+  --color-red-200: #5c2328;
+  --color-red-300: #7d2f35;
+  --color-red-600: #f08a8a;
+  --color-red-700: #f4a3a3;
+  --color-red-800: #f7baba;
+  --color-red-900: #fad1d1;
+  --color-red-950: #fde6e6;
+  }
 }
 
 body {
@@ -41,4 +155,22 @@ h1,
 h2,
 h3 {
   font-family: var(--font-display);
+}
+
+/* A clear keyboard focus ring everywhere (fields that draw their own ring opt out with outline-none). */
+:focus-visible {
+  outline: 2px solid var(--color-brand-600);
+  outline-offset: 2px;
+}
+
+/* People who ask their device for less motion get none. */
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+    scroll-behavior: auto !important;
+  }
 }

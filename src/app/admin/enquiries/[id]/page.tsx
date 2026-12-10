@@ -27,7 +27,7 @@ async function Detail({ params, searchParams }: PageProps<"/admin/enquiries/[id]
   return (
     <>
       <Notice searchParams={await searchParams} />
-      <div className="max-w-3xl rounded-xl border border-zinc-200 bg-white p-6">
+      <div className="max-w-3xl rounded-xl border border-zinc-200 bg-surface p-6">
         <div className="mb-4 flex flex-wrap items-center gap-3">
           <Badge tone={e.status === "new" ? "amber" : e.status === "closed" ? "grey" : "brand"}>{STATUS_LABELS[e.status]}</Badge>
           <span className="text-sm text-zinc-500">#{e.id} · {sydney(e.createdAt)}</span>

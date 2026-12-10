@@ -21,8 +21,8 @@ export function Logo({ className = "" }: { className?: string }) {
 
 export function SiteHeader() {
   return (
-    <header className="sticky top-0 z-30 border-b border-zinc-200/80 bg-white/90 backdrop-blur">
-      <a href="#main" className="sr-only focus:not-sr-only focus:absolute focus:left-4 focus:top-4 focus:rounded focus:bg-white focus:px-3 focus:py-2">
+    <header className="sticky top-0 z-30 border-b border-zinc-200/80 bg-surface/90 backdrop-blur">
+      <a href="#main" className="sr-only focus:not-sr-only focus:absolute focus:left-4 focus:top-4 focus:rounded focus:bg-surface focus:px-3 focus:py-2">
         Skip to content
       </a>
       <Container className="flex h-18 items-center justify-between gap-6 py-3">
@@ -51,7 +51,7 @@ export function SiteHeader() {
             </svg>
             Menu
           </summary>
-          <nav aria-label="Mobile" className="absolute inset-x-0 top-full border-b border-zinc-200 bg-white shadow-lg">
+          <nav aria-label="Mobile" className="absolute inset-x-0 top-full border-b border-zinc-200 bg-surface shadow-lg">
             <Container className="flex flex-col py-4">
               {NAV.map((item) => (
                 <Link key={item.href} href={item.href} className="border-b border-zinc-100 py-3 text-lg font-medium">

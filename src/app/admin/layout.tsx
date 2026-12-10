@@ -28,11 +28,11 @@ export default function AdminLayout({ children }: LayoutProps<"/admin">) {
         </div>
         <nav aria-label="Admin" className="flex gap-1 overflow-x-auto px-3 pb-3 md:flex-col md:pb-5">
           {NAV.map((item) => (
-            <Link key={item.href} href={item.href} className="whitespace-nowrap rounded-md px-3 py-2 text-sm font-medium text-zinc-700 hover:bg-white hover:text-brand-700">
+            <Link key={item.href} href={item.href} className="whitespace-nowrap rounded-md px-3 py-2 text-sm font-medium text-zinc-700 hover:bg-surface hover:text-brand-700">
               {item.label}
             </Link>
           ))}
-          <Link href="/account" className="whitespace-nowrap rounded-md px-3 py-2 text-sm text-zinc-500 hover:bg-white md:mt-4">
+          <Link href="/account" className="whitespace-nowrap rounded-md px-3 py-2 text-sm text-zinc-500 hover:bg-surface md:mt-4">
             Your account
           </Link>
         </nav>

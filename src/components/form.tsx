@@ -35,7 +35,7 @@ export function Button({ children, ...props }: ComponentProps<"button">) {
   return (
     <button
       {...props}
-      className="w-full rounded-md bg-brand-600 px-4 py-2 text-base font-medium text-white hover:bg-brand-700 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand-600 disabled:opacity-50"
+      className="w-full rounded-md bg-brand-600 px-4 py-2 text-base font-medium text-white hover:bg-brand-hover focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand-600 disabled:opacity-50"
     >
       {children}
     </button>

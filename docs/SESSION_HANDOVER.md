@@ -1,5 +1,15 @@
 # Session handover
 
+## Latest: 10 Dec 2026 evening (Stripe payouts live in test mode, dark mode)
+- Stripe: new Connect platforms must use Accounts v2. Host accounts are created with
+  `/v2/core/accounts` (Standard-like: full dashboard, Stripe collects fees and covers losses); onboarding
+  links and status reads use v1 (`/v1/account_links`, `/v1/accounts/{id}`), which Stripe accepts for v2
+  accounts (the v2 link endpoint rejected `configurations`). Stripe errors log code, field, request id
+  and a PII-masked reason (`StripeError.logDetail`). Payout states: not_started, in_progress,
+  reviewing (sent, Stripe checking), action_needed, ready. Hayden's Stripe is a sandbox named
+  "StudyNest Pty Ltd sandbox"; the Stripe MCP connector only sees the LIVE account, don't use it.
+- Dark mode + a11y: D-015. Use `bg-surface`, never `bg-white`, for cards.
+
 ## Last session: 10 Dec 2026 (milestones 3 to 6, Phase 1 complete)
 - Milestone 6: CSP in `next.config.ts` (D-008), `tests/e2e/fixtures.ts` fails any browser test on a
   blocked resource or script error (import `test` from there, not from @playwright/test).

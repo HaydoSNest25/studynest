@@ -34,14 +34,14 @@ async function Settings({ searchParams }: PageProps<"/admin/settings">) {
       <Notice searchParams={await searchParams} />
       <div className="mb-8 grid gap-4 sm:grid-cols-2">
         {(Object.keys(LABELS) as (keyof typeof LABELS)[]).map((k) => (
-          <div key={k} className="rounded-xl border border-zinc-200 bg-white p-5">
+          <div key={k} className="rounded-xl border border-zinc-200 bg-surface p-5">
             <p className="text-sm text-zinc-600">{LABELS[k]} in force now</p>
             <p className="mt-1 font-display text-3xl font-bold">{current(k) ? pct(current(k)!.valueBps) : "Not set"}</p>
           </div>
         ))}
       </div>
 
-      <section className="mb-10 max-w-xl rounded-xl border border-zinc-200 bg-white p-6">
+      <section className="mb-10 max-w-xl rounded-xl border border-zinc-200 bg-surface p-6">
         <h2 className="mb-1 text-lg font-bold">Schedule a change</h2>
         <p className="mb-4 text-sm text-zinc-600">
           Changes start at midnight Sydney time on the date you choose. Past rates are kept, so earlier payments always use
@@ -68,7 +68,7 @@ async function Settings({ searchParams }: PageProps<"/admin/settings">) {
             <input name="reason" required minLength={5} maxLength={500} placeholder="e.g. Launch pricing approved by Hayden" className={field} />
           </label>
           <div className="sm:col-span-2">
-            <button type="submit" className="rounded-md bg-brand-600 px-4 py-2 font-medium text-white hover:bg-brand-700">
+            <button type="submit" className="rounded-md bg-brand-600 px-4 py-2 font-medium text-white hover:bg-brand-hover">
               Schedule change
             </button>
           </div>
@@ -76,7 +76,7 @@ async function Settings({ searchParams }: PageProps<"/admin/settings">) {
       </section>
 
       <h2 className="mb-3 text-lg font-bold">History</h2>
-      <div className="overflow-x-auto rounded-xl border border-zinc-200 bg-white">
+      <div className="overflow-x-auto rounded-xl border border-zinc-200 bg-surface">
         <table className="w-full text-left text-sm">
           <thead className="bg-zinc-50 text-zinc-600">
             <tr>
@@ -104,7 +104,7 @@ async function Settings({ searchParams }: PageProps<"/admin/settings">) {
           </tbody>
         </table>
       </div>
-      <section className="mt-10 max-w-xl rounded-xl border border-zinc-200 bg-white p-6">
+      <section className="mt-10 max-w-xl rounded-xl border border-zinc-200 bg-surface p-6">
         <h2 className="mb-1 font-semibold">Student places per host</h2>
         <p className="mb-4 text-sm text-zinc-600">
           Now: <strong>{roomLimit}</strong>. The most students one host can offer places to, across all their listings.
@@ -118,10 +118,10 @@ async function Settings({ searchParams }: PageProps<"/admin/settings">) {
           <label className="block text-sm font-medium">Reason
             <input name="reason" maxLength={500} className={field} />
           </label>
-          <div><button type="submit" className="rounded-md bg-brand-600 px-4 py-2 text-sm font-medium text-white hover:bg-brand-700">Change limit</button></div>
+          <div><button type="submit" className="rounded-md bg-brand-600 px-4 py-2 text-sm font-medium text-white hover:bg-brand-hover">Change limit</button></div>
         </form>
       </section>
-      <section className="mt-10 max-w-xl rounded-xl border border-zinc-200 bg-white p-6">
+      <section className="mt-10 max-w-xl rounded-xl border border-zinc-200 bg-surface p-6">
         <h2 className="mb-1 font-semibold">GST registration</h2>
         <p className="mb-4 text-sm text-zinc-600">
           Now: <strong>{gstRegistered ? "registered for GST" : "not registered for GST"}</strong>. While not registered,
@@ -140,7 +140,7 @@ async function Settings({ searchParams }: PageProps<"/admin/settings">) {
           <label className="block text-sm font-medium">Reason
             <input name="reason" maxLength={500} className={field} />
           </label>
-          <div><button type="submit" className="rounded-md bg-brand-600 px-4 py-2 text-sm font-medium text-white hover:bg-brand-700">Save GST registration</button></div>
+          <div><button type="submit" className="rounded-md bg-brand-600 px-4 py-2 text-sm font-medium text-white hover:bg-brand-hover">Save GST registration</button></div>
         </form>
       </section>
     </>

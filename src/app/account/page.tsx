@@ -31,7 +31,7 @@ function Row({ label, children }: { label: string; children: React.ReactNode }) 
 
 function Shortcut({ href, icon, title, text }: { href: string; icon: "home" | "grid"; title: string; text: string }) {
   return (
-    <Link href={href} className="group flex items-center gap-4 rounded-2xl border border-zinc-200 bg-white p-5 shadow-sm transition hover:border-brand-300 hover:shadow">
+    <Link href={href} className="group flex items-center gap-4 rounded-2xl border border-zinc-200 bg-surface p-5 shadow-sm transition hover:border-brand-300 hover:shadow">
       <span className="flex size-11 shrink-0 items-center justify-center rounded-xl bg-brand-50 text-brand-700">
         <Icon name={icon} className="size-6" />
       </span>

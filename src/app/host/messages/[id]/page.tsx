@@ -41,7 +41,7 @@ async function Conversation({ params, searchParams }: PageProps<"/host/messages/
       </p>
       {typeof q.error === "string" && <Alert>{q.error}</Alert>}
       {q.reported && <Alert tone="info">Thanks. Our team will look at that message.</Alert>}
-      <div className="mb-6 rounded-2xl border border-zinc-200 bg-white p-4 shadow-sm sm:p-6">
+      <div className="mb-6 rounded-2xl border border-zinc-200 bg-surface p-4 shadow-sm sm:p-6">
         <Thread
           messages={data.messages}
           viewerId={me.id}
@@ -64,11 +64,11 @@ async function Conversation({ params, searchParams }: PageProps<"/host/messages/
         />
       </div>
       {c.status === "closed" ? (
-        <p className="rounded-2xl border border-zinc-200 bg-white p-5 text-zinc-600 shadow-sm">
+        <p className="rounded-2xl border border-zinc-200 bg-surface p-5 text-zinc-600 shadow-sm">
           This conversation is closed. <Link href="/host/messages" className="text-brand-700 underline">Start a new one</Link> if you need more help.
         </p>
       ) : (
-        <div className="rounded-2xl border border-zinc-200 bg-white p-5 shadow-sm">
+        <div className="rounded-2xl border border-zinc-200 bg-surface p-5 shadow-sm">
           <ComposeForm action={replyToConversation} hidden={{ conversationId: String(c.id) }} submitLabel="Send reply" />
         </div>
       )}
