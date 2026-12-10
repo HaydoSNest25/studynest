@@ -5,7 +5,8 @@
 import { and, desc, eq, gt, inArray, isNull, or, sql } from "drizzle-orm";
 import { z } from "zod";
 import type { Database } from "@/db/client";
-import { auditLog, conversationReads, conversations, messageReports, messages, users } from "@/db/schema";
+import { auditLog, conversationReads, conversations, listings, messageReports, messages, users } from "@/db/schema";
+import { isListingLive } from "@/modules/search/search";
 import type { Role } from "@/modules/auth/roles";
 import { maskContactDetails } from "./contact-details";
 
@@ -304,4 +305,52 @@ export async function supportRecipient(db: Database, conversationId: number) {
     .where(and(eq(conversations.id, conversationId), eq(conversations.kind, "support")));
   if (!row) return null;
   return { email: row.email, name: row.name, subject: row.subject, path: row.hostId ? `/host/messages/${conversationId}` : "/account" };
+}
+
+// ---- Student enquiries about a room (milestone 19) ----
+
+export const enquirySchema = z.object({ body });
+
+/**
+ * A student asks the host about a live room. Reuses their open conversation about
+ * the same room if there is one. Contact details are masked, as in every enquiry.
+ */
+export async function startEnquiry(db: Database, student: Viewer, listingId: number, text: string, now = new Date()) {
+  if (!student.roles.includes("student")) throw new MessagingError("Only students can ask hosts about a room.");
+  const [l] = await db.select({ id: listings.id, hostId: listings.hostId, title: listings.title }).from(listings).where(eq(listings.id, listingId));
+  if (!l || !(await isListingLive(db, listingId))) throw new MessagingError("That room isn't available any more.");
+  if (l.hostId === student.id) throw new MessagingError("That's your own room.");
+  const [existing] = await db
+    .select({ id: conversations.id })
+    .from(conversations)
+    .where(and(eq(conversations.kind, "enquiry"), eq(conversations.studentId, student.id), eq(conversations.listingId, listingId), eq(conversations.status, "open")))
+    .limit(1);
+  if (existing) {
+    const sent = await sendMessage(db, student, existing.id, text, now);
+    return { conversationId: existing.id, hostId: l.hostId, subject: sent.conversation.subject };
+  }
+  await assertNotFlooding(db, student.id, now);
+  const subject = `Question about: ${(l.title ?? "a room").slice(0, 100)}`;
+  const { text: stored, masked } = maskContactDetails(text);
+  const id = await db.transaction(async (tx) => {
+    const [c] = await tx
+      .insert(conversations)
+      .values({ kind: "enquiry", hostId: l.hostId, studentId: student.id, listingId, subject, lastMessageAt: now, createdAt: now })
+      .returning({ id: conversations.id });
+    const [m] = await tx.insert(messages).values({ conversationId: c!.id, senderId: student.id, body: stored, masked, createdAt: now }).returning({ id: messages.id });
+    await markRead(tx, c!.id, student.id, m!.id);
+    await tx.insert(auditLog).values({ actorUserId: student.id, action: "enquiry.started", entityType: "listing", entityId: String(listingId) });
+    return c!.id;
+  });
+  return { conversationId: id, hostId: l.hostId, subject };
+}
+
+/** The other member in a conversation (for email alerts). Never the team. */
+export async function otherParty(db: Database, conversationId: number, senderId: string) {
+  const [c] = await db.select({ hostId: conversations.hostId, studentId: conversations.studentId, kind: conversations.kind }).from(conversations).where(eq(conversations.id, conversationId));
+  if (!c || c.kind !== "enquiry") return null;
+  const otherId = c.hostId === senderId ? c.studentId : c.hostId;
+  if (!otherId) return null;
+  const [u] = await db.select({ email: users.email, name: users.name }).from(users).where(eq(users.id, otherId));
+  return u ? { ...u, isHost: otherId === c.hostId } : null;
 }

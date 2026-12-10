@@ -14,6 +14,7 @@ import {
   sendMessage,
   startSupportConversation,
 } from "@/modules/messaging/messaging";
+import { tellOtherMember } from "@/modules/messaging/notify";
 import type { ComposeState } from "@/components/messages/compose-form";
 
 // Every action re-checks the signed-in host. Emails never include the message itself.
@@ -56,6 +57,7 @@ export async function replyToConversation(previous: ComposeState, form: FormData
   try {
     const { conversation, fromStaff } = await sendMessage(getDb(), me, id, parsed.data.body);
     if (conversation.kind === "support" && !fromStaff) await tellTeam(me.name, conversation.subject, id);
+    if (conversation.kind === "enquiry") await tellOtherMember(id, me.id, conversation.subject);
   } catch (error) {
     if (error instanceof MessagingError) return fail(error.message);
     throw error;

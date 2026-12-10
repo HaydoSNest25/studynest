@@ -2,6 +2,15 @@
 
 Newest first. Each entry: date, decision, who approved, why, cost.
 
+## D-018 · 10 Dec 2026 · Room search is public; matching is explainable
+Anyone can browse live rooms at `/rooms` (Hayden asked for a full student experience; hosts want
+reach). A room is live only when the room is approved, the host is approved and every adult in the
+home has a current clear police check. Public pages show suburb and town only, never the street
+address; the map circle (signed-in only) is snapped to a ~1 km grid. Match scores use fixed, published
+rules (budget, dates, stay length, type of place, must-haves, distance to campus, smoking, pets) and
+show the reasons, never anything about a student's background. Only students can save rooms or ask a
+host a question; contact details in questions are hidden until a stay is agreed.
+
 ## D-017 · 10 Dec 2026 · Student side: what we collect, affordability, short stays (Hayden)
 Phase 3 plan: https://claude.ai/artifact/8MEmUw3XePi9DZ2ZAkS7fj. Student profiles hold only what a host
 needs and matching uses. NSW's coming rental-application limits (expected early 2027) rule out photos,

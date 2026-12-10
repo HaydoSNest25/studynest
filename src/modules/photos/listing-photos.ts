@@ -1,5 +1,6 @@
 // Listing photos: who may add, remove and see them. The image bytes go through
 // processJpeg (checks it's a real JPEG, strips location metadata) before storage.
+import { isListingLive } from "@/modules/search/search";
 import { randomUUID } from "node:crypto";
 import { and, asc, count, eq, sql } from "drizzle-orm";
 import type { Database } from "@/db/client";
@@ -120,5 +121,7 @@ export async function photoForViewer(db: Database, photoId: number, viewer: { id
     .where(eq(listingPhotos.id, photoId));
   if (!row) return null;
   const staff = viewer.roles.includes("staff") || viewer.roles.includes("admin");
-  return staff || row.hostId === viewer.id ? row.photo : null;
+  if (staff || row.hostId === viewer.id) return row.photo;
+  // Anyone may see the photos of a room that's live in search (milestone 19).
+  return (await isListingLive(db, row.photo.listingId)) ? row.photo : null;
 }

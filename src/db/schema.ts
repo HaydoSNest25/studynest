@@ -812,3 +812,18 @@ export const studentProfiles = pgTable(
     check("student_profiles_text_length", sql`length(coalesce(${t.about}, '')) <= 2000 and length(coalesce(${t.accessibilityNeeds}, '')) <= 500 and length(coalesce(${t.pet}, '')) <= 200`),
   ],
 );
+
+// Rooms a student has saved to come back to (milestone 19).
+export const savedListings = pgTable(
+  "saved_listings",
+  {
+    userId: text("user_id")
+      .notNull()
+      .references(() => users.id, { onDelete: "cascade" }),
+    listingId: bigint("listing_id", { mode: "number" })
+      .notNull()
+      .references(() => listings.id, { onDelete: "cascade" }),
+    createdAt: createdAt(),
+  },
+  (t) => [primaryKey({ columns: [t.userId, t.listingId] })],
+);

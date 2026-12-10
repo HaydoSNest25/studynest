@@ -4,6 +4,7 @@ import { ButtonLink, Container } from "./ui";
 
 export const NAV = [
   { href: "/hosts", label: "Become a host" },
+  { href: "/rooms", label: "Find a room" },
   { href: "/students", label: "For students" },
   { href: "/how-it-works", label: "How it works" },
   { href: "/faq", label: "FAQ" },

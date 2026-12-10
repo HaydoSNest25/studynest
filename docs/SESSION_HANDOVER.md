@@ -3,8 +3,12 @@
 ## Phase 3 (student side), started 10 Dec 2026
 Plan: https://claude.ai/artifact/8MEmUw3XePi9DZ2ZAkS7fj, decisions in D-017. M18 = student profile
 (`src/modules/students/profile.ts`, `src/app/student/`, staff campuses at `/admin/campuses`, migration
-0016). Shared form fields now live in `src/components/fields.tsx`. Next: M19 search, M20 matching,
-M21 applications + affordability calculator, M22 agreements + signing, M23 rent/bond + paid-upfront
+0016). Shared form fields now live in `src/components/fields.tsx`. M19 + M20 (D-018, migration 0017):
+public search `/rooms` and room pages `/rooms/[id]` (`src/modules/search/search.ts`: filters, live-room
+rule, explainable `matchListing`), saved rooms `/student/saved`, "Ask the host" starts an enquiry
+(`startEnquiry` in messaging; email alert via `src/modules/messaging/notify.ts`), student inbox
+`/student/messages`. Listing and host photos are public only while the room is live. Next:
+student verification + accessibility needs, M21 applications + affordability calculator, M22 agreements + signing, M23 rent/bond + paid-upfront
 short stays (STRA), M24 stays/move-out/reviews/disputes, M25 student dashboard.
 
 ## Latest: 10 Dec 2026 evening (Stripe payouts live in test mode, dark mode)
