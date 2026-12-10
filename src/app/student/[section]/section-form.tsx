@@ -94,7 +94,7 @@ export function StudentSectionForm({ section, defaults, campuses }: { section: S
           <Checkboxes
             name="accessNeeds"
             legend="Access needs (optional)"
-            hint="We'll match you with homes that have these, and you can search for them. An assistance animal is not counted as a pet."
+            hint="We'll match you with homes that have these, and hosts see them when you apply. An assistance animal is not counted as a pet."
             options={ACCESS_NEED}
             defaultValue={Array.isArray(values.accessNeeds) ? values.accessNeeds : []}
             error={errors.accessNeeds}

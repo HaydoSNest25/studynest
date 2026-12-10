@@ -1,4 +1,5 @@
 "use server";
+import { affordabilityRuleSchema, changeAffordabilityRule } from "@/modules/affordability/affordability";
 import { redirect } from "next/navigation";
 import { z } from "zod";
 import { getDb } from "@/db";
@@ -176,6 +177,13 @@ export async function updateRoomLimit(form: FormData) {
   const parsed = roomLimitSchema.safeParse(Object.fromEntries(form));
   if (!parsed.success) back("/admin/settings", { error: parsed.error.issues[0]!.message });
   await run("/admin/settings", "Limit changed.", () => changeRoomLimit(getDb(), { ...parsed.data, actorId: me.id }));
+}
+
+export async function updateAffordabilityRule(form: FormData) {
+  const me = await requireUser({ roles: ["admin"] });
+  const parsed = affordabilityRuleSchema.safeParse(Object.fromEntries(form));
+  if (!parsed.success) back("/admin/settings", { error: parsed.error.issues[0]!.message });
+  await run("/admin/settings", "Affordability rule changed.", () => changeAffordabilityRule(getDb(), { ...parsed.data, actorId: me.id }));
 }
 
 // "+10:00" or "+11:00" depending on daylight saving on that day.

@@ -67,7 +67,7 @@ for (const scheme of ["light", "dark"] as const) {
     const studentEmail = await signUpConfirmed(page, sql, "Sasha Student");
     await signIn(page, studentEmail);
     await expect(page).toHaveURL(/\/account$/);
-    for (const path of ["/student", "/student/about", "/student/study", "/student/needs", "/student/living", "/student/emergency", "/rooms", `/rooms/${liveRoom}`, "/student/saved", "/student/messages", "/student/verify"]) {
+    for (const path of ["/student", "/student/about", "/student/study", "/student/needs", "/student/living", "/student/emergency", "/rooms", `/rooms/${liveRoom}`, "/student/saved", "/student/messages", "/student/verify", "/student/income", "/student/applications"]) {
       found.push(...(await audit(page, path)));
     }
 
@@ -82,7 +82,7 @@ for (const scheme of ["light", "dark"] as const) {
     await page.getByRole("button", { name: "Add a room" }).click();
     await expect(page.getByRole("heading", { name: "New listing" })).toBeVisible();
     const listingPath = new URL(page.url()).pathname;
-    for (const path of ["/host", listingPath, "/host/payments", "/host/payments/statement"]) {
+    for (const path of ["/host", listingPath, "/host/applications", "/host/payments", "/host/payments/statement"]) {
       found.push(...(await audit(page, path)));
     }
 

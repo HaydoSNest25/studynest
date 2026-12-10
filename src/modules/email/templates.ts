@@ -187,3 +187,24 @@ export function studentDocumentDecisionEmail(to: string, name: string, accepted:
     html: `<p>Hi ${escapeHtml(name)},</p><p>${escapeHtml(body)}</p><p><a href="${escapeHtml(url)}">${accepted ? "Find a room" : "Try again"}</a></p><p>StudyNest</p>`,
   };
 }
+
+export function newApplicationEmail(to: string, hostName: string, studentName: string, title: string, url: string): Email {
+  return {
+    to,
+    subject: `New application from ${studentName}: ${title}`,
+    text: `Hi ${hostName},\n\n${studentName} has applied to stay in "${title}".\n\n${url}\n\nFor your safety, keep conversations and payments on StudyNest.\n\nStudyNest`,
+    html: `<p>Hi ${escapeHtml(hostName)},</p><p>${escapeHtml(studentName)} has applied to stay in &ldquo;${escapeHtml(title)}&rdquo;.</p><p><a href="${escapeHtml(url)}">See the application</a></p><p>For your safety, keep conversations and payments on StudyNest.</p><p>StudyNest</p>`,
+  };
+}
+
+export function applicationDecisionEmail(to: string, name: string, title: string, shortlisted: boolean, url: string): Email {
+  const body = shortlisted
+    ? `Good news: the host has shortlisted your application for "${title}". They may message you with questions.`
+    : `The host of "${title}" has chosen not to go ahead with your application this time. There are more rooms to look at.`;
+  return {
+    to,
+    subject: shortlisted ? `You're shortlisted: ${title}` : `Update on your application: ${title}`,
+    text: `Hi ${name},\n\n${body}\n\n${url}\n\nStudyNest`,
+    html: `<p>Hi ${escapeHtml(name)},</p><p>${escapeHtml(body)}</p><p><a href="${escapeHtml(url)}">See your applications</a></p><p>StudyNest</p>`,
+  };
+}

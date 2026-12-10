@@ -134,6 +134,13 @@
       "when": 1796898018228,
       "tag": "0018_student_verification",
       "breakpoints": true
+    },
+    {
+      "idx": 19,
+      "version": "7",
+      "when": 1796898629701,
+      "tag": "0019_applications_affordability",
+      "breakpoints": true
     }
   ]
 }

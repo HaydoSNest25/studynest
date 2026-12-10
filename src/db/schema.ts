@@ -369,7 +369,7 @@ export const propertyProofs = pgTable(
 
 // ---- Operating rules (milestone 8) ----
 
-export const platformSettingKey = pgEnum("platform_setting_key", ["max_student_rooms_per_host", "gst_registered"]);
+export const platformSettingKey = pgEnum("platform_setting_key", ["max_student_rooms_per_host", "gst_registered", "affordability_max_rent_percent"]);
 
 // Versioned operating rules that aren't money, e.g. the most student rooms one host
 // may offer (NSW: 5+ unrelated residents can make a home a registrable boarding
@@ -894,5 +894,137 @@ export const studentVerifications = pgTable(
       sql`${t.method} <> 'document' or (${t.status} = 'pending' and ${t.storageKey} is not null) or (${t.status} <> 'pending' and ${t.storageKey} is null and ${t.reviewedAt} is not null)`,
     ),
     check("student_verifications_verified", sql`${t.status} <> 'verified' or (${t.verifiedAt} is not null and ${t.expiresAt} is not null)`),
+  ],
+);
+
+// ---- Applications and affordability (milestone 21, D-020) ----
+
+export const applicationStatus = pgEnum("application_status", ["submitted", "shortlisted", "declined", "withdrawn"]);
+
+// A student asking to stay in a room. Only what a host needs: dates, a short note and
+// the student's profile. Never photos, social media or anything about children (NSW
+// rental application limits). One open application per student per room.
+export const applications = pgTable(
+  "applications",
+  {
+    id: bigserial("id", { mode: "number" }).primaryKey(),
+    listingId: bigint("listing_id", { mode: "number" })
+      .notNull()
+      .references(() => listings.id, { onDelete: "cascade" }),
+    studentId: text("student_id")
+      .notNull()
+      .references(() => users.id, { onDelete: "cascade" }),
+    conversationId: bigint("conversation_id", { mode: "number" }).references(() => conversations.id, { onDelete: "set null" }),
+    status: applicationStatus("status").notNull().default("submitted"),
+    moveInOn: date("move_in_on", { mode: "string" }).notNull(),
+    weeks: integer("weeks").notNull(),
+    message: text("message").notNull(),
+    // What the room cost when they applied, so the affordability badge compares like with like.
+    weeklyPriceCents: integer("weekly_price_cents").notNull(),
+    declineReason: text("decline_reason"),
+    decidedAt: timestamp("decided_at", { withTimezone: true }),
+    createdAt: createdAt(),
+    updatedAt: updatedAt(),
+  },
+  (t) => [
+    index("applications_listing_idx").on(t.listingId, t.createdAt),
+    index("applications_student_idx").on(t.studentId, t.createdAt),
+    uniqueIndex("applications_one_open_uq").on(t.listingId, t.studentId).where(sql`${t.status} in ('submitted', 'shortlisted')`),
+    check("applications_weeks_range", sql`${t.weeks} between 1 and 104`),
+    check("applications_text_length", sql`length(${t.message}) between 20 and 2000 and length(coalesce(${t.declineReason}, '')) <= 300`),
+    check("applications_price_positive", sql`${t.weeklyPriceCents} > 0`),
+  ],
+);
+
+export const incomeDocumentType = pgEnum("income_document_type", [
+  "payslip",
+  "bank_statement",
+  "centrelink_statement",
+  "scholarship_letter",
+  "employment_letter",
+  "family_support_letter",
+  "savings_statement",
+  "other",
+]);
+export const incomeDocumentStatus = pgEnum("income_document_status", ["pending", "checked"]);
+
+// Proof of income a student uploads for staff (D-020). Staff look, record the result
+// in an assessment, and the FILE IS DELETED. Hosts never see these documents.
+export const incomeDocuments = pgTable(
+  "income_documents",
+  {
+    id: bigserial("id", { mode: "number" }).primaryKey(),
+    studentId: text("student_id")
+      .notNull()
+      .references(() => users.id, { onDelete: "cascade" }),
+    documentType: incomeDocumentType("document_type").notNull(),
+    status: incomeDocumentStatus("status").notNull().default("pending"),
+    storageKey: text("storage_key"),
+    contentType: text("content_type").notNull(),
+    sizeBytes: integer("size_bytes").notNull(),
+    uploadedAt: timestamp("uploaded_at", { withTimezone: true }).notNull().defaultNow(),
+    checkedBy: text("checked_by").references(() => users.id, { onDelete: "set null" }),
+    checkedAt: timestamp("checked_at", { withTimezone: true }),
+    fileDeletedAt: timestamp("file_deleted_at", { withTimezone: true }),
+  },
+  (t) => [
+    index("income_documents_student_idx").on(t.studentId, t.uploadedAt),
+    check("income_documents_content_type", sql`${t.contentType} in ('application/pdf', 'image/jpeg', 'image/png')`),
+    check("income_documents_size", sql`${t.sizeBytes} between 1 and 4194304`),
+    check(
+      "income_documents_file_lifecycle",
+      sql`(${t.status} = 'pending' and ${t.storageKey} is not null and ${t.checkedAt} is null) or (${t.status} = 'checked' and ${t.storageKey} is null and ${t.checkedAt} is not null)`,
+    ),
+  ],
+);
+
+export const incomeCategory = pgEnum("income_category", ["wages", "centrelink", "scholarship", "family_support", "other_income"]);
+export const incomeFrequency = pgEnum("income_frequency", ["weekly", "fortnightly", "monthly", "yearly"]);
+
+// Staff's affordability working (D-020), kept as a record: append-only, the latest
+// one in date wins. Amounts in cents. Hosts see only "Rent covered" or "Rent is a
+// stretch", worked out from this against the room's rent.
+export const affordabilityAssessments = pgTable(
+  "affordability_assessments",
+  {
+    id: bigserial("id", { mode: "number" }).primaryKey(),
+    studentId: text("student_id")
+      .notNull()
+      .references(() => users.id, { onDelete: "cascade" }),
+    assessedBy: text("assessed_by").references(() => users.id, { onDelete: "set null" }),
+    weeklyIncomeCents: integer("weekly_income_cents").notNull(),
+    savingsCents: integer("savings_cents").notNull().default(0),
+    guarantorCents: integer("guarantor_cents").notNull().default(0),
+    // The rule in force when staff did the working, kept with it.
+    maxRentPercent: integer("max_rent_percent").notNull(),
+    note: text("note"),
+    validUntil: date("valid_until", { mode: "string" }).notNull(),
+    createdAt: createdAt(),
+  },
+  (t) => [
+    index("affordability_student_idx").on(t.studentId, t.createdAt),
+    check("affordability_amounts", sql`${t.weeklyIncomeCents} >= 0 and ${t.savingsCents} >= 0 and ${t.guarantorCents} >= 0`),
+    check("affordability_percent", sql`${t.maxRentPercent} between 1 and 100`),
+    check("affordability_note_length", sql`length(coalesce(${t.note}, '')) <= 500`),
+  ],
+);
+
+export const affordabilityLines = pgTable(
+  "affordability_lines",
+  {
+    id: bigserial("id", { mode: "number" }).primaryKey(),
+    assessmentId: bigint("assessment_id", { mode: "number" })
+      .notNull()
+      .references(() => affordabilityAssessments.id, { onDelete: "cascade" }),
+    category: incomeCategory("category").notNull(),
+    description: text("description"),
+    amountCents: integer("amount_cents").notNull(),
+    frequency: incomeFrequency("frequency").notNull(),
+    weeklyCents: integer("weekly_cents").notNull(),
+  },
+  (t) => [
+    index("affordability_lines_assessment_idx").on(t.assessmentId),
+    check("affordability_lines_amounts", sql`${t.amountCents} > 0 and ${t.weeklyCents} >= 0`),
+    check("affordability_lines_description", sql`length(coalesce(${t.description}, '')) <= 80`),
   ],
 );
