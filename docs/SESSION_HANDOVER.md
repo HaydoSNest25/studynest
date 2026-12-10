@@ -31,8 +31,10 @@ D-024 to D-026 (migrations 0023 payment options, 0024 account numbers): `src/mod
 (bank transfer, Centrepay, fee invoices), `rates.ts` (decrease-only rent/fee changes), `watch.ts`
 (Admin > Payment watch), message screening in `src/modules/messaging/contact-details.ts`
 (`screenMessage`), search map frame `/maps/rooms` (pins via `pinsFor` in modules/maps), account
-numbers `users.account_number` (`src/modules/accounts`). Next: admin area redesign (Hayden asked
-11 Dec: enterprise look, better menus, analytics, autofill, motion).
+numbers `users.account_number` (`src/modules/accounts`).
+D-027 admin console redesign (no migration): grouped sidebar with work counts, quick search with
+suggestions (`src/modules/admin/search.ts`, `/admin/search`), overview with attention queue, key
+numbers and weekly charts (`src/modules/admin/analytics.ts`, `src/app/admin/bar-chart.tsx`).
 M25: student overview `/student` has a "What's next" panel (offer to sign, first rent to pay, current
 stay and next rent, open applications). Phase 3 student side is code complete. Open items need
 Hayden or a lawyer: agreement wording approval, bonds, refunds/cancellation policy, Stripe webhooks

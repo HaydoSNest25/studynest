@@ -163,6 +163,29 @@ h3 {
   outline-offset: 2px;
 }
 
+/* Gentle entrance motion (admin console). Stagger with style="--i: n". */
+@keyframes rise {
+  from {
+    opacity: 0;
+    transform: translateY(6px);
+  }
+}
+.animate-rise {
+  animation: rise 280ms cubic-bezier(0.2, 0.7, 0.2, 1) both;
+  animation-delay: calc(var(--i, 0) * 45ms);
+}
+@keyframes grow {
+  from {
+    transform: scaleY(0);
+  }
+}
+.animate-grow {
+  transform-box: fill-box;
+  transform-origin: bottom;
+  animation: grow 520ms cubic-bezier(0.2, 0.7, 0.2, 1) both;
+  animation-delay: calc(var(--i, 0) * 30ms);
+}
+
 /* People who ask their device for less motion get none. */
 @media (prefers-reduced-motion: reduce) {
   *,

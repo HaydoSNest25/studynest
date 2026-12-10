@@ -3,6 +3,7 @@ import { createOTP } from "@better-auth/utils/otp";
 import type { Page } from "@playwright/test";
 import { expect, test } from "./fixtures";
 import postgres from "postgres";
+import AxeBuilder from "@axe-core/playwright";
 
 const sql = postgres(process.env.DATABASE_URL!, { max: 1, onnotice: () => {} });
 test.afterAll(async () => sql.end());
@@ -59,7 +60,25 @@ test("an admin sets up an authenticator, then works an enquiry", async ({ page }
   await expect(page).toHaveURL(/\/account$/);
 
   await page.getByRole("link", { name: /Admin area/ }).click();
-  await expect(page.getByRole("heading", { name: "Overview" })).toBeVisible();
+  await expect(page.getByRole("heading", { name: /^Good (morning|afternoon|evening)/ })).toBeVisible();
+  await expect(page.getByRole("heading", { name: "Needs attention" })).toBeVisible();
+  await expect(page.getByRole("figure").filter({ hasText: "New accounts" })).toBeVisible();
+  for (const scheme of ["light", "dark"] as const) {
+    await page.emulateMedia({ colorScheme: scheme, reducedMotion: "reduce" }); // no fades mid-check
+    const axe = await new AxeBuilder({ page }).withTags(["wcag2a", "wcag2aa", "wcag21a", "wcag21aa", "wcag22aa"]).analyze();
+    expect(axe.violations.map((v) => `${scheme}: ${v.id} ${v.nodes.map((n) => n.target.join(" ")).join(", ")}`)).toEqual([]);
+  }
+  await page.emulateMedia({ colorScheme: "light" });
+
+  // Quick search: suggestions as you type, then straight to the record.
+  const search = page.getByRole("combobox", { name: /Search accounts/ });
+  await page.keyboard.press("/");
+  await expect(search).toBeFocused();
+  await search.fill("admin Tester");
+  await expect(page.getByRole("option").first()).toContainText("admin Tester");
+  await search.press("Enter");
+  await expect(page).toHaveURL(/\/admin\/search\?q=admin\+Tester/);
+  await expect(page.getByRole("status").filter({ hasText: "for “admin Tester”" })).toBeVisible();
   await page.getByRole("navigation", { name: "Admin" }).getByRole("link", { name: "Enquiries" }).click();
   await page.getByText(message).click();
   await page.getByRole("button", { name: "Mark as closed" }).click();
