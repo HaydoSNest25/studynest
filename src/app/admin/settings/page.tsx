@@ -1,0 +1,105 @@
+import { Suspense } from "react";
+import { getDb } from "@/db";
+import { settingsHistory } from "@/modules/admin/admin";
+import { requireUser } from "@/modules/auth/server";
+import { scheduleSetting } from "../actions";
+import { AdminPage, Badge, Notice, sydney } from "../ui";
+
+const LABELS = { management_fee_bps: "Management fee", gst_rate_bps: "GST rate" } as const;
+const pct = (bps: number) => `${(bps / 100).toFixed(bps % 100 ? 2 : 0)}%`;
+const field = "block w-full rounded-md border border-zinc-300 px-3 py-2 outline-none focus:border-brand-600 focus:ring-1 focus:ring-brand-600";
+
+export default function SettingsPage(props: PageProps<"/admin/settings">) {
+  return (
+    <AdminPage title="Fees and rates">
+      <Suspense fallback={<p className="text-zinc-600">Loading…</p>}>
+        <Settings {...props} />
+      </Suspense>
+    </AdminPage>
+  );
+}
+
+async function Settings({ searchParams }: PageProps<"/admin/settings">) {
+  await requireUser({ roles: ["admin"] });
+  const rows = await settingsHistory(getDb());
+  const now = new Date();
+  const current = (key: keyof typeof LABELS) => rows.find((r) => r.key === key && r.effectiveFrom <= now);
+  const today = new Intl.DateTimeFormat("en-CA", { timeZone: "Australia/Sydney" }).format(now);
+  return (
+    <>
+      <Notice searchParams={await searchParams} />
+      <div className="mb-8 grid gap-4 sm:grid-cols-2">
+        {(Object.keys(LABELS) as (keyof typeof LABELS)[]).map((k) => (
+          <div key={k} className="rounded-xl border border-zinc-200 bg-white p-5">
+            <p className="text-sm text-zinc-600">{LABELS[k]} in force now</p>
+            <p className="mt-1 font-display text-3xl font-bold">{current(k) ? pct(current(k)!.valueBps) : "Not set"}</p>
+          </div>
+        ))}
+      </div>
+
+      <section className="mb-10 max-w-xl rounded-xl border border-zinc-200 bg-white p-6">
+        <h2 className="mb-1 text-lg font-bold">Schedule a change</h2>
+        <p className="mb-4 text-sm text-zinc-600">
+          Changes start at midnight Sydney time on the date you choose. Past rates are kept, so earlier payments always use
+          the rate that applied then. Changes can&apos;t be undone or backdated, only replaced by a newer change.
+        </p>
+        <form action={scheduleSetting} className="grid gap-4 sm:grid-cols-2">
+          <label className="block">
+            <span className="mb-1 block text-sm font-medium">Setting</span>
+            <select name="key" className={field} defaultValue="management_fee_bps">
+              <option value="management_fee_bps">Management fee (incl. GST)</option>
+              <option value="gst_rate_bps">GST rate</option>
+            </select>
+          </label>
+          <label className="block">
+            <span className="mb-1 block text-sm font-medium">New value (%)</span>
+            <input name="percent" inputMode="decimal" required placeholder="13" className={field} />
+          </label>
+          <label className="block">
+            <span className="mb-1 block text-sm font-medium">Starts on</span>
+            <input name="effectiveFrom" type="date" min={today} required className={field} />
+          </label>
+          <label className="block sm:col-span-2">
+            <span className="mb-1 block text-sm font-medium">Reason</span>
+            <input name="reason" required minLength={5} maxLength={500} placeholder="e.g. Launch pricing approved by Hayden" className={field} />
+          </label>
+          <div className="sm:col-span-2">
+            <button type="submit" className="rounded-md bg-brand-600 px-4 py-2 font-medium text-white hover:bg-brand-700">
+              Schedule change
+            </button>
+          </div>
+        </form>
+      </section>
+
+      <h2 className="mb-3 text-lg font-bold">History</h2>
+      <div className="overflow-x-auto rounded-xl border border-zinc-200 bg-white">
+        <table className="w-full text-left text-sm">
+          <thead className="bg-zinc-50 text-zinc-600">
+            <tr>
+              <th className="p-3 font-medium">Setting</th>
+              <th className="p-3 font-medium">Value</th>
+              <th className="p-3 font-medium">Starts</th>
+              <th className="p-3 font-medium">Reason</th>
+              <th className="p-3 font-medium">By</th>
+            </tr>
+          </thead>
+          <tbody className="divide-y divide-zinc-100">
+            {rows.map((r) => (
+              <tr key={r.id}>
+                <td className="p-3">
+                  {LABELS[r.key]}{" "}
+                  {current(r.key)?.id === r.id && <Badge tone="brand">Current</Badge>}
+                  {r.effectiveFrom > now && <Badge tone="amber">Scheduled</Badge>}
+                </td>
+                <td className="p-3 tabular-nums">{pct(r.valueBps)}</td>
+                <td className="p-3">{sydney(r.effectiveFrom)}</td>
+                <td className="p-3">{r.reason}</td>
+                <td className="p-3">{r.createdBy ?? "System"}</td>
+              </tr>
+            ))}
+          </tbody>
+        </table>
+      </div>
+    </>
+  );
+}

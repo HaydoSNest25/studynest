@@ -1,0 +1,78 @@
+import Link from "next/link";
+import { Suspense } from "react";
+import { getDb } from "@/db";
+import { listActivity } from "@/modules/admin/admin";
+import { requireUser } from "@/modules/auth/server";
+import { AdminPage, sydney } from "../ui";
+
+// Plain-English names for audit actions.
+const ACTIONS: Record<string, string> = {
+  "user.created": "Account created",
+  "auth.signed_in": "Signed in",
+  "auth.password_reset": "Password reset",
+  "auth.two_factor_enabled": "Authenticator app turned on",
+  "auth.two_factor_disabled": "Authenticator app turned off",
+  "role.granted": "Role given",
+  "role.revoked": "Role removed",
+  "user.status_changed": "Account status changed",
+  "enquiry.status_changed": "Enquiry status changed",
+  "setting.scheduled": "Fee or rate change scheduled",
+};
+
+export default function ActivityPage(props: PageProps<"/admin/activity">) {
+  return (
+    <AdminPage title="Activity log">
+      <Suspense fallback={<p className="text-zinc-600">Loading…</p>}>
+        <Activity {...props} />
+      </Suspense>
+    </AdminPage>
+  );
+}
+
+function describe(details: Record<string, unknown> | null): string {
+  if (!details) return "";
+  return Object.entries(details)
+    .filter(([k]) => k !== "via")
+    .map(([k, v]) => `${k}: ${String(v)}`)
+    .join(", ");
+}
+
+async function Activity({ searchParams }: PageProps<"/admin/activity">) {
+  await requireUser({ roles: ["admin"] });
+  const before = Number((await searchParams).before);
+  const rows = await listActivity(getDb(), Number.isSafeInteger(before) && before > 0 ? before : undefined);
+  return (
+    <>
+      <p className="mb-4 text-sm text-zinc-600">
+        Every important action, newest first. Entries can&apos;t be edited or deleted, even by an administrator.
+      </p>
+      <div className="overflow-x-auto rounded-xl border border-zinc-200 bg-white">
+        <table className="w-full text-left text-sm">
+          <thead className="bg-zinc-50 text-zinc-600">
+            <tr>
+              <th className="p-3 font-medium">When</th>
+              <th className="p-3 font-medium">Who</th>
+              <th className="p-3 font-medium">What</th>
+              <th className="p-3 font-medium">Details</th>
+            </tr>
+          </thead>
+          <tbody className="divide-y divide-zinc-100">
+            {rows.map((r) => (
+              <tr key={r.id}>
+                <td className="whitespace-nowrap p-3">{sydney(r.occurredAt)}</td>
+                <td className="p-3">{r.actorName ?? "System"}</td>
+                <td className="p-3">{ACTIONS[r.action] ?? r.action}</td>
+                <td className="p-3 text-zinc-600">{describe(r.details)}</td>
+              </tr>
+            ))}
+          </tbody>
+        </table>
+      </div>
+      {rows.length === 100 && (
+        <Link href={`/admin/activity?before=${rows.at(-1)!.id}`} className="mt-4 inline-block text-sm text-brand-700 underline">
+          Older entries
+        </Link>
+      )}
+    </>
+  );
+}

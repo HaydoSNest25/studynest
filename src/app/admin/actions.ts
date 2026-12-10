@@ -1,0 +1,89 @@
+"use server";
+import { redirect } from "next/navigation";
+import { z } from "zod";
+import { getDb } from "@/db";
+import { userStatus } from "@/db/schema";
+import {
+  AdminError,
+  changeRole,
+  scheduleSettingChange,
+  setEnquiryStatus,
+  setUserStatus,
+  settingChangeSchema,
+} from "@/modules/admin/admin";
+import { requireUser } from "@/modules/auth/server";
+
+// Every action re-checks the signed-in person's role on the server. Hiding a
+// button is never the only protection.
+
+function back(path: string, outcome: { ok?: string; error?: string }): never {
+  const params = new URLSearchParams(outcome.ok ? { ok: outcome.ok } : { error: outcome.error ?? "" });
+  redirect(`${path}?${params}`);
+}
+
+async function run(path: string, okMessage: string, fn: () => Promise<unknown>): Promise<never> {
+  try {
+    await fn();
+  } catch (error) {
+    if (error instanceof AdminError) back(path, { error: error.message });
+    throw error;
+  }
+  back(path, { ok: okMessage });
+}
+
+const enquiryForm = z.object({ id: z.coerce.number().int().positive(), status: z.enum(["new", "in_progress", "closed"]) });
+
+export async function updateEnquiryStatus(form: FormData) {
+  const me = await requireUser({ roles: ["staff", "admin"] });
+  const input = enquiryForm.parse(Object.fromEntries(form));
+  await run(`/admin/enquiries/${input.id}`, "Status updated.", () =>
+    setEnquiryStatus(getDb(), { ...input, actorId: me.id }),
+  );
+}
+
+const statusForm = z.object({ userId: z.string().min(1), status: z.enum(userStatus.enumValues) });
+
+export async function updateUserStatus(form: FormData) {
+  const me = await requireUser({ roles: ["admin"] });
+  const input = statusForm.parse(Object.fromEntries(form));
+  await run("/admin/users", "Account status updated.", () => setUserStatus(getDb(), { ...input, actorId: me.id }));
+}
+
+const roleForm = z.object({
+  userId: z.string().min(1),
+  role: z.enum(["student", "host", "staff", "admin"]),
+  action: z.enum(["grant", "revoke"]),
+});
+
+export async function updateRole(form: FormData) {
+  const me = await requireUser({ roles: ["admin"] });
+  const input = roleForm.parse(Object.fromEntries(form));
+  await run("/admin/users", "Roles updated.", () => changeRole(getDb(), { ...input, actorId: me.id }));
+}
+
+export async function scheduleSetting(form: FormData) {
+  const me = await requireUser({ roles: ["admin"] });
+  const parsed = settingChangeSchema.safeParse(Object.fromEntries(form));
+  if (!parsed.success) back("/admin/settings", { error: parsed.error.issues[0]!.message });
+  // The date picker gives a calendar day; the change starts at midnight Sydney time.
+  const day = String(form.get("effectiveFrom"));
+  const effectiveFrom = new Date(`${day}T00:00:00${sydneyOffset(day)}`);
+  await run("/admin/settings", "Change scheduled.", () =>
+    scheduleSettingChange(getDb(), {
+      key: parsed.data.key,
+      valueBps: parsed.data.percent,
+      effectiveFrom,
+      reason: parsed.data.reason,
+      actorId: me.id,
+    }),
+  );
+}
+
+// "+10:00" or "+11:00" depending on daylight saving on that day.
+function sydneyOffset(day: string): string {
+  const probe = new Date(`${day}T12:00:00Z`);
+  const name = new Intl.DateTimeFormat("en-AU", { timeZone: "Australia/Sydney", timeZoneName: "longOffset" })
+    .formatToParts(probe)
+    .find((p) => p.type === "timeZoneName")!.value; // e.g. "GMT+11:00"
+  return name.replace("GMT", "") || "+10:00";
+}

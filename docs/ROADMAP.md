@@ -15,8 +15,10 @@ Status key: done · in progress · next · later
    stored fee), For students, How it works, FAQ, Contact (saved to the database, emailed to the team),
    sitemap/robots, hidden from search engines until launch. Still to come: legal and privacy pages
    (need legal review), town pages (need local detail), pricing page, accommodation search.
-5. next — Basic administration: users, enquiries inbox, commercial settings with audit trail.
-6. Security and deployment foundations: CSP, rate limiting, secrets handling, AWS runbook.
+5. done — Basic administration (/admin): overview, enquiries inbox with statuses, users (search, roles,
+   suspend/reactivate), fees and rates (history, schedule future changes with a reason, no backdating),
+   activity log. Staff: enquiries only. Admin: everything. Authenticator app required.
+6. next — Security and deployment foundations: CSP, rate limiting, secrets handling, AWS runbook.
 
 ## Later phases (from the founder briefing, s30)
 2 Host acquisition (recommended next after Phase 1) · 3 Student acquisition ·
