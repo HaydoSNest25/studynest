@@ -13,6 +13,7 @@ Source of truth: `src/db/schema.ts` plus migrations in `db/migrations` (never ed
 | `verifications` | Email-link tokens | Password reset links; expire after 1 hour. |
 | `two_factors` | Authenticator apps | Secret and backup codes encrypted with `BETTER_AUTH_SECRET`. |
 | `rate_limits` | Attempt counters | Shared by all servers, so limits hold after scaling out. |
+| `enquiries` | Contact-form messages | Topic, name, email, optional phone and town, message, status (new, in progress, closed). Max 3 per sender per hour, 30 site-wide per 10 minutes. |
 | `commercial_settings` | Fees and rates in basis points | Versioned by `effective_from`; append-only; value 0–10000; reason required. Seeded: management fee 1300 (13%), GST 1000 (10%). |
 
 Reading a rate: `getCommercialSetting(db, key, at)` in `src/modules/settings` returns the value in

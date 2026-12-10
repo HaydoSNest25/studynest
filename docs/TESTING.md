@@ -10,3 +10,5 @@
 - Browser tests (`tests/e2e/auth.spec.ts`) walk the real pages: sign-up, confirm, sign in, turn on an
   authenticator app, sign in with a code, staff forced to set one up, rate limiting. CI gives them their
   own `studynest_e2e` database. Each test uses its own visitor address so rate limits don't collide.
+- Site browser tests (`tests/e2e/site.spec.ts`): menu and mobile menu, calculator against the briefing
+  example using the stored fee, contact form errors and saving.

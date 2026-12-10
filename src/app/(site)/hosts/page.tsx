@@ -1,0 +1,87 @@
+import type { Metadata } from "next";
+import { connection } from "next/server";
+import { Suspense } from "react";
+import { ButtonLink, Card, CheckList, Eyebrow, Heading, Lead, NumberedSteps, Section } from "@/components/ui";
+import { currentFeeRates } from "@/modules/host-earnings/fee-rates";
+import { EarningsCalculator } from "./earnings-calculator";
+
+export const metadata: Metadata = {
+  title: "Become a student accommodation host | StudyNest",
+  description:
+    "Rent your spare room to a student in regional NSW. Free to list, fully managed, and paid only when rent is paid. Estimate your earnings.",
+  alternates: { canonical: "/hosts" },
+};
+
+export default function HostsPage() {
+  return (
+    <>
+      <Section tone="tint">
+        <Eyebrow>Become a host</Eyebrow>
+        <Heading level={1}>Share your home. Support a student. Earn extra income.</Heading>
+        <Lead className="mt-6">
+          Many regional homes have a spare room, and many students can&apos;t find somewhere suitable to live. StudyNest
+          brings the two together and handles the paperwork, payments and support.
+        </Lead>
+        <div className="mt-8 flex flex-col gap-3 sm:flex-row">
+          <ButtonLink href="/sign-up">Register as a host</ButtonLink>
+          <ButtonLink href="#calculator" variant="secondary">Estimate your earnings</ButtonLink>
+        </div>
+      </Section>
+
+      <Section>
+        <div className="grid gap-12 lg:grid-cols-2">
+          <div>
+            <Heading className="mb-6">What StudyNest does for you</Heading>
+            <CheckList
+              items={[
+                "Finds and checks students, and suggests ones who suit your household.",
+                "Prepares a clear written accommodation agreement.",
+                "Collects rent and pays you, so you never chase money.",
+                "Stays involved for the whole stay, with help if problems come up.",
+              ]}
+            />
+          </div>
+          <Card className="bg-brand-50/50">
+            <Heading level={3} className="mb-3">What it costs</Heading>
+            <p className="leading-relaxed text-zinc-700">
+              Registering and listing your room is free. StudyNest earns a management fee only when rent is successfully
+              paid. The calculator below uses the current fee, so the numbers you see are the numbers we use.
+            </p>
+          </Card>
+        </div>
+      </Section>
+
+      <Section tone="tint" id="calculator" aria-labelledby="calculator-heading">
+        <Eyebrow>Host earnings calculator</Eyebrow>
+        <h2 id="calculator-heading" className="mb-3 text-3xl font-bold tracking-tight sm:text-4xl">
+          What could your room earn?
+        </h2>
+        <p className="mb-10 max-w-2xl text-zinc-600">
+          Adjust the numbers to suit your home. Everything updates as you type.
+        </p>
+        <Suspense fallback={<p className="text-zinc-600">Loading the calculator…</p>}>
+          <Calculator />
+        </Suspense>
+      </Section>
+
+      <Section>
+        <Eyebrow>Getting started</Eyebrow>
+        <Heading className="mb-10">Three steps to hosting</Heading>
+        <NumberedSteps
+          steps={[
+            { title: "Create a free account", body: "Choose “a host with a room” when you sign up. It takes two minutes." },
+            { title: "Tell us about your home", body: "Your room, your household and what kind of student would fit in best." },
+            { title: "Meet your student", body: "We suggest matches. You decide who stays, and we take care of the rest." },
+          ]}
+        />
+      </Section>
+    </>
+  );
+}
+
+// Reads the fee from the database on each request, so a fee change shows straight away.
+async function Calculator() {
+  await connection();
+  const rates = await currentFeeRates();
+  return <EarningsCalculator rates={rates} />;
+}

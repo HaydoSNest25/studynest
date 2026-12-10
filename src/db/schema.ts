@@ -204,3 +204,28 @@ export const commercialSettings = pgTable(
     check("commercial_settings_reason_present", sql`length(trim(${t.reason})) > 0`),
   ],
 );
+
+export const enquiryTopic = pgEnum("enquiry_topic", ["hosting", "student", "institution", "media", "other"]);
+export const enquiryStatus = pgEnum("enquiry_status", ["new", "in_progress", "closed"]);
+
+// Messages from the public contact form. Answered from the admin inbox (milestone 5).
+export const enquiries = pgTable(
+  "enquiries",
+  {
+    id: bigserial("id", { mode: "number" }).primaryKey(),
+    topic: enquiryTopic("topic").notNull(),
+    name: text("name").notNull(),
+    email: text("email").notNull(),
+    phone: text("phone"),
+    town: text("town"),
+    message: text("message").notNull(),
+    status: enquiryStatus("status").notNull().default("new"),
+    createdAt: createdAt(),
+  },
+  (t) => [
+    index("enquiries_status_created_idx").on(t.status, t.createdAt),
+    index("enquiries_email_created_idx").on(sql`lower(${t.email})`, t.createdAt),
+    check("enquiries_message_length", sql`length(${t.message}) between 1 and 5000`),
+    check("enquiries_name_length", sql`length(${t.name}) between 1 and 200`),
+  ],
+);

@@ -11,9 +11,11 @@ Status key: done · in progress · next · later
    password reset, authenticator app with backup codes), student/host chosen at sign-up, staff/admin
    granted by the Grant role workflow, staff/admin forced to use an authenticator app, server-side
    role checks, database rate limits, audit log of sign-ins and role changes.
-4. next — Design system and public website: core pages, working host earnings calculator using stored
-   fee settings, contact form saved to the database. Brand: logo and teal received 10 Dec 2026.
-5. Basic administration: users, enquiries inbox, commercial settings with audit trail.
+4. done — Design system and public website: Home, Become a host (with earnings calculator using the
+   stored fee), For students, How it works, FAQ, Contact (saved to the database, emailed to the team),
+   sitemap/robots, hidden from search engines until launch. Still to come: legal and privacy pages
+   (need legal review), town pages (need local detail), pricing page, accommodation search.
+5. next — Basic administration: users, enquiries inbox, commercial settings with audit trail.
 6. Security and deployment foundations: CSP, rate limiting, secrets handling, AWS runbook.
 
 ## Later phases (from the founder briefing, s30)
