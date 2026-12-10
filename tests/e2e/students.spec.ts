@@ -67,6 +67,7 @@ test("staff add a campus, and a student fills in their profile", async ({ page, 
   await page.getByRole("group", { name: "Do you smoke or vape?" }).getByLabel("No").check();
   await page.getByLabel("Early to bed, early to rise").check();
   await page.getByLabel("A quiet home").check();
+  await page.getByLabel("Step-free entry (no stairs to get in)").check();
   await page.getByRole("button", { name: "Save and continue" }).click();
   await page.getByLabel("Their name").fill("Sam Student");
   await page.getByLabel("Their phone").fill("0498 765 432");
@@ -82,4 +83,43 @@ test("hosts can't open the student pages", async ({ page }) => {
   await expect(page).toHaveURL(/\/account$/);
   await page.goto("/student");
   await expect(page).toHaveURL(/\/account\?denied=1$/);
+});
+
+test("a student verifies with a document, staff check it and the file is deleted", async ({ page, browser }) => {
+  const email = await signUpConfirmed(page, sql, "Vic Student");
+  await signIn(page, email);
+  await expect(page).toHaveURL(/\/account$/);
+  await page.goto("/student");
+  await page.getByRole("link", { name: "Verify now" }).click();
+  await expect(page.getByRole("heading", { name: "Show you're a student" })).toBeVisible();
+
+  // A personal email isn't a student email.
+  await page.getByLabel("Student email").fill("vic@gmail.com");
+  await page.getByRole("button", { name: "Email me a code" }).click();
+  await expect(page.getByText("Use your university or TAFE email")).toBeVisible();
+
+  await page.getByLabel("Type of document").selectOption("confirmation_of_enrolment");
+  await page.locator("input[type=file]").setInputFiles({ name: "coe.pdf", mimeType: "application/pdf", buffer: Buffer.from("%PDF-1.4\n% CoE\n") });
+  await expect(page.getByRole("list", { name: "Documents waiting for our team" })).toContainText("Confirmation of Enrolment (CoE)");
+
+  const staffContext = await browser.newContext();
+  const staff = await staffContext.newPage();
+  await freshVisitor(staff);
+  const staffEmail = await signUpConfirmed(staff, sql, "Kit Staff");
+  await sql`insert into user_roles (user_id, role) select id, 'staff' from users where email = ${staffEmail}`;
+  await signIn(staff, staffEmail);
+  await setUpAuthenticator(staff);
+  await staff.goto("/admin/students");
+  const item = staff.getByRole("listitem").filter({ hasText: "Vic Student" });
+  await expect(item.getByRole("link", { name: /Open document/ })).toBeVisible();
+  await item.getByRole("button", { name: "Verify student" }).click();
+  await expect(staff.getByRole("status")).toContainText("Student verified and the file deleted.");
+  await expect(staff.getByRole("row", { name: /Vic Student/ })).toContainText("Verified");
+  await staffContext.close();
+
+  await page.goto("/student");
+  await expect(page.getByText(/Student verified until/)).toBeVisible();
+  const [row] = await sql`select storage_key, file_deleted_at from student_verifications v join users u on u.id = v.user_id where u.email = ${email}`;
+  expect(row!.storage_key).toBeNull();
+  expect(row!.file_deleted_at).not.toBeNull();
 });

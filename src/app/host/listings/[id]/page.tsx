@@ -66,7 +66,7 @@ async function Content({ params, searchParams }: PageProps<"/host/listings/[id]"
   const weeklyFee = l.weeklyPriceCents ? feeOn(l.weeklyPriceCents * l.studentPlaces, rates) : null;
 
   const str = (v: string | number | null | undefined) => (v == null ? "" : String(v));
-  const defaults: Record<string, string> = {
+  const defaults: Record<string, string | string[]> = {
     accommodationType: str(l.accommodationType),
     title: str(l.title),
     description: str(l.description),
@@ -92,6 +92,7 @@ async function Content({ params, searchParams }: PageProps<"/host/listings/[id]"
     smokingAllowed: str(yesNoValue(l.smokingAllowed)),
     houseRules: str(l.houseRules),
     accessibility: str(l.accessibility),
+    accessFeatures: l.accessFeatures ?? [],
     nearby: str(l.nearby),
   };
 

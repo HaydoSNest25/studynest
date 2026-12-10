@@ -2,6 +2,19 @@
 
 Newest first. Each entry: date, decision, who approved, why, cost.
 
+## D-019 · 10 Dec 2026 · Student verification and access needs (Hayden)
+Students prove they study by (1) a 6-digit code sent to an address ending .edu.au (code
+hashed, 30-minute expiry, 5 tries, 5 codes a day; one address can verify only one account) or
+(2) a document (enrolment letter, CoE, student ID card, placement letter) that staff check at
+`/admin/students`. As with every document we check, the file is deleted when staff record the
+outcome; we keep type, outcome, date and reviewer. The "Student verified" badge lasts 12 months.
+Access features are a fixed list (step-free, wheelchair, accessible bathroom, ground floor,
+hearing/vision supports, assistance animal): students record needs, listings record what they
+offer (a material change, so staff re-check it), search filters on them and matching weighs
+them (20 points). An assistance animal is never treated as a pet. Hosts in their own home may
+be exempt from the Disability Discrimination Act's accommodation rules (small shared homes),
+so we show and match rather than force; get legal advice before any wording says otherwise.
+
 ## D-018 · 10 Dec 2026 · Room search is public; matching is explainable
 Anyone can browse live rooms at `/rooms` (Hayden asked for a full student experience; hosts want
 reach). A room is live only when the room is approved, the host is approved and every adult in the

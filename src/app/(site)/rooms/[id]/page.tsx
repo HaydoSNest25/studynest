@@ -7,6 +7,7 @@ import { ComposeForm } from "@/components/messages/compose-form";
 import { AreaMap } from "@/components/maps/area-map";
 import { aud, BATHROOM, FURNISHING, KITCHEN, PARKING, shortDate, STAY_TYPE } from "@/components/rooms/labels";
 import { SaveButton } from "@/components/rooms/room-card";
+import { ACCESS_OFFER } from "@/modules/access/labels";
 import { Container } from "@/components/ui";
 import { getDb } from "@/db";
 import { getCurrentUser } from "@/modules/auth/server";
@@ -127,10 +128,15 @@ async function Room({ params }: PageProps<"/rooms/[id]">) {
               <p className="whitespace-pre-wrap text-zinc-700">{l.houseRules}</p>
             </section>
           )}
-          {l.accessibility && (
+          {(l.accessibility || l.accessFeatures?.length) && (
             <section aria-labelledby="access-title">
               <h2 id="access-title" className="mb-2 text-xl font-semibold">Accessibility</h2>
-              <p className="whitespace-pre-wrap text-zinc-700">{l.accessibility}</p>
+              {l.accessFeatures?.length ? (
+                <ul className="mb-2 space-y-1 text-zinc-700">
+                  {l.accessFeatures.map((a) => <li key={a} className="flex gap-1.5"><Icon name="check" className="mt-1 size-4 shrink-0 text-brand-700" />{ACCESS_OFFER[a]}</li>)}
+                </ul>
+              ) : null}
+              {l.accessibility && <p className="whitespace-pre-wrap text-zinc-700">{l.accessibility}</p>}
             </section>
           )}
           {l.nearby && (

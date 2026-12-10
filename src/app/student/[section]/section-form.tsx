@@ -4,6 +4,7 @@ import { Alert } from "@/components/form";
 import { Checkboxes, Choice, Select, TextArea, TextField, YES_NO } from "@/components/fields";
 import { STUDENT_SECTIONS, type StudentSection } from "@/modules/students/profile";
 import { saveStudentProfileSection } from "../actions";
+import { ACCESS_NEED } from "@/modules/access/labels";
 import { RHYTHMS, STAY_TYPES, STUDY_TYPES, VIBES } from "../labels";
 
 const primary = "rounded-md bg-brand-600 px-5 py-2.5 font-medium text-white hover:bg-brand-hover disabled:opacity-50";
@@ -90,10 +91,18 @@ export function StudentSectionForm({ section, defaults, campuses }: { section: S
           <TextField name="pet" label="Pet you'd bring (optional)" hint="Leave blank if none. Many hosts can't take pets." maxLength={200} defaultValue={v("pet")} error={errors.pet} />
           <Choice name="rhythm" legend="Your daily routine" options={RHYTHMS} defaultValue={v("rhythm")} error={errors.rhythm} />
           <Choice name="vibe" legend="The kind of home you'd like" options={VIBES} defaultValue={v("vibe")} error={errors.vibe} />
+          <Checkboxes
+            name="accessNeeds"
+            legend="Access needs (optional)"
+            hint="We'll match you with homes that have these, and you can search for them. An assistance animal is not counted as a pet."
+            options={ACCESS_NEED}
+            defaultValue={Array.isArray(values.accessNeeds) ? values.accessNeeds : []}
+            error={errors.accessNeeds}
+          />
           <TextArea
             name="accessibilityNeeds"
-            label="Access or health needs a host should plan for (optional)"
-            hint="For example: no stairs, a fridge shelf for medication. Share only what you're comfortable with."
+            label="Anything else a host should plan for? (optional)"
+            hint="For example: a fridge shelf for medication. Share only what you're comfortable with."
             maxLength={500}
             rows={3}
             defaultValue={v("accessibilityNeeds")}

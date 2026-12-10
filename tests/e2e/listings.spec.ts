@@ -30,7 +30,7 @@ test("an approved host adds a room, staff approve it, and the host can pause it"
   await page.getByLabel("Weekly price per student ($)").fill("250");
   await page.getByRole("group", { name: /bills/ }).getByLabel("Yes").check();
   await page.getByLabel("Furniture").selectOption("furnished");
-  await page.getByLabel("Bathroom").selectOption("shared");
+  await page.getByLabel("Bathroom", { exact: true }).selectOption("shared");
   await page.getByLabel("Kitchen").selectOption("full");
   await page.getByLabel("Parking").selectOption("street");
   await page.getByRole("group", { name: "Laundry access?" }).getByLabel("Yes").check();

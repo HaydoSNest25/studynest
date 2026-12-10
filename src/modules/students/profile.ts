@@ -3,6 +3,7 @@
 // Only what a host needs to decide, and what matching uses (see docs/DECISIONS.md D-017).
 import { and, asc, eq } from "drizzle-orm";
 import { z } from "zod";
+import { accessListSchema } from "@/modules/access/access";
 import type { Database } from "@/db/client";
 import { accommodationType, auditLog, campuses, dailyRhythm, homeVibe, profiles, studentProfiles, studyType, users } from "@/db/schema";
 
@@ -82,6 +83,7 @@ export const livingSchema = z.object({
   pet: optionalText(200),
   rhythm: z.enum(dailyRhythm.enumValues, { error: "Choose the one closest to you." }),
   vibe: z.enum(homeVibe.enumValues, { error: "Choose the one closest to you." }),
+  accessNeeds: accessListSchema.transform((v) => (v.length ? v : null)),
   accessibilityNeeds: optionalText(500),
 });
 

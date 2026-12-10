@@ -16,10 +16,11 @@ export async function saveStudentProfileSection(section: StudentSection, previou
   for (const [k, v] of form.entries()) {
     if (k.startsWith("$") || k === "then") continue;
     // Checkbox groups send the same name more than once.
-    if (k === "accommodationTypes") raw[k] = [...((raw[k] as string[] | undefined) ?? []), String(v)];
+    if (k === "accommodationTypes" || k === "accessNeeds") raw[k] = [...((raw[k] as string[] | undefined) ?? []), String(v)];
     else raw[k] = String(v);
   }
   if (section === "needs" && !raw.accommodationTypes) raw.accommodationTypes = [];
+  if (section === "living" && !raw.accessNeeds) raw.accessNeeds = [];
   const result = await saveStudentSection(getDb(), me.id, section, raw);
   if (!result.ok) return { error: result.error, fieldErrors: result.fieldErrors, values: raw, attempt: (previous?.attempt ?? 0) + 1 };
   const next = STUDENT_SECTIONS[STUDENT_SECTIONS.indexOf(section) + 1];

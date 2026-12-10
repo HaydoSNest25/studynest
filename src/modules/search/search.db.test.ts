@@ -67,7 +67,7 @@ beforeAll(async () => {
   await host("val", { adults: 2 }); // only the host is checked: household not clear
   cheap = await listing("pat", { title: "Cheap room", weeklyPriceCents: 20000 });
   dear = await listing("pat", { title: "Ensuite room", weeklyPriceCents: 32000, bathroom: "ensuite", parking: "off_street", billsIncluded: false });
-  flat = await listing("pat", { title: "Granny flat", accommodationType: "granny_flat", weeklyPriceCents: 30000, town: "Albury", petsAllowed: true });
+  flat = await listing("pat", { title: "Granny flat", accommodationType: "granny_flat", weeklyPriceCents: 30000, town: "Albury", petsAllowed: true, accessFeatures: ["step_free", "wheelchair", "assistance_animal"] });
   unchecked = await listing("rob", { title: "Police check lapsed" });
   draft = await listing("pat", { title: "Draft", status: "draft" });
   await listing("sue", { title: "Host not approved" });
@@ -151,6 +151,23 @@ describe("matching", () => {
     expect(flatResult.match!.check).toContain("Not a type of place you chose");
     const dearResult = results.find((r) => r.listing.id === dear)!;
     expect(dearResult.match!.check.join()).toMatch(/\$60 a week over your budget/);
+  });
+});
+
+describe("access needs", () => {
+  it("filters by access features and matches an assistance animal separately from pets", async () => {
+    const t = async (f: Parameters<typeof parseFilters>[0]) => (await searchListings(db, parseFilters(f))).map((r) => r.listing.title).sort();
+    expect(await t({ access: ["step_free", "wheelchair"] })).toEqual(["Granny flat"]);
+    expect(await t({ access: "assistance_animal" })).toEqual(["Granny flat"]);
+    expect(await t({ access: ["ground_floor", "bogus"] })).toEqual([]);
+
+    const [student] = await db.select().from(studentProfiles).where(eq(studentProfiles.userId, "ari"));
+    const needs = { ...student!, accessNeeds: ["step_free", "assistance_animal"] as const, accommodationTypes: null, pet: null };
+    const results = await searchListings(db, { type: [] }, { student: { ...needs, accessNeeds: [...needs.accessNeeds] }, campus: null, viewerId: "ari" });
+    const byTitle = Object.fromEntries(results.map((r) => [r.listing.title, r.match!]));
+    expect(byTitle["Granny flat"]!.good).toContain("Has the access features you need");
+    expect(byTitle["Granny flat"]!.check.join()).not.toMatch(/pets/i);
+    expect(byTitle["Cheap room"]!.check.join()).toMatch(/Not listed: step-free entry, assistance animals welcome/);
   });
 });
 

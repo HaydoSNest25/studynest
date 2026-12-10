@@ -21,6 +21,7 @@ import {
 } from "@/db/schema";
 import { assertChecksClear, BackgroundCheckError } from "@/modules/background-checks/background-checks";
 import type { Cents } from "@/lib/money";
+import { accessListSchema } from "@/modules/access/access";
 
 export class ListingError extends Error {}
 
@@ -123,6 +124,7 @@ export const listingDraftSchema = z
     smokingAllowed: optionalYesNo,
     houseRules: optionalText(2000),
     accessibility: optionalText(1000),
+    accessFeatures: accessListSchema.transform((v) => (v.length ? v : null)),
     nearby: optionalText(1000),
   })
   .superRefine((v, ctx) => {
@@ -200,6 +202,7 @@ export const MATERIAL_FIELDS = [
   "otherCharges",
   "houseRules",
   "accessibility",
+  "accessFeatures",
   "nearby",
 ] as const;
 
@@ -208,6 +211,8 @@ export function changedFields(current: Listing, next: Partial<Listing>): string[
   return Object.keys(next).filter((k) => {
     const a = current[k as keyof Listing];
     const b = next[k as keyof Listing];
+    // Lists (access features) compare by content, in any order.
+    if (Array.isArray(a) || Array.isArray(b)) return JSON.stringify([...((a as string[] | null) ?? [])].sort()) !== JSON.stringify([...((b as string[] | null) ?? [])].sort());
     return (a ?? null) !== (b ?? null);
   });
 }
@@ -369,7 +374,7 @@ const COPY_FIELDS = [
   "accommodationType", "title", "description", "streetAddress", "suburb", "town", "postcode", "studentPlaces",
   "weeklyPriceCents", "billsIncluded", "otherCharges", "furnishing", "bathroom", "kitchen", "laundry", "internet",
   "parking", "availableFrom", "availableTo", "minWeeks", "maxWeeks", "petsAllowed", "smokingAllowed", "houseRules",
-  "accessibility", "nearby",
+  "accessibility", "accessFeatures", "nearby",
 ] as const satisfies readonly (keyof Listing)[];
 
 /** Copy a listing as a new draft, for a similar second room. Counts against the room limit. */

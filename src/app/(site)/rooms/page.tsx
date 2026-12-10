@@ -4,6 +4,7 @@ import { Suspense } from "react";
 import { Container } from "@/components/ui";
 import { RoomCard } from "@/components/rooms/room-card";
 import { STAY_TYPE } from "@/components/rooms/labels";
+import { ACCESS_OFFER, type AccessFeature } from "@/modules/access/labels";
 import { getDb } from "@/db";
 import { getCurrentUser } from "@/modules/auth/server";
 import { filtersFromProfile, liveTowns, parseFilters, searchListings, type Filters } from "@/modules/search/search";
@@ -103,6 +104,15 @@ async function Results({ searchParams }: PageProps<"/rooms">) {
             <label key={t} className="flex items-center gap-2 py-0.5">
               <input type="checkbox" name="type" value={t} defaultChecked={filters.type.includes(t)} />
               {STAY_TYPE[t]}
+            </label>
+          ))}
+        </fieldset>
+        <fieldset>
+          <legend className="mb-1 text-sm font-medium">Access</legend>
+          {(Object.keys(ACCESS_OFFER) as AccessFeature[]).map((a) => (
+            <label key={a} className="flex items-center gap-2 py-0.5">
+              <input type="checkbox" name="access" value={a} defaultChecked={filters.access?.includes(a)} />
+              {ACCESS_OFFER[a]}
             </label>
           ))}
         </fieldset>

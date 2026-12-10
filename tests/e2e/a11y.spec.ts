@@ -67,7 +67,7 @@ for (const scheme of ["light", "dark"] as const) {
     const studentEmail = await signUpConfirmed(page, sql, "Sasha Student");
     await signIn(page, studentEmail);
     await expect(page).toHaveURL(/\/account$/);
-    for (const path of ["/student", "/student/about", "/student/study", "/student/needs", "/student/living", "/student/emergency", "/rooms", `/rooms/${liveRoom}`, "/student/saved", "/student/messages"]) {
+    for (const path of ["/student", "/student/about", "/student/study", "/student/needs", "/student/living", "/student/emergency", "/rooms", `/rooms/${liveRoom}`, "/student/saved", "/student/messages", "/student/verify"]) {
       found.push(...(await audit(page, path)));
     }
 
