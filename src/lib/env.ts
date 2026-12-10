@@ -5,7 +5,16 @@ import { z } from "zod";
 // Add new variables here and to .env.example together.
 const envSchema = z.object({
   NODE_ENV: z.enum(["development", "test", "production"]).default("development"),
-  DATABASE_URL: z.url().optional(), // required once pages read the database (milestone 3)
+  DATABASE_URL: z.url().optional(),
+  // Signs session cookies and encrypts authenticator secrets. 32+ random characters.
+  BETTER_AUTH_SECRET: z.string().min(32).optional(),
+  // The site's public address, e.g. https://studynest.au. Links in emails use it.
+  BETTER_AUTH_URL: z.url().optional(),
+  // Sender shown on emails, e.g. "StudyNest <no-reply@studynest.au>".
+  EMAIL_FROM: z.string().min(3).optional(),
+  // Resend API key (sending only). Without it, emails are printed to the server
+  // console, which is allowed only when the site runs on localhost.
+  RESEND_API_KEY: z.string().startsWith("re_").optional(),
 });
 
 export type Env = z.infer<typeof envSchema>;
@@ -17,4 +26,44 @@ export function parseEnv(source: Record<string, string | undefined>): Env {
     throw new Error(`Invalid environment configuration: ${fields}`);
   }
   return result.data;
+}
+
+export type AuthEnv = {
+  databaseUrl: string;
+  secret: string;
+  baseUrl: string;
+  emailFrom: string;
+  email: { transport: "resend"; apiKey: string } | { transport: "console" };
+};
+
+function isLocalhost(url: string): boolean {
+  const host = new URL(url).hostname;
+  return host === "localhost" || host === "127.0.0.1";
+}
+
+// Everything logins need, checked together. Called the first time a page or
+// request needs the auth system, not at build time.
+export function authEnv(env: Env): AuthEnv {
+  const missing = (["DATABASE_URL", "BETTER_AUTH_SECRET", "BETTER_AUTH_URL", "EMAIL_FROM"] as const).filter(
+    (k) => !env[k],
+  );
+  if (missing.length) {
+    throw new Error(`Logins are not configured. Missing: ${missing.join(", ")}`);
+  }
+  const baseUrl = env.BETTER_AUTH_URL!;
+  const local = isLocalhost(baseUrl);
+  if (!local && new URL(baseUrl).protocol !== "https:") {
+    throw new Error("BETTER_AUTH_URL must use https outside localhost");
+  }
+  if (!env.RESEND_API_KEY && !local) {
+    // Printing sign-in links to server logs is only safe on a developer's machine.
+    throw new Error("RESEND_API_KEY is required when the site is not on localhost");
+  }
+  return {
+    databaseUrl: env.DATABASE_URL!,
+    secret: env.BETTER_AUTH_SECRET!,
+    baseUrl,
+    emailFrom: env.EMAIL_FROM!,
+    email: env.RESEND_API_KEY ? { transport: "resend", apiKey: env.RESEND_API_KEY } : { transport: "console" },
+  };
 }

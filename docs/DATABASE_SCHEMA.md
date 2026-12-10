@@ -8,6 +8,11 @@ Source of truth: `src/db/schema.ts` plus migrations in `db/migrations` (never ed
 | `user_roles` | Roles per user | student, host, staff, admin. One person can hold several. Records who granted it. |
 | `profiles` | Minimal personal details | Names and phone only. Sensitive data goes in separate tables later. |
 | `audit_log` | Who did what, when | Append-only: a database trigger blocks UPDATE and DELETE. |
+| `sessions` | Signed-in devices | Deleting a row signs that device out. Expire after 7 days. |
+| `accounts` | How a user signs in | `credential` rows hold the scrypt password hash. |
+| `verifications` | Email-link tokens | Password reset links; expire after 1 hour. |
+| `two_factors` | Authenticator apps | Secret and backup codes encrypted with `BETTER_AUTH_SECRET`. |
+| `rate_limits` | Attempt counters | Shared by all servers, so limits hold after scaling out. |
 | `commercial_settings` | Fees and rates in basis points | Versioned by `effective_from`; append-only; value 0–10000; reason required. Seeded: management fee 1300 (13%), GST 1000 (10%). |
 
 Reading a rate: `getCommercialSetting(db, key, at)` in `src/modules/settings` returns the value in

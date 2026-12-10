@@ -2,6 +2,22 @@
 
 Newest first. Each entry: date, decision, who approved, why, cost.
 
+## D-006 · 10 Dec 2026 · Brand starting point
+Hayden supplied the logo (teal circle with house, open book and nest) and a teal colour, not final.
+Logo teal #027D8E (sampled from the vector PDF) is `brand-600`; a 50–900 palette is in
+`src/app/globals.css`, so swapping colours is a one-file change. Fonts: Plus Jakarta Sans (headings)
+and Inter (text), free, self-hosted by Next.js. Logo files: `public/brand/`.
+
+## D-005 · 10 Dec 2026 · Email sender
+Resend free plan (no card), domain `mail.studynest.au`, sender `no-reply@mail.studynest.au`.
+Called over plain HTTPS in `src/modules/email/send-email.ts`; swap to AWS SES at launch there.
+Without a key, emails print to the terminal, allowed only on localhost. Cost $0.
+
+## D-004 · 10 Dec 2026 · Repository moved, Neon connected
+Code moved to `HaydoSNest25/studynest` (Hayden's new account). Neon is connected by the
+`DATABASE_URL` GitHub secret (Hayden chose this over giving Claude a Neon account key).
+Migrations applied 10 Dec 2026.
+
 ## D-003 · 10 Dec 2026 · Development database
 Neon free tier (plain Postgres, auto-wakes when idle; Supabase free pauses after a week and
 needs a manual restart). Connection string lives only in the GitHub secret `DATABASE_URL`.

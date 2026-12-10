@@ -8,9 +8,26 @@
 - Docker image runs as a non-root user.
 - CI runs with read-only repository permissions.
 
+## In place (milestone 3: logins)
+- Better Auth, data in our own database. Passwords: 12–128 characters, hashed with scrypt.
+- Email must be confirmed before first sign-in. Links expire after 1 hour.
+- Sign-up never reveals whether an email already has an account (the owner gets an email instead);
+  the forgot-password page shows the same message either way.
+- Authenticator app (TOTP) with 10 one-time backup codes, stored encrypted. Staff and admin cannot
+  use any protected page until it is on. Account lockout after 10 wrong codes.
+- Staff and admin can't be chosen at sign-up; only the "Grant role" workflow (Hayden's GitHub)
+  grants them, with an audit record.
+- Sessions: httpOnly cookies, `Secure` on https, 7-day expiry, checked against the database on every
+  request (no cached sessions), so suspending an account or "sign out on all devices" is immediate.
+  Password reset signs out every device.
+- Rate limits stored in the database: sign-in and sign-up 5 a minute, reset and confirmation emails
+  3 per 5 minutes, authenticator codes 5 a minute, per visitor address.
+- Audit log: account created, sign-ins, role changes, authenticator on/off, password resets.
+- Better Auth telemetry is turned off.
+- **Deployment must set the trusted proxy** (`advanced.ipAddress` in `src/modules/auth/auth.ts`)
+  for the AWS load balancer, otherwise every visitor shares one rate-limit bucket. Milestone 6.
+
 ## Planned
-- Milestone 3: hashed passwords via Better Auth, secure session cookies, MFA for staff, role checks
-  on the server for every protected action.
 - Milestone 6: Content-Security-Policy, rate limiting on auth and forms, dependency audit in CI.
 - Launch: database encryption at rest (RDS), automated backups with a tested restore, TLS everywhere,
   least-privilege AWS IAM, uptime monitoring.

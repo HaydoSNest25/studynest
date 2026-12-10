@@ -1,12 +1,39 @@
 @import "tailwindcss";
 
+/*
+ * StudyNest brand palette. The logo teal is brand-600 (#027D8E, 4.85:1 contrast on
+ * white, so it is safe for text and buttons). To change the brand colour, change
+ * these values only: every page uses the brand-* names, never raw hex codes.
+ */
+@theme {
+  --color-brand-50: #eef8f9;
+  --color-brand-100: #d5eef1;
+  --color-brand-200: #abdce2;
+  --color-brand-300: #74c2cc;
+  --color-brand-400: #3aa2b0;
+  --color-brand-500: #138d9d;
+  --color-brand-600: #027d8e;
+  --color-brand-700: #02616f;
+  --color-brand-800: #014750;
+  --color-brand-900: #012c32;
+
+  --font-sans: var(--font-body), system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+  --font-display: var(--font-heading), var(--font-body), system-ui, sans-serif;
+}
+
 :root {
   --background: #ffffff;
   --foreground: #171717;
 }
 
 body {
+  accent-color: var(--color-brand-600); /* radio buttons and checkboxes */
   background: var(--background);
   color: var(--foreground);
-  font-family: system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+}
+
+h1,
+h2,
+h3 {
+  font-family: var(--font-display);
 }
