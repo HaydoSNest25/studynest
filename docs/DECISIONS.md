@@ -2,6 +2,21 @@
 
 Newest first. Each entry: date, decision, who approved, why, cost.
 
+## D-021 · 10 Dec 2026 · Offers and in-app signing with draft wording (Hayden)
+Hayden chose (card) to build offers and signing now with a plain-English DRAFT lodger agreement,
+clearly marked not final and for testing only, until a lawyer approves the wording. The wording
+lives in `src/modules/agreements/templates/lodger-v1.ts`; `agreement_templates` records whether a
+lawyer approved that version (an admin records who and when in Admin > Agreements). Every
+agreement made from a draft version shows a DRAFT warning on screen and in print, forever.
+Flow: host makes an offer from an open application (start, weeks, notice 1-8 weeks; rent fixed
+at what the student applied for), which freezes the full text with a SHA-256 fingerprint and
+records the host's signature; the student has 7 days to sign or decline. A signature is the
+typed full name (must match the account), a ticked consent statement, time, IP, browser and the
+hash of the text signed (Electronic Transactions Act style: identifies the person, shows intent,
+consented). Once both sign, each sees the other's email and phone. Only rooms in the host's home
+(lodgers) are supported: granny flats and self-contained places need the NSW standard residential
+tenancy agreement, which isn't built. No bond is taken (bond and rent payment come in M23).
+
 ## D-020 · 10 Dec 2026 · Applications, proof of income and affordability (Hayden)
 Students apply with dates and a note once their profile is complete and they are a verified
 student (D-019). Hosts see the profile (not phone, email or emergency contact), the Student

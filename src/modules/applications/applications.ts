@@ -18,7 +18,10 @@ export class ApplicationError extends Error {}
 
 export type Application = typeof applications.$inferSelect;
 export type ApplicationStatus = Application["status"];
-export const OPEN: ApplicationStatus[] = ["submitted", "shortlisted"];
+// Open: the student can't apply again for the same room. Offered still counts as open.
+export const OPEN: ApplicationStatus[] = ["submitted", "shortlisted", "offered"];
+/** Before an offer: the student can withdraw and the host can shortlist or decline. */
+export const UNDECIDED: ApplicationStatus[] = ["submitted", "shortlisted"];
 const MAX_OPEN = 10;
 
 export const STATUS_LABEL: Record<ApplicationStatus, string> = {
@@ -26,6 +29,8 @@ export const STATUS_LABEL: Record<ApplicationStatus, string> = {
   shortlisted: "Shortlisted by the host",
   declined: "Not this time",
   withdrawn: "Withdrawn",
+  offered: "Offer waiting for the student to sign",
+  accepted: "Agreement signed",
 };
 
 const today = (now: Date) => new Intl.DateTimeFormat("en-CA", { timeZone: "Australia/Sydney" }).format(now);
@@ -94,7 +99,8 @@ export async function withdrawApplication(db: Database, studentId: string, id: n
   await db.transaction(async (tx) => {
     const [a] = await tx.select().from(applications).where(and(eq(applications.id, id), eq(applications.studentId, studentId))).for("update");
     if (!a) throw new ApplicationError("That application isn't there any more.");
-    if (!OPEN.includes(a.status)) throw new ApplicationError("That application is already closed.");
+    if (a.status === "offered") throw new ApplicationError("The host has made you an offer. Open it to accept or decline.");
+    if (!UNDECIDED.includes(a.status)) throw new ApplicationError("That application is already closed.");
     await tx.update(applications).set({ status: "withdrawn", decidedAt: now, updatedAt: now }).where(eq(applications.id, id));
     await tx.insert(auditLog).values({ actorUserId: studentId, action: "application.withdrawn", entityType: "application", entityId: String(id) });
   });
@@ -118,7 +124,8 @@ export async function decideApplication(db: Database, hostId: string, input: z.i
       .for("update", { of: applications });
     if (!row || row.hostId !== hostId) throw new ApplicationError("That application isn't there any more.");
     const a = row.a;
-    if (!OPEN.includes(a.status)) throw new ApplicationError("That application is already closed.");
+    if (a.status === "offered") throw new ApplicationError("You've made an offer. Withdraw the offer first.");
+    if (!UNDECIDED.includes(a.status)) throw new ApplicationError("That application is already closed.");
     if (input.decision === "shortlist" && a.status === "shortlisted") return { studentId: a.studentId, title: row.title, status: a.status };
     const status = input.decision === "shortlist" ? "shortlisted" : "declined";
     const reason = input.decision === "decline" && input.reason ? maskContactDetails(input.reason).text : null;
@@ -175,7 +182,7 @@ export async function listForHost(db: Database, hostId: string, now = new Date()
 /** One application for its host: only what a host may see about the student. */
 export async function applicationForHost(db: Database, hostId: string, id: number, now = new Date()) {
   const [row] = await db
-    .select({ a: applications, title: listings.title, hostId: listings.hostId })
+    .select({ a: applications, title: listings.title, hostId: listings.hostId, type: listings.accommodationType })
     .from(applications)
     .innerJoin(listings, eq(listings.id, applications.listingId))
     .where(eq(applications.id, id));
@@ -193,6 +200,7 @@ export async function applicationForHost(db: Database, hostId: string, id: numbe
   return {
     application: a,
     title: row.title ?? "Room",
+    accommodationType: row.type,
     verified,
     rent,
     student: {

@@ -141,6 +141,13 @@
       "when": 1796898629701,
       "tag": "0019_applications_affordability",
       "breakpoints": true
+    },
+    {
+      "idx": 20,
+      "version": "7",
+      "when": 1796941434846,
+      "tag": "0020_agreements",
+      "breakpoints": true
     }
   ]
 }

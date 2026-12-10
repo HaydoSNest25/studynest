@@ -14,7 +14,10 @@ Student verification + access needs (D-019, migration 0018): `src/modules/studen
 M21 (D-020, migration 0019): `src/modules/applications/`, `src/modules/affordability/` (calc.ts is
 pure and client-safe; the staff calculator at `/admin/students/[id]` uses it live and the server
 recomputes on save). Student pages `/student/applications`, `/student/income`; host
-`/host/applications`; staff-only file route `/api/income-docs/[id]`. Next: M22 offers, agreements + in-app signing, M23 rent/bond + paid-upfront
+`/host/applications`; staff-only file route `/api/income-docs/[id]`.
+M22 (D-021, migration 0020): `src/modules/agreements/` (draft lodger wording in templates/),
+offer form on the host application page, shared agreement page `/agreements/[id]` (print/PDF),
+Admin > Agreements (wording, lawyer approval, recent offers). Next: M23 rent/bond + paid-upfront
 short stays (STRA), M24 stays/move-out/reviews/disputes, M25 student dashboard.
 
 ## Latest: 10 Dec 2026 evening (Stripe payouts live in test mode, dark mode)

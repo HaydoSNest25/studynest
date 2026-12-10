@@ -899,7 +899,7 @@ export const studentVerifications = pgTable(
 
 // ---- Applications and affordability (milestone 21, D-020) ----
 
-export const applicationStatus = pgEnum("application_status", ["submitted", "shortlisted", "declined", "withdrawn"]);
+export const applicationStatus = pgEnum("application_status", ["submitted", "shortlisted", "declined", "withdrawn", "offered", "accepted"]);
 
 // A student asking to stay in a room. Only what a host needs: dates, a short note and
 // the student's profile. Never photos, social media or anything about children (NSW
@@ -1026,5 +1026,112 @@ export const affordabilityLines = pgTable(
     index("affordability_lines_assessment_idx").on(t.assessmentId),
     check("affordability_lines_amounts", sql`${t.amountCents} > 0 and ${t.weeklyCents} >= 0`),
     check("affordability_lines_description", sql`length(coalesce(${t.description}, '')) <= 80`),
+  ],
+);
+
+// ---- Offers and agreements (milestone 22, D-021) ----
+
+export const agreementKind = pgEnum("agreement_kind", ["lodger"]);
+export const templateStatus = pgEnum("agreement_template_status", ["draft_not_final", "lawyer_approved"]);
+
+// Which agreement wording is in use. The wording itself lives in the code
+// (src/modules/agreements/templates), reviewed in git; this row records whether a
+// lawyer has approved that version. Until then every agreement made from it is
+// marked DRAFT and is for testing only (Hayden, 10 Dec 2026).
+export const agreementTemplates = pgTable(
+  "agreement_templates",
+  {
+    id: bigserial("id", { mode: "number" }).primaryKey(),
+    kind: agreementKind("kind").notNull(),
+    version: integer("version").notNull(),
+    status: templateStatus("status").notNull().default("draft_not_final"),
+    active: boolean("active").notNull().default(true),
+    approvedBy: text("approved_by").references(() => users.id, { onDelete: "set null" }),
+    approvedAt: timestamp("approved_at", { withTimezone: true }),
+    approvalNote: text("approval_note"),
+    createdAt: createdAt(),
+  },
+  (t) => [
+    uniqueIndex("agreement_templates_kind_version_uq").on(t.kind, t.version),
+    check("agreement_templates_approval", sql`${t.status} = 'draft_not_final' or (${t.approvedAt} is not null and length(coalesce(${t.approvalNote}, '')) between 5 and 500)`),
+  ],
+);
+
+export const agreementStatus = pgEnum("agreement_status", ["offered", "signed", "declined", "withdrawn", "expired"]);
+
+// One offer per application. The host fills in the terms and signs when sending;
+// the student reads and signs. The full text is frozen at the moment it is sent
+// (body + SHA-256 hash), so both people sign exactly the same words.
+export const agreements = pgTable(
+  "agreements",
+  {
+    id: bigserial("id", { mode: "number" }).primaryKey(),
+    applicationId: bigint("application_id", { mode: "number" })
+      .notNull()
+      .references(() => applications.id, { onDelete: "cascade" }),
+    listingId: bigint("listing_id", { mode: "number" })
+      .notNull()
+      .references(() => listings.id, { onDelete: "cascade" }),
+    hostId: text("host_id")
+      .notNull()
+      .references(() => users.id, { onDelete: "cascade" }),
+    studentId: text("student_id")
+      .notNull()
+      .references(() => users.id, { onDelete: "cascade" }),
+    templateId: bigint("template_id", { mode: "number" })
+      .notNull()
+      .references(() => agreementTemplates.id),
+    // Copied from the template when sent, so later approval never changes an old agreement.
+    draftTemplate: boolean("draft_template").notNull(),
+    status: agreementStatus("status").notNull().default("offered"),
+    startsOn: date("starts_on", { mode: "string" }).notNull(),
+    endsOn: date("ends_on", { mode: "string" }).notNull(),
+    weeklyRentCents: integer("weekly_rent_cents").notNull(),
+    noticeWeeks: integer("notice_weeks").notNull(),
+    body: text("body").notNull(),
+    bodySha256: text("body_sha256").notNull(),
+    offeredAt: timestamp("offered_at", { withTimezone: true }).notNull().defaultNow(),
+    expiresAt: timestamp("expires_at", { withTimezone: true }).notNull(),
+    closedAt: timestamp("closed_at", { withTimezone: true }),
+    createdAt: createdAt(),
+  },
+  (t) => [
+    index("agreements_host_idx").on(t.hostId, t.createdAt),
+    index("agreements_student_idx").on(t.studentId, t.createdAt),
+    uniqueIndex("agreements_one_live_uq").on(t.applicationId).where(sql`${t.status} in ('offered', 'signed')`),
+    check("agreements_dates", sql`${t.endsOn} > ${t.startsOn}`),
+    check("agreements_rent_positive", sql`${t.weeklyRentCents} > 0`),
+    check("agreements_notice", sql`${t.noticeWeeks} between 1 and 8`),
+    check("agreements_hash", sql`length(${t.bodySha256}) = 64`),
+  ],
+);
+
+export const signerRole = pgEnum("signer_role", ["host", "student"]);
+
+// An electronic signature: who, the full name they typed, that they ticked the
+// consent statement, when, from where, and the hash of the exact text they signed.
+// Append-only.
+export const agreementSignatures = pgTable(
+  "agreement_signatures",
+  {
+    id: bigserial("id", { mode: "number" }).primaryKey(),
+    agreementId: bigint("agreement_id", { mode: "number" })
+      .notNull()
+      .references(() => agreements.id, { onDelete: "cascade" }),
+    userId: text("user_id")
+      .notNull()
+      .references(() => users.id, { onDelete: "cascade" }),
+    role: signerRole("role").notNull(),
+    typedName: text("typed_name").notNull(),
+    consentText: text("consent_text").notNull(),
+    bodySha256: text("body_sha256").notNull(),
+    ipAddress: text("ip_address"),
+    userAgent: text("user_agent"),
+    signedAt: timestamp("signed_at", { withTimezone: true }).notNull().defaultNow(),
+  },
+  (t) => [
+    uniqueIndex("agreement_signatures_one_per_role_uq").on(t.agreementId, t.role),
+    check("agreement_signatures_name", sql`length(trim(${t.typedName})) between 2 and 120`),
+    check("agreement_signatures_ua_length", sql`length(coalesce(${t.userAgent}, '')) <= 300`),
   ],
 );
