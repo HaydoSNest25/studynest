@@ -1,4 +1,5 @@
 import Link from "next/link";
+import { unstable_rethrow } from "next/navigation";
 import { Suspense, type ReactNode } from "react";
 import { eq } from "drizzle-orm";
 import { PageHeader, Panel } from "@/components/app/app-shell";
@@ -12,7 +13,7 @@ import { currentFeeRates } from "@/modules/host-earnings/fee-rates";
 import { hostFinancialYears, isGstRegistered, KIND_LABEL, listHostEntries, type LedgerRow } from "@/modules/ledger/ledger";
 import { getPayoutAccount, payoutState, type PayoutAccount, type PayoutState } from "@/modules/payouts/payouts";
 import { payoutsClient } from "@/modules/payouts/server";
-import type { StripeBalance, StripePayout } from "@/modules/payouts/stripe";
+import { stripeLogDetail, type StripeBalance, type StripePayout } from "@/modules/payouts/stripe";
 import { beginPayoutSetup, checkPayoutStatus } from "../payouts/actions";
 import { FEE_STATUS, longDate, PAYOUT_STATUS, signedAud } from "./format";
 
@@ -54,7 +55,9 @@ async function Payments({ searchParams }: Pick<PageProps<"/host/payments">, "sea
       const [balance, payouts] = await Promise.all([stripe.retrieveBalance(account.stripeAccountId), stripe.listPayouts(account.stripeAccountId)]);
       money = { balance, payouts };
     } catch (error) {
-      console.error("Reading Stripe balance failed:", error instanceof Error ? error.message : "unknown");
+      // Let Next's own render signals (prerender aborts) through; they aren't Stripe failures.
+      unstable_rethrow(error);
+      console.error("Reading Stripe balance failed:", stripeLogDetail(error));
       money = "unavailable";
     }
   }

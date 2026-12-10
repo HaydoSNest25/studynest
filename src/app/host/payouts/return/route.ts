@@ -1,3 +1,4 @@
+import { stripeLogDetail } from "@/modules/payouts/stripe";
 import { redirect } from "next/navigation";
 import { getDb } from "@/db";
 import { requireUser } from "@/modules/auth/server";
@@ -13,7 +14,7 @@ export async function GET() {
     try {
       await refreshPayoutStatus(getDb(), stripe, me.id);
     } catch (error) {
-      console.error("Payout status check failed:", error instanceof Error ? error.message : "unknown");
+      console.error("Payout status check failed:", stripeLogDetail(error));
     }
   }
   redirect("/host?payouts=checked");

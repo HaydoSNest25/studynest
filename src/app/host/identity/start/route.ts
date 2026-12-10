@@ -1,3 +1,4 @@
+import { stripeLogDetail } from "@/modules/payouts/stripe";
 import { redirect } from "next/navigation";
 import { getDb } from "@/db";
 import { requireUser } from "@/modules/auth/server";
@@ -16,7 +17,7 @@ export async function GET() {
     const session = await stripe.retrieveSession(row.stripeSessionId);
     url = session.status === "requires_input" ? session.url : null;
   } catch (error) {
-    console.error("Stripe Identity lookup failed:", error instanceof Error ? error.message : "unknown");
+    console.error("Stripe Identity lookup failed:", stripeLogDetail(error));
   }
   if (!url) redirect("/host?identity=checked");
   return Response.redirect(url, 303);
