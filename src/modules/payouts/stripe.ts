@@ -2,7 +2,7 @@
 // payout setup needs: create a host's own Stripe account, send them to Stripe's
 // hosted onboarding, and read back whether the account can take payments.
 //
-// Accounts use controller properties equivalent to a Standard account (D-010):
+// Host accounts are Accounts v2 configured like a Standard account (D-010):
 // full Stripe Dashboard, the host pays Stripe's fees, Stripe covers negative
 // balances and collects identity and bank details. StudyNest never sees those.
 
@@ -106,27 +106,36 @@ function toPayout(raw: RawPayout): StripePayout {
 const sumAud = (list: { amount: number; currency: string }[] | undefined) =>
   (list ?? []).filter((b) => b.currency === "aud").reduce((n, b) => n + b.amount, 0);
 
+type Capability = { status?: string } | null | undefined;
 type RawAccount = {
   id: string;
   livemode: boolean;
-  details_submitted?: boolean;
-  charges_enabled?: boolean;
-  payouts_enabled?: boolean;
-  requirements?: { currently_due?: string[] | null; past_due?: string[] | null } | null;
+  configuration?: {
+    merchant?: { capabilities?: { card_payments?: Capability; stripe_balance?: { payouts?: Capability } | null } | null } | null;
+  } | null;
+  requirements?: {
+    entries?: { awaiting_action_from?: string; minimum_deadline?: { status?: string } | null; description?: string }[] | null;
+  } | null;
 };
 
 const ACCOUNT_ID = /^acct_[A-Za-z0-9]+$/;
 
 function toAccount(raw: RawAccount): StripeAccount {
   if (!ACCOUNT_ID.test(raw.id)) throw new StripeError("Stripe returned an unexpected account id", 502);
-  const due = new Set([...(raw.requirements?.currently_due ?? []), ...(raw.requirements?.past_due ?? [])]);
+  // Things the host still has to do now (not Stripe's own reviews, not "eventually" items).
+  const due = (raw.requirements?.entries ?? []).filter(
+    (e) => e.awaiting_action_from === "user" && ["currently_due", "past_due"].includes(e.minimum_deadline?.status ?? ""),
+  );
+  const caps = raw.configuration?.merchant?.capabilities;
   return {
     id: raw.id,
     livemode: raw.livemode === true,
-    detailsSubmitted: raw.details_submitted === true,
-    chargesEnabled: raw.charges_enabled === true,
-    payoutsEnabled: raw.payouts_enabled === true,
-    requirementsDue: due.size,
+    // Accounts v2 has no "details submitted" flag: the host has finished their part
+    // once nothing currently due is waiting on them.
+    detailsSubmitted: due.length === 0,
+    chargesEnabled: caps?.card_payments?.status === "active",
+    payoutsEnabled: caps?.stripe_balance?.payouts?.status === "active",
+    requirementsDue: new Set(due.map((e) => e.description ?? "")).size,
   };
 }
 
@@ -159,58 +168,95 @@ export function stripeCaller(secretKey: string, fetchImpl: typeof fetch = fetch)
       body,
       cache: "no-store",
     });
-    const json = (await response.json().catch(() => null)) as (T & { error?: { code?: string; type?: string; param?: string; message?: string } }) | null;
-    if (!response.ok || !json) {
-      // Status and error code only: Stripe's messages can echo personal details.
-      const code = json?.error?.code ?? json?.error?.type;
-      const param = typeof json?.error?.param === "string" && /^[\w\[\]]{1,80}$/.test(json.error.param) ? json.error.param : undefined;
-      const requestId = response.headers?.get?.("request-id") ?? undefined;
-      throw new StripeError(`Stripe request failed (HTTP ${response.status}${code ? `, ${code}` : ""})`, response.status, code, param, requestId, redactStripeMessage(json?.error?.message));
-    }
-    return json;
+    return parseStripeResponse<T>(response);
+  };
+}
+
+async function parseStripeResponse<T>(response: Response): Promise<T> {
+  const json = (await response.json().catch(() => null)) as (T & { error?: { code?: string; type?: string; param?: string; message?: string } }) | null;
+  if (!response.ok || !json) {
+    // Status, code, field name and request id; Stripe's message only with personal details masked.
+    const code = json?.error?.code ?? json?.error?.type;
+    const param = typeof json?.error?.param === "string" && /^[\w\[\].]{1,80}$/.test(json.error.param) ? json.error.param : undefined;
+    const requestId = response.headers?.get?.("request-id") ?? undefined;
+    throw new StripeError(`Stripe request failed (HTTP ${response.status}${code ? `, ${code}` : ""})`, response.status, code, param, requestId, redactStripeMessage(json?.error?.message));
+  }
+  return json;
+}
+
+/**
+ * Stripe's v2 API (Accounts v2): JSON bodies and a pinned API version. Stripe
+ * refuses v1 account creation for new Connect platforms, so host accounts are
+ * created, read and onboarded through v2. Balance and payouts stay on v1.
+ */
+export const STRIPE_V2_VERSION = "2026-11-18.endive";
+
+function stripeV2Caller(secretKey: string, fetchImpl: typeof fetch) {
+  if (!/^(sk|rk)_test_/.test(secretKey)) throw new Error("Only Stripe test keys are allowed");
+  return async function callV2<T>(method: "GET" | "POST", path: string, input: { query?: Record<string, string>; json?: unknown; idempotencyKey?: string } = {}): Promise<T> {
+    const query = input.query ? `?${new URLSearchParams(input.query)}` : "";
+    const response = await fetchImpl(`https://api.stripe.com${path}${query}`, {
+      method,
+      headers: {
+        Authorization: `Bearer ${secretKey}`,
+        "Stripe-Version": STRIPE_V2_VERSION,
+        ...(input.json !== undefined ? { "Content-Type": "application/json" } : {}),
+        ...(input.idempotencyKey ? { "Idempotency-Key": input.idempotencyKey } : {}),
+      },
+      body: input.json !== undefined ? JSON.stringify(input.json) : undefined,
+      cache: "no-store",
+    });
+    return parseStripeResponse<T>(response);
   };
 }
 
 export function stripeConnect(secretKey: string, fetchImpl: typeof fetch = fetch): StripeConnect {
   const call = stripeCaller(secretKey, fetchImpl);
+  const callV2 = stripeV2Caller(secretKey, fetchImpl);
   return {
     async createAccount({ email, userId }) {
-      const raw = await call<RawAccount>(
-        "POST",
-        "/v1/accounts",
-        {
-          country: "AU",
-          email,
-          "controller[stripe_dashboard][type]": "full",
-          "controller[fees][payer]": "account",
-          "controller[losses][payments]": "stripe",
-          "controller[requirement_collection]": "stripe",
-          "metadata[studynest_user_id]": userId,
+      const raw = await callV2<RawAccount>("POST", "/v2/core/accounts", {
+        json: {
+          contact_email: email,
+          identity: { country: "au" },
+          // Equivalent of a Standard account (D-010): the host's own full Stripe
+          // Dashboard, Stripe charges its fees to the host, Stripe covers negative
+          // balances and collects identity and bank details. StudyNest never sees those.
+          dashboard: "full",
+          defaults: { responsibilities: { fees_collector: "stripe", losses_collector: "stripe" } },
+          configuration: { merchant: { capabilities: { card_payments: { requested: true } } } },
+          metadata: { studynest_user_id: userId },
+          include: ["configuration.merchant", "requirements"],
         },
         // Two quick clicks must not make two Stripe accounts for one host. The key
         // changes every 10 minutes: Stripe replays a saved error for 24 hours, so a
         // fixed key would keep failing after a Stripe setup problem is fixed.
-        `studynest-host-account-${userId}-${Math.floor(Date.now() / 600_000)}`,
-      );
+        idempotencyKey: `studynest-host-account-v2-${userId}-${Math.floor(Date.now() / 600_000)}`,
+      });
       return toAccount(raw);
     },
 
     async retrieveAccount(accountId) {
       if (!ACCOUNT_ID.test(accountId)) throw new StripeError("Invalid account id", 400);
-      return toAccount(await call<RawAccount>("GET", `/v1/accounts/${accountId}`));
+      return toAccount(
+        await callV2<RawAccount>("GET", `/v2/core/accounts/${accountId}`, {
+          query: { "include[0]": "configuration.merchant", "include[1]": "requirements" },
+        }),
+      );
     },
 
     async createOnboardingLink({ accountId, refreshUrl, returnUrl }) {
       if (!ACCOUNT_ID.test(accountId)) throw new StripeError("Invalid account id", 400);
-      const link = await call<{ url?: string }>("POST", "/v1/account_links", {
-        account: accountId,
-        refresh_url: refreshUrl,
-        return_url: returnUrl,
-        type: "account_onboarding",
-        // Ask for everything up front so hosts aren't stopped again later.
-        "collection_options[fields]": "eventually_due",
+      const link = await callV2<{ url?: string }>("POST", "/v2/core/account_links", {
+        json: {
+          account: accountId,
+          use_case: {
+            type: "account_onboarding",
+            account_onboarding: { configurations: ["merchant"], refresh_url: refreshUrl, return_url: returnUrl },
+          },
+        },
       });
-      if (!link.url || !link.url.startsWith("https://connect.stripe.com/")) {
+      if (!link.url || !/^https:\/\/(connect|accounts)\.stripe\.com\//.test(link.url)) {
         throw new StripeError("Stripe returned an unexpected onboarding link", 502);
       }
       return link.url;

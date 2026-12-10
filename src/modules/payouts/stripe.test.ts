@@ -1,5 +1,5 @@
 import { describe, expect, it, vi } from "vitest";
-import { StripeError, redactStripeMessage, stripeConnect } from "./stripe";
+import { STRIPE_V2_VERSION, StripeError, redactStripeMessage, stripeConnect } from "./stripe";
 
 function fakeFetch(status: number, body: unknown) {
   return vi.fn<(url: string | URL | Request, init?: RequestInit) => Promise<Response>>(async () => new Response(JSON.stringify(body), { status }));
@@ -7,11 +7,20 @@ function fakeFetch(status: number, body: unknown) {
 
 const rawAccount = {
   id: "acct_123ABC",
+  object: "v2.core.account",
   livemode: false,
-  details_submitted: true,
-  charges_enabled: true,
-  payouts_enabled: false,
-  requirements: { currently_due: ["external_account", "tos_acceptance.date"], past_due: ["external_account"] },
+  configuration: {
+    merchant: { capabilities: { card_payments: { status: "active" }, stripe_balance: { payouts: { status: "restricted" } } } },
+  },
+  requirements: {
+    entries: [
+      { description: "external_account", awaiting_action_from: "user", minimum_deadline: { status: "currently_due" } },
+      { description: "external_account", awaiting_action_from: "user", minimum_deadline: { status: "past_due" } },
+      { description: "tos_acceptance", awaiting_action_from: "user", minimum_deadline: { status: "past_due" } },
+      { description: "id_review", awaiting_action_from: "stripe", minimum_deadline: { status: "currently_due" } },
+      { description: "later", awaiting_action_from: "user", minimum_deadline: { status: "eventually_due" } },
+    ],
+  },
 };
 
 describe("Stripe Connect client", () => {
@@ -26,41 +35,57 @@ describe("Stripe Connect client", () => {
     expect(account).toEqual({
       id: "acct_123ABC",
       livemode: false,
-      detailsSubmitted: true,
+      detailsSubmitted: false,
       chargesEnabled: true,
       payoutsEnabled: false,
       requirementsDue: 2,
     });
     const [url, init] = fetch.mock.calls[0];
-    expect(url).toBe("https://api.stripe.com/v1/accounts");
+    expect(url).toBe("https://api.stripe.com/v2/core/accounts");
     expect(init?.method).toBe("POST");
     const headers = init?.headers as Record<string, string>;
     expect(headers.Authorization).toBe("Bearer sk_test_x");
-    expect(headers["Idempotency-Key"]).toMatch(/^studynest-host-account-user_1-\d+$/);
-    const params = new URLSearchParams(String(init?.body));
-    expect(Object.fromEntries(params)).toEqual({
-      country: "AU",
-      email: "jo@example.com",
-      "controller[stripe_dashboard][type]": "full",
-      "controller[fees][payer]": "account",
-      "controller[losses][payments]": "stripe",
-      "controller[requirement_collection]": "stripe",
-      "metadata[studynest_user_id]": "user_1",
+    expect(headers["Stripe-Version"]).toBe(STRIPE_V2_VERSION);
+    expect(headers["Content-Type"]).toBe("application/json");
+    expect(headers["Idempotency-Key"]).toMatch(/^studynest-host-account-v2-user_1-\d+$/);
+    expect(JSON.parse(String(init?.body))).toEqual({
+      contact_email: "jo@example.com",
+      identity: { country: "au" },
+      dashboard: "full",
+      defaults: { responsibilities: { fees_collector: "stripe", losses_collector: "stripe" } },
+      configuration: { merchant: { capabilities: { card_payments: { requested: true } } } },
+      metadata: { studynest_user_id: "user_1" },
+      include: ["configuration.merchant", "requirements"],
     });
   });
 
+  it("counts the host's part as done once nothing current waits on them", async () => {
+    const done = { ...rawAccount, requirements: { entries: [rawAccount.requirements.entries[3]!, rawAccount.requirements.entries[4]!] } };
+    const fetch = fakeFetch(200, done);
+    const account = await stripeConnect("sk_test_x", fetch).retrieveAccount("acct_123ABC");
+    expect(account.detailsSubmitted).toBe(true);
+    expect(account.requirementsDue).toBe(0);
+    expect(fetch.mock.calls[0][0]).toBe(
+      "https://api.stripe.com/v2/core/accounts/acct_123ABC?include%5B0%5D=configuration.merchant&include%5B1%5D=requirements",
+    );
+  });
+
   it("makes an onboarding link and only accepts Stripe-hosted URLs", async () => {
-    const good = fakeFetch(200, { url: "https://connect.stripe.com/setup/s/abc" });
+    const good = fakeFetch(200, { url: "https://accounts.stripe.com/r/acct_1#alu_test_abc" });
     const client = stripeConnect("sk_test_x", good);
     await expect(
       client.createOnboardingLink({ accountId: "acct_1", refreshUrl: "https://a/r", returnUrl: "https://a/b" }),
-    ).resolves.toBe("https://connect.stripe.com/setup/s/abc");
-    expect(Object.fromEntries(new URLSearchParams(String(good.mock.calls[0][1]?.body)))).toMatchObject({
+    ).resolves.toBe("https://accounts.stripe.com/r/acct_1#alu_test_abc");
+    expect(good.mock.calls[0][0]).toBe("https://api.stripe.com/v2/core/account_links");
+    expect(JSON.parse(String(good.mock.calls[0][1]?.body))).toEqual({
       account: "acct_1",
-      type: "account_onboarding",
-      refresh_url: "https://a/r",
-      return_url: "https://a/b",
+      use_case: {
+        type: "account_onboarding",
+        account_onboarding: { configurations: ["merchant"], refresh_url: "https://a/r", return_url: "https://a/b" },
+      },
     });
+    const lookalike = stripeConnect("sk_test_x", fakeFetch(200, { url: "https://accounts.stripe.com.evil.example/x" }));
+    await expect(lookalike.createOnboardingLink({ accountId: "acct_1", refreshUrl: "x", returnUrl: "y" })).rejects.toThrow(StripeError);
     const evil = stripeConnect("sk_test_x", fakeFetch(200, { url: "https://evil.example/phish" }));
     await expect(evil.createOnboardingLink({ accountId: "acct_1", refreshUrl: "x", returnUrl: "y" })).rejects.toThrow(StripeError);
   });

@@ -52,6 +52,10 @@ Standard account (full Stripe Dashboard, host pays fees, Stripe covers negative 
 identity and bank details), onboarded through Stripe-hosted Account Links. Test mode is enforced three
 ways: `STRIPE_SECRET_KEY` accepts only `sk_test_`/`rk_test_`, the client refuses live keys, and the
 `host_payout_accounts` table refuses `livemode = true` (going live needs a deliberate migration).
+Update 10 Dec 2026: Stripe refuses Accounts v1 creation for new Connect platforms, so host accounts
+now use Accounts v2 (`/v2/core/accounts`, dashboard `full`, fees and losses collector `stripe`,
+merchant `card_payments`) and v2 Account Links, pinned to Stripe-Version `2026-11-18.endive`. Same
+Standard-style behaviour; balance, payouts and Identity stay on v1.
 
 ## D-009 · 10 Dec 2026 · Listing photos in Vercel Blob during preview (Hayden)
 Private Vercel Blob store on the Hobby plan: free (1 GB), never billed; uploads pause if the limit is
