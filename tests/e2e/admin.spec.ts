@@ -58,7 +58,7 @@ test("an admin sets up an authenticator, then works an enquiry", async ({ page }
   await page.getByRole("button", { name: "Turn on" }).click();
   await expect(page).toHaveURL(/\/account$/);
 
-  await page.getByRole("link", { name: "Open the admin area" }).click();
+  await page.getByRole("link", { name: /Admin area/ }).click();
   await expect(page.getByRole("heading", { name: "Overview" })).toBeVisible();
   await page.getByRole("navigation", { name: "Admin" }).getByRole("link", { name: "Enquiries" }).click();
   await page.getByText(message).click();

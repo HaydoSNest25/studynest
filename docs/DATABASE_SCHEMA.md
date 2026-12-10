@@ -20,6 +20,10 @@ Source of truth: `src/db/schema.ts` plus migrations in `db/migrations` (never ed
 | `platform_settings` | Versioned operating rules (not money) | `max_student_rooms_per_host` (starts at 4). Append-only like `commercial_settings`. |
 | `host_payout_accounts` | A host's own Stripe account for rent (milestone 10) | Stripe account id and the status flags Stripe reports. No bank or ID details. Test mode only: `livemode` must be false. |
 | `host_identity_sessions` | A host's latest Stripe Identity check (milestone 12) | Stripe session id, status, and yes/no answers: name matches, 18 or over. No images, ID numbers or date of birth. Test mode only. |
+| `conversations` | A message thread (milestone 13) | Kind: support (member and the team) or enquiry (student and host, about a listing). Status open or closed. |
+| `messages` | One message | Sender, from-team flag, body (contact details masked in enquiries, `masked` flag set), hidden-by-staff time and who. Never deleted. |
+| `conversation_reads` | Last message each person has read | One row per person per conversation; a null user means the StudyNest team. Drives unread counts. |
+| `message_reports` | A member's report about a message | Reason, status (open, resolved), who resolved it. One report per person per message. |
 | `listing_photos` | Photos of a listing | Storage key (file in private storage), size, width, height, order (first is the cover). |
 | `commercial_settings` | Fees and rates in basis points | Versioned by `effective_from`; append-only; value 0–10000; reason required. Seeded: management fee 1300 (13%), GST 1000 (10%). |
 

@@ -487,3 +487,98 @@ export const hostIdentitySessions = pgTable(
     check("host_identity_sessions_id_format", sql`${t.stripeSessionId} ~ '^vs_[A-Za-z0-9]+$'`),
   ],
 );
+
+// ---- Messaging (milestone 13) ----
+
+// "support": a host (later also a student) talking to the StudyNest team.
+// "enquiry": a student asking a host about a listing (opens with Phase 3).
+export const conversationKind = pgEnum("conversation_kind", ["support", "enquiry"]);
+export const conversationStatus = pgEnum("conversation_status", ["open", "closed"]);
+
+export const conversations = pgTable(
+  "conversations",
+  {
+    id: bigserial("id", { mode: "number" }).primaryKey(),
+    kind: conversationKind("kind").notNull(),
+    status: conversationStatus("status").notNull().default("open"),
+    // The member who isn't staff: the host for support threads and enquiries.
+    hostId: text("host_id").references(() => users.id, { onDelete: "cascade" }),
+    studentId: text("student_id").references(() => users.id, { onDelete: "cascade" }),
+    listingId: bigint("listing_id", { mode: "number" }).references(() => listings.id, { onDelete: "set null" }),
+    subject: text("subject").notNull(),
+    lastMessageAt: timestamp("last_message_at", { withTimezone: true }).notNull().defaultNow(),
+    createdAt: createdAt(),
+  },
+  (t) => [
+    index("conversations_host_idx").on(t.hostId, t.lastMessageAt),
+    index("conversations_student_idx").on(t.studentId, t.lastMessageAt),
+    index("conversations_kind_status_idx").on(t.kind, t.status, t.lastMessageAt),
+    check("conversations_subject_length", sql`length(${t.subject}) between 1 and 120`),
+    check("conversations_has_member", sql`${t.hostId} is not null or ${t.studentId} is not null`),
+    check("conversations_enquiry_parties", sql`${t.kind} <> 'enquiry' or (${t.hostId} is not null and ${t.studentId} is not null)`),
+  ],
+);
+
+// Messages are stored as sent, after contact details were masked where the rules
+// require it (the unmasked text is never saved). Staff can hide a message that
+// breaks the rules; it stays in the database for the record.
+export const messages = pgTable(
+  "messages",
+  {
+    id: bigserial("id", { mode: "number" }).primaryKey(),
+    conversationId: bigint("conversation_id", { mode: "number" })
+      .notNull()
+      .references(() => conversations.id, { onDelete: "cascade" }),
+    senderId: text("sender_id").references(() => users.id, { onDelete: "set null" }),
+    // True when the sender wrote as the StudyNest team.
+    fromStaff: boolean("from_staff").notNull().default(false),
+    body: text("body").notNull(),
+    masked: boolean("masked").notNull().default(false),
+    hiddenAt: timestamp("hidden_at", { withTimezone: true }),
+    hiddenBy: text("hidden_by").references(() => users.id, { onDelete: "set null" }),
+    createdAt: createdAt(),
+  },
+  (t) => [
+    index("messages_conversation_idx").on(t.conversationId, t.id),
+    index("messages_sender_created_idx").on(t.senderId, t.createdAt),
+    check("messages_body_length", sql`length(${t.body}) between 1 and 4000`),
+  ],
+);
+
+// How far each person has read, for unread counts. The team shares one marker
+// per conversation (user_id null), so any staff member reading clears it.
+export const conversationReads = pgTable(
+  "conversation_reads",
+  {
+    id: bigserial("id", { mode: "number" }).primaryKey(),
+    conversationId: bigint("conversation_id", { mode: "number" })
+      .notNull()
+      .references(() => conversations.id, { onDelete: "cascade" }),
+    userId: text("user_id").references(() => users.id, { onDelete: "cascade" }),
+    lastReadMessageId: bigint("last_read_message_id", { mode: "number" }).notNull(),
+  },
+  (t) => [uniqueIndex("conversation_reads_uq").on(t.conversationId, sql`coalesce(${t.userId}, '')`)],
+);
+
+export const reportStatus = pgEnum("report_status", ["open", "resolved"]);
+
+export const messageReports = pgTable(
+  "message_reports",
+  {
+    id: bigserial("id", { mode: "number" }).primaryKey(),
+    messageId: bigint("message_id", { mode: "number" })
+      .notNull()
+      .references(() => messages.id, { onDelete: "cascade" }),
+    reporterId: text("reporter_id").references(() => users.id, { onDelete: "set null" }),
+    reason: text("reason").notNull(),
+    status: reportStatus("status").notNull().default("open"),
+    resolvedBy: text("resolved_by").references(() => users.id, { onDelete: "set null" }),
+    resolvedAt: timestamp("resolved_at", { withTimezone: true }),
+    createdAt: createdAt(),
+  },
+  (t) => [
+    index("message_reports_status_idx").on(t.status, t.createdAt),
+    uniqueIndex("message_reports_once_uq").on(t.messageId, t.reporterId),
+    check("message_reports_reason_length", sql`length(${t.reason}) between 1 and 1000`),
+  ],
+);

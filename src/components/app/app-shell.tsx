@@ -1,0 +1,140 @@
+// The frame around every signed-in page: header with the menu that fits the
+// person's account, a calm grey canvas and a small footer.
+import Link from "next/link";
+import { Suspense, type ReactNode } from "react";
+import { getDb } from "@/db";
+import { getCurrentUser } from "@/modules/auth/server";
+import { unreadCount } from "@/modules/messaging/messaging";
+import { Logo } from "../site-header";
+import { Container } from "../ui";
+import { Icon, type IconName } from "./icons";
+import { NavLink } from "./nav-link";
+
+type Item = { href: string; label: string; icon: IconName; exact?: boolean; badge?: number };
+
+async function navItems(): Promise<{ items: Item[]; name: string } | null> {
+  const user = await getCurrentUser();
+  if (!user) return null;
+  const items: Item[] = [];
+  if (user.roles.includes("host")) {
+    const unread = await unreadCount(getDb(), user.id).catch(() => 0);
+    items.push(
+      { href: "/host", label: "Hosting", icon: "home", exact: true },
+      { href: "/host/messages", label: "Messages", icon: "message", badge: unread },
+    );
+  }
+  if (user.roles.includes("staff") || user.roles.includes("admin")) items.push({ href: "/admin", label: "Admin", icon: "grid" });
+  items.push({ href: "/account", label: "Account", icon: "user" });
+  return { items, name: user.name };
+}
+
+function Badge({ n }: { n?: number }) {
+  if (!n) return null;
+  return (
+    <span className="ml-0.5 rounded-full bg-brand-600 px-1.5 text-xs font-semibold text-white tabular-nums">
+      {n > 99 ? "99+" : n}
+      <span className="sr-only"> unread</span>
+    </span>
+  );
+}
+
+async function Nav() {
+  const nav = await navItems();
+  if (!nav) {
+    return (
+      <Link href="/sign-in" className="text-[15px] font-medium text-brand-700">Sign in</Link>
+    );
+  }
+  return (
+    <>
+      <nav aria-label="Your StudyNest" className="hidden items-center gap-1 md:flex">
+        {nav.items.map((i) => (
+          <NavLink key={i.href} href={i.href} exact={i.exact}>
+            <Icon name={i.icon} className="size-[18px]" />
+            {i.label}
+            <Badge n={i.badge} />
+          </NavLink>
+        ))}
+      </nav>
+      <details className="group md:hidden">
+        <summary className="flex cursor-pointer list-none items-center gap-2 rounded-full px-3 py-2 font-medium text-brand-700 ring-1 ring-brand-200 [&::-webkit-details-marker]:hidden">
+          Menu
+          <Badge n={nav.items.reduce((n, i) => n + (i.badge ?? 0), 0)} />
+        </summary>
+        <nav aria-label="Your StudyNest (mobile)" className="absolute inset-x-0 top-full border-b border-zinc-200 bg-white shadow-lg">
+          <Container className="flex flex-col gap-1 py-3">
+            {nav.items.map((i) => (
+              <NavLink key={i.href} href={i.href} exact={i.exact} className="rounded-lg py-3">
+                <Icon name={i.icon} />
+                {i.label}
+                <Badge n={i.badge} />
+              </NavLink>
+            ))}
+          </Container>
+        </nav>
+      </details>
+    </>
+  );
+}
+
+export function AppShell({ children, width = "max-w-4xl" }: { children: ReactNode; width?: string }) {
+  return (
+    <>
+      <header className="sticky top-0 z-30 border-b border-zinc-200/80 bg-white/90 backdrop-blur">
+        <a href="#main" className="sr-only focus:not-sr-only focus:absolute focus:left-4 focus:top-4 focus:rounded focus:bg-white focus:px-3 focus:py-2">
+          Skip to content
+        </a>
+        <Container className="relative flex h-16 items-center justify-between gap-6">
+          <Logo className="text-lg [&_img]:size-9" />
+          <Suspense fallback={<span className="h-9" />}>
+            <Nav />
+          </Suspense>
+        </Container>
+      </header>
+      <main id="main" className="flex-1 bg-zinc-50 py-8 sm:py-12">
+        <Container className={width}>{children}</Container>
+      </main>
+      <footer className="border-t border-zinc-200 bg-white py-6 text-sm text-zinc-500">
+        <Container className="flex flex-wrap items-center justify-between gap-3">
+          <p>© StudyNest · Wagga Wagga, NSW</p>
+          <nav aria-label="Help" className="flex gap-5">
+            <Link href="/faq" className="hover:text-brand-700">FAQ</Link>
+            <Link href="/contact" className="hover:text-brand-700">Contact us</Link>
+          </nav>
+        </Container>
+      </footer>
+    </>
+  );
+}
+
+/** Page title block used on every signed-in page. */
+export function PageHeader({ title, intro, children }: { title: string; intro?: ReactNode; children?: ReactNode }) {
+  return (
+    <div className="mb-8 flex flex-wrap items-end justify-between gap-4">
+      <div>
+        <h1 className="font-display text-3xl font-bold tracking-tight text-zinc-900 sm:text-4xl">{title}</h1>
+        {intro && <p className="mt-2 max-w-2xl text-zinc-600">{intro}</p>}
+      </div>
+      {children}
+    </div>
+  );
+}
+
+/** A white panel with an optional icon heading. */
+export function Panel({ title, icon, children, className = "", id }: { title?: ReactNode; icon?: IconName; children: ReactNode; className?: string; id?: string }) {
+  return (
+    <section aria-labelledby={title && id ? id : undefined} className={`rounded-2xl border border-zinc-200 bg-white p-5 shadow-sm sm:p-6 ${className}`}>
+      {title && (
+        <h2 id={id} className="mb-4 flex items-center gap-2.5 text-lg font-semibold text-zinc-900">
+          {icon && (
+            <span className="flex size-9 items-center justify-center rounded-xl bg-brand-50 text-brand-700">
+              <Icon name={icon} />
+            </span>
+          )}
+          {title}
+        </h2>
+      )}
+      {children}
+    </section>
+  );
+}

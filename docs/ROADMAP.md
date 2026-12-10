@@ -42,6 +42,16 @@ Status key: done · in progress · next · later
 12. done — Host photo ID with Stripe Identity (document + selfie; first 50 free, then A$2 each, approved by
    Hayden 10 Dec 2026). We keep only yes/no results (passed, name matches the account, 18 or over);
    a pass counts as the ID check for approval. Mismatches fall back to a staff video call.
+13. done — Messaging and signed-in design pass. Hosts message the StudyNest team (staff inbox with
+   Open / Needs a reply / Closed, reply as team, close and reopen). Email alerts say there's a new message
+   and link to it, never quoting it. Contact details (phones, emails, links, handles) are masked in
+   student-host enquiries before a booking; support threads aren't masked. Anyone can report a message;
+   staff hide it (kept on record) or dismiss. Max 30 messages an hour per person. Every signed-in page
+   now shares one header, menu (with unread badge), footer and friendly error page; host overview has a
+   progress timeline with the next step spelled out; account page redesigned.
+Next in Phase 2 (Hayden asked 10 Dec 2026 to build out the whole host side): M14 listing workflows,
+M15 background-check slot + host public profile, M16 Google Maps (free tier, capped), M17 ledger,
+receipts and exports.
 Not in Phase 2: charging rent (needs bookings, Phase 3), host agreement (needs lawyer-reviewed
 wording), phone verification by SMS (paid), under-18 placements.
 

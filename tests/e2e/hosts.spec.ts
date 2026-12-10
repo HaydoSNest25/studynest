@@ -10,7 +10,7 @@ test("a host fills in their details, staff check ID and approve them", async ({ 
   const hostEmail = await signUpConfirmed(page, sql, "Robin Host", "a host with a room");
   await signIn(page, hostEmail);
   await expect(page).toHaveURL(/\/account$/);
-  await page.getByRole("link", { name: "Go to your hosting" }).click();
+  await page.getByRole("link", { name: /Your hosting/ }).click();
   await expect(page.getByText("Not sent yet")).toBeVisible();
   await expect(page.getByRole("button", { name: "Send my details for review" })).toBeDisabled();
 

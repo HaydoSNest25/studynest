@@ -42,8 +42,18 @@ Milestone 12 (Stripe Identity): `src/modules/identity/` (stripe-identity.ts clie
 identity.ts DB logic), `src/app/host/identity/` (action, start and return routes), staff view on the
 admin host page. Shares `stripeCaller` in `src/modules/payouts/stripe.ts`.
 
+Milestone 13 (messaging + design pass): `src/modules/messaging/` (contact-details.ts masking,
+messaging.ts DB logic), `src/app/host/messages/`, `src/app/admin/messages/` (inbox, thread, reports),
+shared shell in `src/components/app/` (AppShell, PageHeader, Panel, Icon, PageError). Host overview
+timeline is `hostJourney()` in `src/modules/hosts/dashboard.ts`. Migration 0009 (run Migrate after merge).
+
+Gotcha: if a page errors straight after a merge, check Vercel logs for "relation ... does not exist":
+Hayden hasn't run Migrate database yet.
+
 ## Next
-Phase 2 is complete once PR for milestone 12 merges. Plan Phase 3 (students) with Hayden. AWS launch follows docs/DEPLOYMENT.md when Hayden approves.
+Hayden asked (10 Dec 2026) to build out the whole host side before students: M14 listing workflows,
+M15 background-check slot + host profile, M16 Google Maps (capped at free tier), M17 ledger, receipts,
+exports. Then plan Phase 3 (students). AWS launch follows docs/DEPLOYMENT.md when Hayden approves.
 
 Local tip: CI's Postgres sorts text with a US-English locale (lower case first); the local cluster uses
 C. To reproduce CI ordering, run DB tests against `studynest_icu_test` (ICU en-US). Never rely on

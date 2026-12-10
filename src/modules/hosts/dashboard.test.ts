@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { hostDashboard } from "./dashboard";
+import { hostDashboard, hostJourney } from "./dashboard";
 
 const rates = { managementFeeBps: 1300, gstBps: 1000, gst: "inclusive" as const };
 const room = (id: number, status: string, places = 1, price: number | null = 25_000) => ({
@@ -11,22 +11,9 @@ const room = (id: number, status: string, places = 1, price: number | null = 25_
 });
 
 describe("host dashboard", () => {
-  it("starts with clear next steps for a new host", () => {
-    const d = hostDashboard({ listings: [], payout: null, rates });
-    expect(d.steps.map((s) => [s.key, s.done])).toEqual([
-      ["approved", true],
-      ["room", false],
-      ["send", false],
-      ["live", false],
-    ]);
-    expect(d.allDone).toBe(false);
-    expect(d.weekly).toEqual({ gross: 0, fee: 0, payout: 0 });
-  });
-
   it("counts only approved rooms as live and estimates the weekly payout from the stored fee", () => {
     const d = hostDashboard({
       listings: [room(1, "approved", 2, 25_000), room(2, "submitted"), room(3, "changes_requested"), room(4, "paused")],
-      payout: "in_progress",
       rates,
     });
     expect(d.livePlaces).toBe(2);
@@ -35,12 +22,45 @@ describe("host dashboard", () => {
     expect(d.needsChanges).toEqual([{ id: 3, title: "Room 3" }]);
     // $500 a week gross, 13% GST-inclusive fee = $65, host keeps $435.
     expect(d.weekly).toEqual({ gross: 50_000, fee: 6_500, payout: 43_500 });
-    expect(d.steps.find((s) => s.key === "payouts")).toEqual({ key: "payouts", label: "Set up payouts with Stripe", done: false });
-    expect(d.allDone).toBe(false);
   });
 
-  it("is all done once a room is live and payouts are ready", () => {
-    const d = hostDashboard({ listings: [room(1, "approved")], payout: "ready", rates });
-    expect(d.allDone).toBe(true);
+  it("is zero with no rooms", () => {
+    expect(hostDashboard({ listings: [], rates }).weekly).toEqual({ gross: 0, fee: 0, payout: 0 });
+  });
+});
+
+const states = (steps: ReturnType<typeof hostJourney>) => steps.map((s) => `${s.key}:${s.state}`);
+
+describe("host journey", () => {
+  it("starts on the details step, with ID and payouts only when switched on", () => {
+    expect(states(hostJourney({ status: "draft", identity: null, roomsSent: false, roomsLive: 0, payout: null }))).toEqual([
+      "details:current",
+      "review:upcoming",
+      "room:upcoming",
+      "live:upcoming",
+    ]);
+    expect(states(hostJourney({ status: "draft", identity: "not_started", roomsSent: false, roomsLive: 0, payout: "not_started" }))).toEqual([
+      "details:current",
+      "id:upcoming",
+      "review:upcoming",
+      "room:upcoming",
+      "live:upcoming",
+      "paid:upcoming",
+    ]);
+  });
+
+  it("moves to photo ID and review once details are sent", () => {
+    const sent = { status: "submitted" as const, roomsSent: false, roomsLive: 0, payout: null };
+    expect(states(hostJourney({ ...sent, identity: "in_progress" })).slice(0, 3)).toEqual(["details:done", "id:current", "review:upcoming"]);
+    expect(states(hostJourney({ ...sent, identity: "passed" })).slice(0, 3)).toEqual(["details:done", "id:done", "review:current"]);
+  });
+
+  it("goes back to details when changes are asked for", () => {
+    expect(hostJourney({ status: "changes_requested", identity: null, roomsSent: false, roomsLive: 0, payout: null })[0]?.state).toBe("current");
+  });
+
+  it("finishes with a live room and payouts ready", () => {
+    const all = hostJourney({ status: "approved", identity: "not_started", roomsSent: true, roomsLive: 1, payout: "ready" });
+    expect(all.every((s) => s.state === "done")).toBe(true);
   });
 });
