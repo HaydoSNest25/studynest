@@ -9,7 +9,7 @@ import { hostDashboard, hostJourney, type JourneyStep } from "@/modules/hosts/da
 import { getHostOnboarding, SECTIONS, type HostStatus, type Section } from "@/modules/hosts/onboarding";
 import { formatAud } from "@/lib/money";
 import { currentFeeRates } from "@/modules/host-earnings/fee-rates";
-import { getPlatformSetting, listHostListings } from "@/modules/listings/listings";
+import { getPlatformSetting, listHostListings, reconfirmState } from "@/modules/listings/listings";
 import { getPayoutAccount, payoutState, type PayoutAccount } from "@/modules/payouts/payouts";
 import { payoutsClient } from "@/modules/payouts/server";
 import { getIdentitySession, identityState, type IdentityState } from "@/modules/identity/identity";
@@ -325,7 +325,12 @@ function Rooms({ rows, max }: { rows: HostListing[]; max: number }) {
                     {l.weeklyPriceCents ? ` · ${formatAud(l.weeklyPriceCents)} a week` : ""}
                   </span>
                 </span>
-                <span className="rounded-full bg-zinc-100 px-3 py-1 text-sm font-medium text-zinc-700">{LISTING_STATUS[l.status].label}</span>
+                <span className="flex flex-wrap gap-2">
+                  {reconfirmState(l) !== "ok" && (
+                    <span className="rounded-full bg-amber-100 px-3 py-1 text-sm font-medium text-amber-900">Yearly check due</span>
+                  )}
+                  <span className="rounded-full bg-zinc-100 px-3 py-1 text-sm font-medium text-zinc-700">{LISTING_STATUS[l.status].label}</span>
+                </span>
               </Link>
             </li>
           ))}

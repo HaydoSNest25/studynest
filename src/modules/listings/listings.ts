@@ -169,12 +169,66 @@ export function missingAnswers(l: Listing, photos: number): string[] {
 }
 
 export type FieldErrors = Record<string, string>;
-export type ListingSaveResult = { ok: true; reopened: boolean } | { ok: false; error: string; fieldErrors?: FieldErrors };
+export type ListingSaveResult =
+  | { ok: true; reopened: boolean; liveUpdate: boolean }
+  | { ok: false; error: string; fieldErrors?: FieldErrors };
 
 function toFieldErrors(error: z.ZodError): FieldErrors {
   const out: FieldErrors = {};
   for (const issue of error.issues) out[String(issue.path[0] ?? "form")] ??= issue.message;
   return out;
+}
+
+// ---- Live edits and yearly check ----
+
+// Changes our team must look at again before students see them: anything about
+// where the place is, what it is, who it's for, or free text (which could hide
+// contact details). Everything else (price, dates, amenities) updates a live
+// listing straight away and is logged.
+export const MATERIAL_FIELDS = [
+  "accommodationType",
+  "title",
+  "description",
+  "streetAddress",
+  "suburb",
+  "town",
+  "postcode",
+  "studentPlaces",
+  "bathroom",
+  "kitchen",
+  "otherCharges",
+  "houseRules",
+  "accessibility",
+  "nearby",
+] as const;
+
+/** Column names whose value differs between the stored listing and the new answers. */
+export function changedFields(current: Listing, next: Partial<Listing>): string[] {
+  return Object.keys(next).filter((k) => {
+    const a = current[k as keyof Listing];
+    const b = next[k as keyof Listing];
+    return (a ?? null) !== (b ?? null);
+  });
+}
+
+export const isMaterialChange = (fields: string[]) => fields.some((f) => (MATERIAL_FIELDS as readonly string[]).includes(f));
+
+// Hosts confirm each live listing is still accurate once a year. The period is an
+// operating rule rather than a commercial one, so it lives here.
+export const RECONFIRM_DAYS = 365;
+export const RECONFIRM_WARN_DAYS = 30;
+const DAY = 86_400_000;
+
+/** Whether a live listing needs its yearly check: "ok", "due_soon" (within 30 days) or "overdue". */
+export function reconfirmState(l: Pick<Listing, "status" | "confirmedAt">, now = new Date()): "ok" | "due_soon" | "overdue" {
+  if ((l.status !== "approved" && l.status !== "paused") || !l.confirmedAt) return "ok";
+  const due = l.confirmedAt.getTime() + RECONFIRM_DAYS * DAY;
+  if (now.getTime() >= due) return "overdue";
+  return now.getTime() >= due - RECONFIRM_WARN_DAYS * DAY ? "due_soon" : "ok";
+}
+
+export function reconfirmDueDate(l: Pick<Listing, "confirmedAt">): Date | null {
+  return l.confirmedAt ? new Date(l.confirmedAt.getTime() + RECONFIRM_DAYS * DAY) : null;
 }
 
 // ---- Host side ----
@@ -250,14 +304,21 @@ export async function saveListing(db: Database, hostId: string, id: number, raw:
         throw new ListingError(current.status === "submitted" ? "This listing is with our team for review, so it can't be changed right now." : "This listing can't be changed.");
       }
       await assertWithinLimit(tx, hostId, parsed.data.studentPlaces, id);
-      // Changing a live listing sends it back for review, so students only ever see checked details.
-      const reopened = current.status === "approved" || current.status === "paused";
+      const next = draftToColumns(parsed.data);
+      const live = current.status === "approved" || current.status === "paused";
+      const fields = changedFields(current, next);
+      if (live && fields.length === 0) return { ok: true as const, reopened: false, liveUpdate: false };
+      // Material changes to a live listing go back to our team, so students only see checked
+      // details. Minor ones (price, dates, amenities) apply straight away and are logged.
+      const reopened = live && isMaterialChange(fields);
+      const now = new Date();
       await tx
         .update(listings)
-        .set({ ...draftToColumns(parsed.data), ...(reopened ? { status: "draft" as const } : {}), updatedAt: new Date() })
+        .set({ ...next, ...(reopened ? { status: "draft" as const } : {}), ...(live ? { confirmedAt: now } : {}), updatedAt: now })
         .where(eq(listings.id, id));
-      if (reopened) await audit(tx, hostId, "listing.reopened", id);
-      return { ok: true as const, reopened };
+      if (reopened) await audit(tx, hostId, "listing.reopened", id, { fields });
+      else if (live) await audit(tx, hostId, "listing.updated_live", id, { fields });
+      return { ok: true as const, reopened, liveUpdate: live && !reopened };
     });
   } catch (error) {
     if (error instanceof ListingError) return { ok: false, error: error.message };
@@ -276,6 +337,40 @@ export async function submitListing(db: Database, hostId: string, id: number, no
     await assertWithinLimit(tx, hostId, l.studentPlaces, id);
     await tx.update(listings).set({ status: "submitted", submittedAt: now, reviewNote: null, updatedAt: now }).where(eq(listings.id, id));
     await audit(tx, hostId, "listing.submitted", id);
+  });
+}
+
+/** The host confirms a live listing is still accurate (the yearly check). */
+export async function confirmListing(db: Database, hostId: string, id: number, now = new Date()) {
+  await db.transaction(async (tx) => {
+    const l = await lockOwned(tx, hostId, id);
+    if (l.status !== "approved" && l.status !== "paused") throw new ListingError("Only live or paused listings need confirming.");
+    await tx.update(listings).set({ confirmedAt: now, updatedAt: now }).where(eq(listings.id, id));
+    await audit(tx, hostId, "listing.reconfirmed", id);
+  });
+}
+
+// Fields copied when a host duplicates a listing. Never copies status, review notes or photos
+// (photos belong to one listing; the copy starts as a draft that our team checks).
+const COPY_FIELDS = [
+  "accommodationType", "title", "description", "streetAddress", "suburb", "town", "postcode", "studentPlaces",
+  "weeklyPriceCents", "billsIncluded", "otherCharges", "furnishing", "bathroom", "kitchen", "laundry", "internet",
+  "parking", "availableFrom", "availableTo", "minWeeks", "maxWeeks", "petsAllowed", "smokingAllowed", "houseRules",
+  "accessibility", "nearby",
+] as const satisfies readonly (keyof Listing)[];
+
+/** Copy a listing as a new draft, for a similar second room. Counts against the room limit. */
+export async function duplicateListing(db: Database, hostId: string, id: number): Promise<number> {
+  return db.transaction(async (tx) => {
+    const l = await lockOwned(tx, hostId, id);
+    if (l.status === "archived") throw new ListingError("That listing has been removed.");
+    await assertApprovedHost(tx, hostId);
+    await assertWithinLimit(tx, hostId, l.studentPlaces);
+    const copy = Object.fromEntries(COPY_FIELDS.map((k) => [k, l[k]])) as Pick<Listing, (typeof COPY_FIELDS)[number]>;
+    const title = l.title ? `${l.title} (copy)`.slice(0, 80) : null;
+    const [row] = await tx.insert(listings).values({ ...copy, title, hostId }).returning({ id: listings.id });
+    await audit(tx, hostId, "listing.duplicated", row!.id, { from: id });
+    return row!.id;
   });
 }
 
@@ -311,6 +406,7 @@ export async function listListings(db: Database, status?: ListingStatus) {
       weeklyPriceCents: listings.weeklyPriceCents,
       submittedAt: listings.submittedAt,
       updatedAt: listings.updatedAt,
+      confirmedAt: listings.confirmedAt,
       hostName: users.name,
     })
     .from(listings)
@@ -355,7 +451,14 @@ export async function reviewListing(
     const status = DECISION_STATUS[input.decision];
     await tx
       .update(listings)
-      .set({ status, reviewedAt: now, reviewedBy: input.actorId, reviewNote: input.note, updatedAt: now })
+      .set({
+        status,
+        reviewedAt: now,
+        reviewedBy: input.actorId,
+        reviewNote: input.note,
+        updatedAt: now,
+        ...(status === "approved" ? { confirmedAt: now } : {}),
+      })
       .where(eq(listings.id, input.id));
     await audit(tx, input.actorId, `listing.${status}`, input.id, input.note ? { note: input.note } : undefined);
     const [host] = await tx.select({ email: users.email, name: users.name }).from(users).where(eq(users.id, l.hostId));

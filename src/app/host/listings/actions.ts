@@ -10,7 +10,9 @@ import { addListingPhoto, makeCoverPhoto, removeListingPhoto } from "@/modules/p
 import { photoStore } from "@/modules/photos/store";
 import {
   archiveListing,
+  confirmListing,
   createListing,
+  duplicateListing,
   getHostListing,
   ListingError,
   saveListing,
@@ -48,7 +50,7 @@ export async function saveListingForm(id: number, previous: ListingFormState, fo
   const raw = Object.fromEntries([...form.entries()].filter(([k]) => !k.startsWith("$")).map(([k, v]) => [k, String(v)]));
   const result = await saveListing(getDb(), me.id, id, raw);
   if (!result.ok) return { error: result.error, fieldErrors: result.fieldErrors, values: raw, attempt: (previous?.attempt ?? 0) + 1 };
-  redirect(`/host/listings/${id}?saved=${result.reopened ? "reopened" : "1"}`);
+  redirect(`/host/listings/${id}?saved=${result.reopened ? "reopened" : result.liveUpdate ? "live" : "1"}`);
 }
 
 export async function sendListing(form: FormData) {
@@ -65,6 +67,23 @@ export async function sendListing(form: FormData) {
     });
   }
   redirect(`/host/listings/${id}?sent=1`);
+}
+
+export async function copyListing(form: FormData) {
+  const me = await requireUser({ roles: ["host"] });
+  const id = idOf(form);
+  let copy = 0;
+  await attempt(`/host/listings/${id}`, async () => {
+    copy = await duplicateListing(getDb(), me.id, id);
+  });
+  redirect(`/host/listings/${copy}?copied=1`);
+}
+
+export async function confirmListingDetails(form: FormData) {
+  const me = await requireUser({ roles: ["host"] });
+  const id = idOf(form);
+  await attempt(`/host/listings/${id}`, () => confirmListing(getDb(), me.id, id));
+  redirect(`/host/listings/${id}?confirmed=1`);
 }
 
 export async function pauseListing(form: FormData) {

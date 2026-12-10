@@ -49,7 +49,11 @@ Status key: done · in progress · next · later
    staff hide it (kept on record) or dismiss. Max 30 messages an hour per person. Every signed-in page
    now shares one header, menu (with unread badge), footer and friendly error page; host overview has a
    progress timeline with the next step spelled out; account page redesigned.
-Next in Phase 2 (Hayden asked 10 Dec 2026 to build out the whole host side): M14 listing workflows,
+14. done — Listing workflows. Price, dates and features on a live listing update straight away (logged);
+   changes to what or where the place is, number of places, or free text go back to review. Duplicate a
+   listing as a new draft (no photos). Yearly check: hosts confirm each live listing every 365 days
+   (warned 30 days ahead; staff see "overdue"). Public search will hide overdue listings (Phase 3).
+Next in Phase 2 (Hayden asked 10 Dec 2026 to build out the whole host side):
 M15 background-check slot + host public profile, M16 Google Maps (free tier, capped), M17 ledger,
 receipts and exports.
 Not in Phase 2: charging rent (needs bookings, Phase 3), host agreement (needs lawyer-reviewed

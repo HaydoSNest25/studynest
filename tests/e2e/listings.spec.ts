@@ -100,6 +100,18 @@ test("an approved host adds a room, staff approve it, and the host can pause it"
   await expect(page.getByText("Status: Approved")).toBeVisible();
   await page.getByRole("button", { name: "Pause listing" }).click();
   await expect(page.getByText("Status: Paused")).toBeVisible();
+
+  // A new price updates the listing straight away; no new review needed.
+  await page.getByLabel("Weekly price per student ($)").fill("260");
+  await page.getByRole("button", { name: "Save" }).click();
+  await expect(page.getByText("Saved. Your changes are live.")).toBeVisible();
+  await expect(page.getByText("Status: Paused")).toBeVisible();
+
+  // Duplicating makes a new draft to finish and send.
+  await page.getByRole("button", { name: "Duplicate this listing" }).click();
+  await expect(page.getByText("This is a copy of your other listing.")).toBeVisible();
+  await expect(page.getByText("Status: Draft")).toBeVisible();
+  await expect(page.getByLabel("Headline")).toHaveValue(`${title} (copy)`);
 });
 
 test("hosts who aren't approved yet can't add rooms", async ({ page }) => {

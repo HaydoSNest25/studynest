@@ -4,7 +4,7 @@ import { getDb } from "@/db";
 import { listingStatus } from "@/db/schema";
 import { formatAud } from "@/lib/money";
 import { requireUser } from "@/modules/auth/server";
-import { listListings } from "@/modules/listings/listings";
+import { listListings, reconfirmState } from "@/modules/listings/listings";
 import { LISTING_STATUS } from "../../host/labels";
 import { AdminPage, Badge, sydney, Tab } from "../ui";
 
@@ -40,7 +40,10 @@ async function List({ searchParams }: Pick<PageProps<"/admin/listings">, "search
           {rows.map((l) => (
             <li key={l.id}>
               <Link href={`/admin/listings/${l.id}`} className="flex flex-col gap-1 p-4 hover:bg-zinc-50 sm:flex-row sm:items-center sm:gap-4">
-                <span className="w-32 flex-none"><Badge tone={LISTING_STATUS[l.status].tone}>{LISTING_STATUS[l.status].label}</Badge></span>
+                <span className="flex w-32 flex-none flex-col items-start gap-1">
+                  <Badge tone={LISTING_STATUS[l.status].tone}>{LISTING_STATUS[l.status].label}</Badge>
+                  {reconfirmState(l) === "overdue" && <Badge tone="amber">Yearly check overdue</Badge>}
+                </span>
                 <span className="flex-1">
                   <span className="font-medium">{l.title || "Untitled listing"}</span>{" "}
                   <span className="text-zinc-500">
