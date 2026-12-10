@@ -1,5 +1,5 @@
 import { describe, expect, it, vi } from "vitest";
-import { StripeError, stripeConnect } from "./stripe";
+import { StripeError, redactStripeMessage, stripeConnect } from "./stripe";
 
 function fakeFetch(status: number, body: unknown) {
   return vi.fn<(url: string | URL | Request, init?: RequestInit) => Promise<Response>>(async () => new Response(JSON.stringify(body), { status }));
@@ -87,10 +87,17 @@ describe("Stripe Connect client", () => {
       }),
     );
     const error = (await stripeConnect("sk_test_x", fetch).retrieveAccount("acct_1").catch((e: unknown) => e)) as StripeError;
-    expect(error.logDetail).toBe("Stripe request failed (HTTP 400, invalid_request_error) param=controller[fees][payer] request=req_abc123");
+    expect(error.logDetail).toBe('Stripe request failed (HTTP 400, invalid_request_error) param=controller[fees][payer] request=req_abc123 reason="[email]"');
     const odd = fakeFetch(400, { error: { param: "jo@example.com" } });
     const oddError = (await stripeConnect("sk_test_x", odd).retrieveAccount("acct_1").catch((e: unknown) => e)) as StripeError;
     expect(oddError.logDetail).not.toContain("example.com");
+  });
+
+  it("masks personal details in Stripe's reason", () => {
+    expect(redactStripeMessage("You can only create new accounts if you've signed up for Connect")).toBe("You can only create new accounts if you've signed up for Connect");
+    const masked = redactStripeMessage('Account acct_1Ul1VnPqbBicu6o6 for jo@example.com, phone 0412 345 678 "x"')!;
+    expect(masked).toBe("Account [id] for [email] phone [number] 'x'");
+    expect(redactStripeMessage(undefined)).toBeUndefined();
   });
 });
 

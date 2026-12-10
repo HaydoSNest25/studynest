@@ -15,14 +15,31 @@ export class StripeError extends Error {
     readonly param?: string,
     /** Stripe's request id (req_...), to look the call up in Stripe's own logs. */
     readonly requestId?: string,
+    /** Stripe's explanation with emails, ids and numbers masked (see redactStripeMessage). */
+    readonly reason?: string,
   ) {
     super(message);
   }
 
   /** A log line with no personal details: status, code, field name and request id. */
   get logDetail(): string {
-    return [this.message, this.param && `param=${this.param}`, this.requestId && `request=${this.requestId}`].filter(Boolean).join(" ");
+    return [this.message, this.param && `param=${this.param}`, this.requestId && `request=${this.requestId}`, this.reason && `reason="${this.reason}"`].filter(Boolean).join(" ");
   }
+}
+
+/**
+ * Stripe's error text, safe for logs: emails, Stripe object ids and any run of
+ * digits are masked, and it is cut to 300 characters. It explains setup problems
+ * ("signed up for Connect" and the like) without carrying a person's details.
+ */
+export function redactStripeMessage(message: unknown): string | undefined {
+  if (typeof message !== "string" || !message.trim()) return undefined;
+  return message
+    .replace(/[^\s@]+@[^\s@]+/g, "[email]")
+    .replace(/\b[a-z]{2,6}_[A-Za-z0-9]{6,}\b/g, "[id]")
+    .replace(/\d[\d\s-]{2,}\d/g, "[number]")
+    .replace(/["\n\r]/g, "'")
+    .slice(0, 300);
 }
 
 /**
@@ -142,13 +159,13 @@ export function stripeCaller(secretKey: string, fetchImpl: typeof fetch = fetch)
       body,
       cache: "no-store",
     });
-    const json = (await response.json().catch(() => null)) as (T & { error?: { code?: string; type?: string; param?: string } }) | null;
+    const json = (await response.json().catch(() => null)) as (T & { error?: { code?: string; type?: string; param?: string; message?: string } }) | null;
     if (!response.ok || !json) {
       // Status and error code only: Stripe's messages can echo personal details.
       const code = json?.error?.code ?? json?.error?.type;
       const param = typeof json?.error?.param === "string" && /^[\w\[\]]{1,80}$/.test(json.error.param) ? json.error.param : undefined;
       const requestId = response.headers?.get?.("request-id") ?? undefined;
-      throw new StripeError(`Stripe request failed (HTTP ${response.status}${code ? `, ${code}` : ""})`, response.status, code, param, requestId);
+      throw new StripeError(`Stripe request failed (HTTP ${response.status}${code ? `, ${code}` : ""})`, response.status, code, param, requestId, redactStripeMessage(json?.error?.message));
     }
     return json;
   };
