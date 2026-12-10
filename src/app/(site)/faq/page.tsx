@@ -54,7 +54,7 @@ export default function FaqPage() {
                   <details key={item.q} className="group py-4">
                     <summary className="flex cursor-pointer list-none items-center justify-between gap-4 text-lg font-semibold [&::-webkit-details-marker]:hidden">
                       {item.q}
-                      <span aria-hidden className="text-2xl text-brand-600 transition group-open:rotate-45">+</span>
+                      <span aria-hidden className="text-2xl text-brand-700 transition group-open:rotate-45">+</span>
                     </summary>
                     <p className="mt-3 leading-relaxed text-zinc-600">{item.a}</p>
                   </details>

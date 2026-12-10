@@ -12,7 +12,7 @@ export function Section({ tone = "plain", className = "", children, ...rest }: {
   className?: string;
   children: ReactNode;
 } & ComponentProps<"section">) {
-  const tones = { plain: "bg-white", tint: "bg-brand-50", brand: "bg-brand-800 text-white" };
+  const tones = { plain: "bg-surface", tint: "bg-brand-50", brand: "bg-brand-deep text-white" };
   return (
     <section {...rest} className={`${tones[tone]} py-16 sm:py-24 ${className}`}>
       <Container>{children}</Container>
@@ -21,7 +21,7 @@ export function Section({ tone = "plain", className = "", children, ...rest }: {
 }
 
 export function Eyebrow({ children }: { children: ReactNode }) {
-  return <p className="mb-3 text-sm font-semibold tracking-wide text-brand-600 uppercase">{children}</p>;
+  return <p className="mb-3 text-sm font-semibold tracking-wide text-brand-700 uppercase">{children}</p>;
 }
 
 export function Heading({ level = 2, children, className = "" }: { level?: 1 | 2 | 3; children: ReactNode; className?: string }) {
@@ -40,10 +40,10 @@ export function Lead({ children, className = "" }: { children: ReactNode; classN
 
 const buttonStyles = {
   primary:
-    "bg-brand-600 text-white hover:bg-brand-700 focus-visible:outline-brand-600 shadow-sm",
+    "bg-brand-600 text-white hover:bg-brand-hover focus-visible:outline-brand-600 shadow-sm",
   secondary:
-    "bg-white text-brand-700 ring-1 ring-inset ring-brand-200 hover:bg-brand-50 focus-visible:outline-brand-600",
-  inverse: "bg-white text-brand-800 hover:bg-brand-50 focus-visible:outline-white",
+    "bg-surface text-brand-700 ring-1 ring-inset ring-brand-200 hover:bg-brand-50 focus-visible:outline-brand-600",
+  inverse: "bg-surface text-brand-800 hover:bg-brand-50 focus-visible:outline-white",
 };
 
 export function ButtonLink({ variant = "primary", className = "", ...props }: { variant?: keyof typeof buttonStyles } & ComponentProps<typeof Link>) {
@@ -56,14 +56,14 @@ export function ButtonLink({ variant = "primary", className = "", ...props }: { 
 }
 
 export function Card({ children, className = "" }: { children: ReactNode; className?: string }) {
-  return <div className={`rounded-2xl border border-zinc-200 bg-white p-6 sm:p-8 ${className}`}>{children}</div>;
+  return <div className={`rounded-2xl border border-zinc-200 bg-surface p-6 sm:p-8 ${className}`}>{children}</div>;
 }
 
 export function NumberedSteps({ steps }: { steps: { title: string; body: string }[] }) {
   return (
     <ol className="grid gap-6 md:grid-cols-3">
       {steps.map((step, i) => (
-        <li key={step.title} className="relative rounded-2xl border border-zinc-200 bg-white p-6 sm:p-8">
+        <li key={step.title} className="relative rounded-2xl border border-zinc-200 bg-surface p-6 sm:p-8">
           <span aria-hidden className="mb-4 flex h-10 w-10 items-center justify-center rounded-full bg-brand-600 font-bold text-white">
             {i + 1}
           </span>

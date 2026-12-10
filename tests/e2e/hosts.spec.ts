@@ -48,6 +48,22 @@ test("a host fills in their details, staff check ID and approve them", async ({ 
   await page.getByLabel(/I confirm I have the legal right/).check();
   await page.getByRole("button", { name: "Save and continue" }).click();
 
+  // Then documents that prove it (D-016): an owner shows ownership and that they live there.
+  await expect(page.getByRole("heading", { name: "Documents that show you can host" })).toBeVisible();
+  const ownership = page.getByRole("listitem").filter({ has: page.getByRole("heading", { name: "Proof you own the home" }) });
+  const residence = page.getByRole("listitem").filter({ has: page.getByRole("heading", { name: "Proof you live there" }) });
+  // A file that isn't a real PDF or image is refused.
+  await ownership.getByLabel("Type of document").selectOption("council_rates_notice");
+  await ownership.locator("input[type=file]").setInputFiles({ name: "rates.pdf", mimeType: "application/pdf", buffer: Buffer.from("<html>not a pdf</html>") });
+  await expect(ownership.getByRole("alert")).toContainText("Upload a PDF, JPEG or PNG file.");
+  await ownership.locator("input[type=file]").setInputFiles({ name: "rates.pdf", mimeType: "application/pdf", buffer: Buffer.from("%PDF-1.4\n% rates notice\n") });
+  await expect(ownership.getByText("Sent, waiting for our team")).toBeVisible();
+  await residence.getByLabel("Type of document").selectOption("utility_bill");
+  const png = Buffer.from("89504e470d0a1a0a0000000d49484452000000010000000108060000001f15c4890000000d4944415478da63f8ffff3f0005fe02fea7d6a4e30000000049454e44ae426082", "hex");
+  await residence.locator("input[type=file]").setInputFiles({ name: "bill.png", mimeType: "image/png", buffer: png });
+  await expect(residence.getByText("Sent, waiting for our team")).toBeVisible();
+  await page.getByRole("link", { name: "Next: Safety" }).click();
+
   await expect(page.getByRole("heading", { name: "Safety" })).toBeVisible();
   for (const group of [/smoke alarms/, /left quickly/, /known hazards/, /home insurer/]) {
     await page.getByRole("group", { name: group }).getByLabel("Yes").check();
@@ -79,6 +95,27 @@ test("a host fills in their details, staff check ID and approve them", async ({ 
   await staff.getByRole("button", { name: "Record ID check" }).click();
   await expect(staff.getByRole("status")).toContainText("ID check recorded.");
   await expect(staff.getByText(/Driver licence seen by Sky Staff/)).toBeVisible();
+
+  // Still can't approve: the documents haven't been checked.
+  await expect(staff.getByRole("button", { name: "Approve" })).toBeDisabled();
+  await expect(staff.getByText("Accept the host's documents before approving.")).toBeVisible();
+  const docLink = staff.getByRole("link", { name: /Open document \(PDF/ });
+  const docUrl = await docLink.getAttribute("href");
+  const doc = await staff.request.get(docUrl!);
+  expect(doc.status()).toBe(200);
+  expect(doc.headers()["content-type"]).toBe("application/pdf");
+  expect(doc.headers()["cache-control"]).toBe("private, no-store");
+  expect(doc.headers()["content-security-policy"]).toContain("object-src 'self'");
+  // The host can't open their own document through the staff route.
+  expect((await page.request.get(docUrl!)).status()).toBe(404);
+  for (const name of ["Council rates notice", "Utility bill"]) {
+    const item = staff.getByRole("listitem").filter({ hasText: name }).filter({ has: staff.getByRole("button", { name: "Accept", exact: true }) });
+    await item.getByRole("button", { name: "Accept", exact: true }).click();
+    await expect(staff.getByRole("status")).toContainText("Document accepted and the file deleted.");
+  }
+  expect((await staff.request.get(docUrl!)).status()).toBe(404);
+  const proofs = await sql`select p.status, p.storage_key from property_proofs p join users u on u.id = p.host_id where u.email = ${hostEmail}`;
+  expect(proofs.map((p) => [p.status, p.storage_key])).toEqual([["accepted", null], ["accepted", null]]);
 
   await staff.getByRole("button", { name: "Approve" }).click();
   await expect(staff.getByRole("status")).toContainText("Decision saved.");

@@ -83,11 +83,12 @@ async function Payments({ searchParams }: Pick<PageProps<"/host/payments">, "sea
 const STATE: Record<PayoutState, { label: string; tone: string }> = {
   not_started: { label: "Not set up yet", tone: "bg-zinc-100 text-zinc-700 ring-zinc-200" },
   in_progress: { label: "Started, not finished", tone: "bg-amber-50 text-amber-800 ring-amber-200" },
+  reviewing: { label: "Stripe is checking your details", tone: "bg-amber-50 text-amber-800 ring-amber-200" },
   action_needed: { label: "Stripe needs more details", tone: "bg-amber-50 text-amber-800 ring-amber-200" },
   ready: { label: "Ready to receive rent", tone: "bg-brand-50 text-brand-800 ring-brand-200" },
 };
 
-const button = "rounded-full bg-brand-600 px-5 py-2.5 text-sm font-semibold text-white shadow-sm hover:bg-brand-700";
+const button = "rounded-full bg-brand-600 px-5 py-2.5 text-sm font-semibold text-white shadow-sm hover:bg-brand-hover";
 const quiet = "rounded-full px-5 py-2.5 text-sm font-semibold text-brand-700 ring-1 ring-brand-200 hover:bg-brand-50";
 const pill = "inline-flex items-center rounded-full px-2.5 py-0.5 text-xs font-semibold ring-1 ring-inset";
 
@@ -116,7 +117,7 @@ function StripeAccount({ on, approved, account, managementFeeBps }: { on: boolea
             Test mode: no real money moves yet. Use Stripe&apos;s test details when it asks.
           </p>
           <div className="flex flex-wrap items-center gap-3">
-            {state !== "ready" && (
+            {state !== "ready" && state !== "reviewing" && (
               <form action={beginPayoutSetup}>
                 <input type="hidden" name="from" value="payments" />
                 <button type="submit" className={button}>

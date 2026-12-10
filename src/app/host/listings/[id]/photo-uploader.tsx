@@ -39,7 +39,7 @@ export function PhotoUploader({ listingId, remaining }: { listingId: number; rem
 
   return (
     <div>
-      <label className="inline-block cursor-pointer rounded-md bg-brand-600 px-4 py-2 text-sm font-medium text-white hover:bg-brand-700 has-[:disabled]:cursor-not-allowed has-[:disabled]:opacity-50">
+      <label className="inline-block cursor-pointer rounded-md bg-brand-600 px-4 py-2 text-sm font-medium text-white hover:bg-brand-hover has-[:disabled]:cursor-not-allowed has-[:disabled]:opacity-50">
         {busy ? "Uploading…" : "Add photos"}
         <input
           type="file"

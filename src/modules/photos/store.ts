@@ -52,7 +52,9 @@ export function localDisk(root = path.join(process.cwd(), ".data", "photos")): P
     async get(key) {
       try {
         const bytes = await readFile(file(key));
-        return { stream: new Blob([bytes]).stream(), contentType: "image/jpeg" };
+        const ext = path.extname(key).toLowerCase();
+        const contentType = ext === ".pdf" ? "application/pdf" : ext === ".png" ? "image/png" : "image/jpeg";
+        return { stream: new Blob([bytes]).stream(), contentType };
       } catch {
         return null;
       }

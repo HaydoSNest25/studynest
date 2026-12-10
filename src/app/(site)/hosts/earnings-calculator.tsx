@@ -50,7 +50,7 @@ export function EarningsCalculator({ rates }: { rates: FeeRates }) {
 
   return (
     <div className="grid gap-8 lg:grid-cols-[minmax(0,5fr)_minmax(0,7fr)]">
-      <form className="rounded-2xl border border-zinc-200 bg-white p-6 sm:p-8" onSubmit={(e) => e.preventDefault()}>
+      <form className="rounded-2xl border border-zinc-200 bg-surface p-6 sm:p-8" onSubmit={(e) => e.preventDefault()}>
         {FIELDS.map((f) => (
           <label key={f.key} htmlFor={`${id}-${f.key}`} className="mb-5 block last:mb-0">
             <span className="mb-1 block text-sm font-medium">{f.label}</span>
@@ -74,15 +74,15 @@ export function EarningsCalculator({ rates }: { rates: FeeRates }) {
       </form>
 
       <div aria-live="polite" className="space-y-6">
-        <div className="rounded-2xl bg-brand-800 p-6 text-white sm:p-8">
-          <p className="text-sm font-medium text-brand-100">Estimated yearly payout to you</p>
+        <div className="rounded-2xl bg-brand-deep p-6 text-white sm:p-8">
+          <p className="text-sm font-medium text-on-brand">Estimated yearly payout to you</p>
           <p className="mt-1 font-display text-5xl font-extrabold tracking-tight">{wholeDollars(r.annual.payout)}</p>
-          <p className="mt-2 text-brand-100">
+          <p className="mt-2 text-on-brand">
             About {wholeDollars(r.monthlyPayout)} a month, before tax and your own costs.
           </p>
         </div>
 
-        <div className="rounded-2xl border border-zinc-200 bg-white p-6 sm:p-8">
+        <div className="rounded-2xl border border-zinc-200 bg-surface p-6 sm:p-8">
           <table className="w-full text-left text-[15px]">
             <caption className="sr-only">Earnings breakdown</caption>
             <thead>
@@ -124,7 +124,7 @@ export function EarningsCalculator({ rates }: { rates: FeeRates }) {
           </table>
         </div>
 
-        <div className="rounded-2xl border border-zinc-200 bg-white p-6 sm:p-8">
+        <div className="rounded-2xl border border-zinc-200 bg-surface p-6 sm:p-8">
           <h3 className="mb-1 font-bold">If occupancy changes</h3>
           <p className="mb-4 text-sm text-zinc-600">Yearly payout at different numbers of occupied weeks.</p>
           <ul className="space-y-2">

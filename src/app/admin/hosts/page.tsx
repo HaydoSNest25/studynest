@@ -4,6 +4,7 @@ import { getDb } from "@/db";
 import { hostStatus } from "@/db/schema";
 import { requireUser } from "@/modules/auth/server";
 import { listHosts } from "@/modules/hosts/onboarding";
+import { pendingProofHosts } from "@/modules/hosts/property-proofs";
 import { STATUS_INFO, statusTone } from "../../host/labels";
 import { AdminPage, Badge, sydney, Tab } from "../ui";
 
@@ -23,6 +24,7 @@ async function List({ searchParams }: Pick<PageProps<"/admin/hosts">, "searchPar
   const status = hostStatus.enumValues.find((s) => s === q.status);
   const photo = q.photo === "pending";
   const rows = await listHosts(getDb(), status, photo);
+  const docsToCheck = await pendingProofHosts(getDb(), rows.map((r) => r.userId));
   return (
     <>
       <div className="mb-4 flex flex-wrap gap-2">
@@ -35,7 +37,7 @@ async function List({ searchParams }: Pick<PageProps<"/admin/hosts">, "searchPar
       {rows.length === 0 ? (
         <p className="rounded-xl border border-dashed border-zinc-300 p-8 text-center text-zinc-600">No hosts here.</p>
       ) : (
-        <ul className="divide-y divide-zinc-200 rounded-xl border border-zinc-200 bg-white">
+        <ul className="divide-y divide-zinc-200 rounded-xl border border-zinc-200 bg-surface">
           {rows.map((h) => (
             <li key={h.userId}>
               <Link href={`/admin/hosts/${encodeURIComponent(h.userId)}`} className="flex flex-col gap-1 p-4 hover:bg-zinc-50 sm:flex-row sm:items-center sm:gap-4">
@@ -44,6 +46,7 @@ async function List({ searchParams }: Pick<PageProps<"/admin/hosts">, "searchPar
                   <span className="font-medium">{h.name}</span>{" "}
                   <span className="text-zinc-500">· {[h.suburb, h.town].filter(Boolean).join(", ") || "No town yet"}</span>
                   {h.photoPending && <> <Badge tone="amber">Photo to check</Badge></>}
+                  {docsToCheck.has(h.userId) && <> <Badge tone="amber">Documents to check</Badge></>}
                 </span>
                 <span className="flex-none text-sm text-zinc-500">
                   {h.submittedAt ? `Sent ${sydney(h.submittedAt)}` : `Updated ${sydney(h.updatedAt)}`}

@@ -1,8 +1,13 @@
+import { mkdtemp, rm } from "node:fs/promises";
+import { tmpdir } from "node:os";
+import path from "node:path";
 import { eq } from "drizzle-orm";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
 import type { Database } from "@/db/client";
 import { auditLog, identityChecks, users } from "@/db/schema";
+import { localDisk, type PhotoStore } from "@/modules/photos/store";
 import { resetAndMigrate } from "../../../tests/db-setup";
+import { listProofs, reviewProof, uploadProof } from "./property-proofs";
 import {
   getHostForReview,
   getHostOnboarding,
@@ -18,6 +23,9 @@ import {
 
 let db: Database;
 let close: () => Promise<void>;
+let dir: string;
+let store: PhotoStore;
+const pdf = new TextEncoder().encode("%PDF-1.4 test document");
 
 const about = {
   givenName: "Jo",
@@ -40,6 +48,15 @@ async function fillAll(userId: string) {
   for (const [section, data] of [["about", about], ["home", home], ["permission", permission], ["safety", safety]] as const) {
     expect(await saveSection(db, userId, section, data)).toEqual({ ok: true });
   }
+  // An owner sends proof of ownership and of living there (D-016).
+  await uploadProof(db, store, userId, "council_rates_notice", pdf);
+  await uploadProof(db, store, userId, "utility_bill", pdf);
+}
+
+async function acceptProofs(userId: string) {
+  for (const p of await listProofs(db, userId)) {
+    if (p.status === "pending") await reviewProof(db, store, { id: "staff1", roles: ["staff"] }, { proofId: p.id, decision: "accept", note: null });
+  }
 }
 
 const actions = async (id: string) =>
@@ -47,9 +64,14 @@ const actions = async (id: string) =>
 
 beforeAll(async () => {
   ({ db, close } = await resetAndMigrate());
+  dir = await mkdtemp(path.join(tmpdir(), "onboarding-"));
+  store = localDisk(dir);
   for (const id of ["jo", "sam", "staff1", "kim"]) await makeUser(id);
 });
-afterAll(async () => close());
+afterAll(async () => {
+  await close();
+  await rm(dir, { recursive: true, force: true });
+});
 
 describe("host onboarding", () => {
   it("starts as an empty draft", async () => {
@@ -143,7 +165,12 @@ describe("staff review", () => {
     expect((await getHostOnboarding(db, "jo")).host!.reviewNote).toBeNull();
   });
 
+  it("won't approve until staff accept the host's documents", async () => {
+    await expect(reviewHost(db, { userId: "jo", decision: "approve", note: null, actorId: "staff1" })).rejects.toThrow(/documents/);
+  });
+
   it("approves with a full audit trail", async () => {
+    await acceptProofs("jo");
     await reviewHost(db, { userId: "jo", decision: "approve", note: null, actorId: "staff1" });
     const review = await getHostForReview(db, "jo");
     expect(review!.status).toBe("approved");

@@ -68,13 +68,15 @@ describe("host payout setup", () => {
   it("saves Stripe's status and logs when the host becomes ready", async () => {
     const stripe = fakeStripe({ detailsSubmitted: true, requirementsDue: 1 });
     expect(payoutState(await refreshPayoutStatus(db, stripe, "approved1"))).toBe("action_needed");
+    Object.assign(stripe.state, { requirementsDue: 0 });
+    expect(payoutState(await refreshPayoutStatus(db, stripe, "approved1"))).toBe("reviewing");
     Object.assign(stripe.state, { chargesEnabled: true, payoutsEnabled: true, requirementsDue: 0 });
     const ready = await refreshPayoutStatus(db, stripe, "approved1");
     expect(payoutState(ready)).toBe("ready");
     expect(ready?.requirementsDue).toBe(0);
     // No change, no new audit entry.
     await refreshPayoutStatus(db, stripe, "approved1");
-    expect(await actions("approved1")).toEqual(["host.payouts_started", "host.payouts_status_changed", "host.payouts_ready"]);
+    expect(await actions("approved1")).toEqual(["host.payouts_started", "host.payouts_status_changed", "host.payouts_status_changed", "host.payouts_ready"]);
   });
 
   it("refuses live-mode accounts, in code and in the database", async () => {

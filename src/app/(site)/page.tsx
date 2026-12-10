@@ -22,7 +22,7 @@ export default function Home() {
     <>
       <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: JSON.stringify(organisation) }} />
 
-      <section className="relative overflow-hidden bg-gradient-to-b from-brand-50 to-white">
+      <section className="relative overflow-hidden bg-gradient-to-b from-brand-50 to-surface">
         <Image
           src="/brand/studynest-mark.svg"
           alt=""
@@ -105,7 +105,7 @@ export default function Home() {
         <div className="flex flex-col items-start gap-6 md:flex-row md:items-center md:justify-between">
           <div>
             <Heading>Be one of our first hosts</Heading>
-            <p className="mt-3 max-w-xl text-lg text-brand-100">
+            <p className="mt-3 max-w-xl text-lg text-on-brand">
               We&apos;re welcoming hosts across regional NSW ahead of our 2027 launch. Creating an account is free and
               commits you to nothing.
             </p>

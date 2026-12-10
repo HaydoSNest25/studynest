@@ -36,7 +36,7 @@ async function List({ searchParams }: Pick<PageProps<"/admin/listings">, "search
       {rows.length === 0 ? (
         <p className="rounded-xl border border-dashed border-zinc-300 p-8 text-center text-zinc-600">No listings here.</p>
       ) : (
-        <ul className="divide-y divide-zinc-200 rounded-xl border border-zinc-200 bg-white">
+        <ul className="divide-y divide-zinc-200 rounded-xl border border-zinc-200 bg-surface">
           {rows.map((l) => (
             <li key={l.id}>
               <Link href={`/admin/listings/${l.id}`} className="flex flex-col gap-1 p-4 hover:bg-zinc-50 sm:flex-row sm:items-center sm:gap-4">

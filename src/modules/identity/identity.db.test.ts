@@ -1,7 +1,7 @@
 import { eq } from "drizzle-orm";
 import { afterAll, beforeAll, describe, expect, it, vi } from "vitest";
 import type { Database } from "@/db/client";
-import { auditLog, hostIdentitySessions, hostProfiles, identityChecks, profiles, users } from "@/db/schema";
+import { auditLog, hostIdentitySessions, hostProfiles, identityChecks, profiles, propertyProofs, users } from "@/db/schema";
 import { resetAndMigrate } from "../../../tests/db-setup";
 import { reviewHost } from "../hosts/onboarding";
 import { getIdentitySession, IdentityError, identityState, refreshIdentityCheck, startIdentityCheck } from "./identity";
@@ -67,7 +67,12 @@ describe("Stripe Identity for hosts", () => {
     await refreshIdentityCheck(db, stripe, "jo", "jo", today);
     expect(await db.select().from(identityChecks).where(eq(identityChecks.userId, "jo"))).toHaveLength(1);
     expect(await audits("jo")).toEqual(["host.identity_started", "host.identity_checked"]);
-    // Staff can now approve.
+    // Staff can now approve (once the host's documents are accepted too, D-016).
+    await db.update(hostProfiles).set({ authority: "authorised_manager" }).where(eq(hostProfiles.userId, "jo"));
+    await db.insert(propertyProofs).values({
+      hostId: "jo", documentType: "owner_authority", status: "accepted", contentType: "application/pdf", sizeBytes: 10,
+      reviewedBy: "staff", reviewedAt: today, fileDeletedAt: today,
+    });
     await expect(reviewHost(db, { decision: "approve", note: null, userId: "jo", actorId: "staff" })).resolves.toMatchObject({ status: "approved" });
   });
 

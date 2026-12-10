@@ -15,6 +15,7 @@ import {
   listings,
   messages,
   profiles,
+  propertyProofs,
   userRoles,
   users,
 } from "@/db/schema";
@@ -31,7 +32,7 @@ export async function personalDataExport(db: Database, userId: string, now = new
     .from(users)
     .where(eq(users.id, userId));
   if (!user) return null;
-  const [roles, [profile], [host], myListings, checks, [idCheck], [payout], ids, convos, money] = await Promise.all([
+  const [roles, [profile], [host], myListings, checks, [idCheck], [payout], ids, convos, money, proofs] = await Promise.all([
     db.select({ role: userRoles.role, grantedAt: userRoles.grantedAt }).from(userRoles).where(eq(userRoles.userId, userId)),
     db.select({ givenName: profiles.givenName, familyName: profiles.familyName, phone: profiles.phone }).from(profiles).where(eq(profiles.userId, userId)),
     db.select().from(hostProfiles).where(eq(hostProfiles.userId, userId)),
@@ -63,6 +64,12 @@ export async function personalDataExport(db: Database, userId: string, now = new
       .from(ledgerEntries)
       .where(eq(ledgerEntries.hostId, userId))
       .orderBy(asc(ledgerEntries.id)),
+    // Files are deleted once checked (D-016); a waiting file is ours to check, not part of this download.
+    db
+      .select({ documentType: propertyProofs.documentType, status: propertyProofs.status, uploadedAt: propertyProofs.uploadedAt, reviewedAt: propertyProofs.reviewedAt, note: propertyProofs.reviewNote, fileDeletedAt: propertyProofs.fileDeletedAt })
+      .from(propertyProofs)
+      .where(eq(propertyProofs.hostId, userId))
+      .orderBy(asc(propertyProofs.id)),
   ]);
   const listingIds = myListings.map((l) => l.id);
   const photoCounts = listingIds.length
@@ -89,6 +96,7 @@ export async function personalDataExport(db: Database, userId: string, now = new
           photoIdChecks: ids,
           stripeIdentity: idCheck ?? null,
           policeChecks: checks,
+          rightToHostDocuments: proofs,
           payoutAccount: payout ?? null,
           moneyRecords: money,
         }

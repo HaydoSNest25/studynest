@@ -126,6 +126,29 @@ type RawAccount = {
 
 const ACCOUNT_ID = /^acct_[A-Za-z0-9]+$/;
 
+type RawV1Account = {
+  id: string;
+  livemode: boolean;
+  details_submitted?: boolean;
+  charges_enabled?: boolean;
+  payouts_enabled?: boolean;
+  requirements?: { currently_due?: string[] | null; past_due?: string[] | null } | null;
+};
+
+/** Status from the v1 Account view: Stripe's own definitive on/off flags. */
+function toAccountV1(raw: RawV1Account): StripeAccount {
+  if (!ACCOUNT_ID.test(raw.id)) throw new StripeError("Stripe returned an unexpected account id", 502);
+  const due = new Set([...(raw.requirements?.currently_due ?? []), ...(raw.requirements?.past_due ?? [])]);
+  return {
+    id: raw.id,
+    livemode: raw.livemode === true,
+    detailsSubmitted: raw.details_submitted === true,
+    chargesEnabled: raw.charges_enabled === true,
+    payoutsEnabled: raw.payouts_enabled === true,
+    requirementsDue: due.size,
+  };
+}
+
 function toAccount(raw: RawAccount): StripeAccount {
   if (!ACCOUNT_ID.test(raw.id)) throw new StripeError("Stripe returned an unexpected account id", 502);
   // Things the host still has to do now (not Stripe's own reviews, not "eventually" items).
@@ -244,39 +267,34 @@ export function stripeConnect(secretKey: string, fetchImpl: typeof fetch = fetch
 
     async retrieveAccount(accountId) {
       if (!ACCOUNT_ID.test(accountId)) throw new StripeError("Invalid account id", 400);
-      return toAccount(
-        await callV2<RawAccount>("GET", `/v2/core/accounts/${accountId}`, {
-          query: { "include[0]": "configuration.merchant", "include[1]": "requirements" },
-        }),
-      );
+      // Stripe's v1 view of the account gives plain "can take payments" and "can
+      // pay out" flags, which Stripe keeps in step for v2 accounts. Fall back to
+      // the v2 view only if Stripe refuses the v1 read.
+      try {
+        return toAccountV1(await call<RawV1Account>("GET", `/v1/accounts/${accountId}`));
+      } catch (error) {
+        if (!(error instanceof StripeError) || error.status !== 400) throw error;
+        console.error("Stripe v1 account read refused, trying v2:", error.logDetail);
+        return toAccount(
+          await callV2<RawAccount>("GET", `/v2/core/accounts/${accountId}`, {
+            query: { "include[0]": "configuration.merchant", "include[1]": "requirements" },
+          }),
+        );
+      }
     },
 
     async createOnboardingLink({ accountId, refreshUrl, returnUrl }) {
       if (!ACCOUNT_ID.test(accountId)) throw new StripeError("Invalid account id", 400);
-      // Accounts v2 links first. If Stripe refuses the v2 link for this account,
-      // fall back to a v1 Account Link (Stripe accepts those for v2 accounts with
-      // the full Dashboard) and log why, so one Stripe quirk doesn't strand a host.
-      let link: { url?: string };
-      try {
-        link = await callV2<{ url?: string }>("POST", "/v2/core/account_links", {
-          json: {
-            account: accountId,
-            use_case: {
-              type: "account_onboarding",
-              account_onboarding: { configurations: ["merchant"], refresh_url: refreshUrl, return_url: returnUrl },
-            },
-          },
-        });
-      } catch (error) {
-        if (!(error instanceof StripeError) || error.status !== 400) throw error;
-        console.error("Stripe v2 account link refused, trying v1:", error.logDetail);
-        link = await call<{ url?: string }>("POST", "/v1/account_links", {
-          account: accountId,
-          refresh_url: refreshUrl,
-          return_url: returnUrl,
-          type: "account_onboarding",
-        });
-      }
+      // A v1 Account Link: Stripe accepts these for v2 accounts with the full
+      // Dashboard (the v2 link endpoint refused our account_onboarding shape).
+      const link = await call<{ url?: string }>("POST", "/v1/account_links", {
+        account: accountId,
+        refresh_url: refreshUrl,
+        return_url: returnUrl,
+        type: "account_onboarding",
+        // Ask for everything up front so hosts aren't stopped again later.
+        "collection_options[fields]": "eventually_due",
+      });
       if (!link.url || !/^https:\/\/(connect|accounts)\.stripe\.com\//.test(link.url)) {
         throw new StripeError("Stripe returned an unexpected onboarding link", 502);
       }

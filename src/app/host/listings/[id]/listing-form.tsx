@@ -75,7 +75,7 @@ export function ListingForm({ id, defaults, maxPlaces }: { id: number; defaults:
         <TextArea name="houseRules" label="Other house rules (optional)" hint="Quiet hours, guests, shared chores." rows={3} maxLength={2000} defaultValue={v.houseRules} error={e.houseRules} />
       </Group>
 
-      <button type="submit" disabled={pending} className="rounded-md bg-brand-600 px-5 py-2.5 font-medium text-white hover:bg-brand-700 disabled:opacity-50">
+      <button type="submit" disabled={pending} className="rounded-md bg-brand-600 px-5 py-2.5 font-medium text-white hover:bg-brand-hover disabled:opacity-50">
         {pending ? "Saving…" : "Save"}
       </button>
     </form>

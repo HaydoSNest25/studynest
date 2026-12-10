@@ -41,7 +41,7 @@ async function Users({ searchParams }: PageProps<"/admin/users">) {
       <div className="space-y-3">
         {rows.length === 0 && <p className="text-zinc-600">No accounts match.</p>}
         {rows.map((u) => (
-          <details key={u.id} className="rounded-xl border border-zinc-200 bg-white">
+          <details key={u.id} className="rounded-xl border border-zinc-200 bg-surface">
             <summary className="flex cursor-pointer flex-wrap items-center gap-x-4 gap-y-1 p-4">
               <span className="font-medium">{u.name}</span>
               <span className="text-sm text-zinc-600">{u.email}</span>

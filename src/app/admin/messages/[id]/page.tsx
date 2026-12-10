@@ -55,7 +55,7 @@ async function Conversation({ params, searchParams }: PageProps<"/admin/messages
       <div className="mb-6">
         <Thread messages={data.messages} viewerId={me.id} teamIsMe />
       </div>
-      <div className="rounded-xl border border-zinc-200 bg-white p-5">
+      <div className="rounded-xl border border-zinc-200 bg-surface p-5">
         <ComposeForm
           action={replyAsTeam}
           hidden={{ conversationId: String(c.id) }}

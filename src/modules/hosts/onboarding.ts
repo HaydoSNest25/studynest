@@ -17,6 +17,7 @@ import {
   propertyType,
   users,
 } from "@/db/schema";
+import { hostProofProgress, proofsAccepted, proofsSent } from "./property-proofs";
 
 export class HostError extends Error {}
 
@@ -104,11 +105,12 @@ function fieldErrors(error: z.ZodError): FieldErrors {
 
 // ---- Reading ----
 
-export function completedSections(h: HostProfile | null, phone: string | null): Record<Section, boolean> {
+// `proofsReady`: the documents for "Permission to host" are uploaded (D-016).
+export function completedSections(h: HostProfile | null, phone: string | null, proofsReady = true): Record<Section, boolean> {
   return {
     about: Boolean(h?.town && h.suburb && h.postcode && h.about && phone),
     home: h?.propertyType != null && h.adultsInHome != null && h.childrenInHome != null && h.smokingInHome != null,
-    permission: h?.authority != null && h.authorityConfirmedAt != null,
+    permission: h?.authority != null && h.authorityConfirmedAt != null && proofsReady,
     safety: h?.smokeAlarmsWorking === true && h.bedroomExitSafe != null && h.noKnownHazards != null && h.insuranceChecked != null,
   };
 }
@@ -123,9 +125,13 @@ export async function getHostOnboarding(db: Database, userId: string) {
   const host = row?.host ?? null;
   const phone = row?.phone ?? null;
   const status: HostStatus = host?.status ?? "draft";
-  const sections = completedSections(host, phone);
+  const proofs = host ? await hostProofProgress(db, userId, host.authority) : [];
+  // Hosts approved before documents were required (D-016) aren't sent back for them.
+  const proofsReady = proofsSent(proofs) || !EDITABLE.includes(status);
+  const sections = completedSections(host, phone, proofsReady);
   return {
     host,
+    proofs,
     personal: { givenName: row?.givenName ?? null, familyName: row?.familyName ?? null, phone },
     status,
     sections,
@@ -313,6 +319,10 @@ export async function reviewHost(
         .where(eq(identityChecks.userId, input.userId))
         .limit(1);
       if (!check) throw new HostError("Record an ID check before approving.");
+      const [h] = await tx.select({ authority: hostProfiles.authority }).from(hostProfiles).where(eq(hostProfiles.userId, input.userId));
+      if (!proofsAccepted(await hostProofProgress(tx as unknown as Database, input.userId, h?.authority))) {
+        throw new HostError("Check and accept the host's documents before approving.");
+      }
     }
     const status = DECISION_STATUS[input.decision];
     await tx

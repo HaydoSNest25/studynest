@@ -27,7 +27,7 @@ export function HostPhotoUploader({ hasPhoto }: { hasPhoto: boolean }) {
 
   return (
     <div>
-      <label className="inline-block cursor-pointer rounded-full bg-brand-600 px-5 py-2.5 text-sm font-semibold text-white shadow-sm hover:bg-brand-700 has-[:disabled]:cursor-not-allowed has-[:disabled]:opacity-50">
+      <label className="inline-block cursor-pointer rounded-full bg-brand-600 px-5 py-2.5 text-sm font-semibold text-white shadow-sm hover:bg-brand-hover has-[:disabled]:cursor-not-allowed has-[:disabled]:opacity-50">
         {busy ? "Uploading…" : hasPhoto ? "Change photo" : "Add a photo of you"}
         <input
           type="file"

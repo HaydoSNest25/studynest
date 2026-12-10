@@ -1,5 +1,6 @@
 import type { Metadata } from "next";
 import { Inter, Plus_Jakarta_Sans } from "next/font/google";
+import { THEME_SCRIPT } from "@/components/theme-switch";
 import { siteConfig } from "@/lib/site";
 import "./globals.css";
 
@@ -20,7 +21,11 @@ export const metadata: Metadata = {
 
 export default function RootLayout({ children }: LayoutProps<"/">) {
   return (
-    <html lang="en-AU" className={`h-full antialiased ${body.variable} ${heading.variable}`}>
+    // suppressHydrationWarning: THEME_SCRIPT may set data-theme before React loads.
+    <html lang="en-AU" className={`h-full antialiased ${body.variable} ${heading.variable}`} suppressHydrationWarning>
+      <head>
+        <script dangerouslySetInnerHTML={{ __html: THEME_SCRIPT }} />
+      </head>
       <body className="min-h-full flex flex-col font-sans">{children}</body>
     </html>
   );

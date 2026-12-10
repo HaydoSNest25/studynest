@@ -53,6 +53,17 @@ const mapFrameHeaders = [
   { key: "Strict-Transport-Security", value: "max-age=63072000; includeSubDomains" },
 ];
 
+// Right-to-host documents (D-016) are opened by staff in their own tab. Browsers show
+// a PDF with a built-in viewer that a page-wide "object-src 'none'" can block, so this
+// one route gets a policy of its own: nothing may load except the document itself.
+const proofDocumentHeaders = [
+  { key: "Content-Security-Policy", value: "default-src 'none'; img-src 'self'; style-src 'unsafe-inline'; object-src 'self'; base-uri 'none'; form-action 'none'; frame-ancestors 'none'" },
+  { key: "X-Content-Type-Options", value: "nosniff" },
+  { key: "X-Frame-Options", value: "DENY" },
+  { key: "Referrer-Policy", value: "no-referrer" },
+  { key: "Strict-Transport-Security", value: "max-age=63072000; includeSubDomains" },
+];
+
 // Security headers for every response.
 const securityHeaders = [
   { key: "Content-Security-Policy", value: contentSecurityPolicy },
@@ -71,8 +82,8 @@ const nextConfig: NextConfig = {
   cacheComponents: true,
   partialPrefetching: true,
   experimental: {
-    // Listing photos are shrunk in the browser to well under 1.5 MB before upload.
-    serverActions: { bodySizeLimit: "2mb" },
+    // Listing photos are shrunk in the browser to well under 1.5 MB; proof documents (D-016) can be up to 4 MB.
+    serverActions: { bodySizeLimit: "5mb" },
   },
   turbopack: {
     rules: {
@@ -85,8 +96,9 @@ const nextConfig: NextConfig = {
   async headers() {
     return [
       // Everything except the map frame gets the strict headers.
-      { source: "/((?!maps/area).*)", headers: securityHeaders },
+      { source: "/((?!maps/area|api/host-proofs/).*)", headers: securityHeaders },
       { source: "/maps/area", headers: mapFrameHeaders },
+      { source: "/api/host-proofs/:id", headers: proofDocumentHeaders },
     ];
   },
 };

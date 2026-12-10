@@ -41,7 +41,7 @@ async function Statement({ searchParams }: Pick<PageProps<"/host/payments/statem
         </div>
       </div>
 
-      <article className="rounded-2xl border border-zinc-200 bg-white p-6 shadow-sm sm:p-10 print:border-0 print:p-0 print:shadow-none">
+      <article className="rounded-2xl border border-zinc-200 bg-surface p-6 shadow-sm sm:p-10 print:border-0 print:p-0 print:shadow-none">
         <header className="mb-8 flex flex-wrap items-start justify-between gap-6 border-b border-zinc-200 pb-6">
           <div>
             <p className="font-display text-xl font-bold text-brand-700">{business.name}</p>

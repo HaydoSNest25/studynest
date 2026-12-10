@@ -35,7 +35,7 @@ export default function ListingPage(props: PageProps<"/host/listings/[id]">) {
   );
 }
 
-const box = "mb-6 rounded-2xl border border-zinc-200 bg-white p-5 shadow-sm sm:p-6";
+const box = "mb-6 rounded-2xl border border-zinc-200 bg-surface p-5 shadow-sm sm:p-6";
 const quiet = "rounded-full px-4 py-2 text-sm font-semibold text-brand-700 ring-1 ring-brand-200 hover:bg-brand-50";
 const day = (d: Date) => new Intl.DateTimeFormat("en-AU", { timeZone: "Australia/Sydney", dateStyle: "long" }).format(d);
 const PILL = {
@@ -126,7 +126,7 @@ async function Content({ params, searchParams }: PageProps<"/host/listings/[id]"
           </p>
           <form action={confirmListingDetails}>
             <input type="hidden" name="id" value={l.id} />
-            <button type="submit" className="rounded-full bg-brand-600 px-5 py-2.5 text-sm font-semibold text-white hover:bg-brand-700">
+            <button type="submit" className="rounded-full bg-brand-600 px-5 py-2.5 text-sm font-semibold text-white hover:bg-brand-hover">
               Everything is still correct
             </button>
           </form>
@@ -151,7 +151,7 @@ async function Content({ params, searchParams }: PageProps<"/host/listings/[id]"
         {(l.status === "draft" || l.status === "changes_requested") && (
           <form action={sendListing} className="mt-4">
             <input type="hidden" name="id" value={l.id} />
-            <button type="submit" disabled={!canSend} className="rounded-full bg-brand-600 px-6 py-3 font-semibold text-white hover:bg-brand-700 disabled:cursor-not-allowed disabled:opacity-50">
+            <button type="submit" disabled={!canSend} className="rounded-full bg-brand-600 px-6 py-3 font-semibold text-white hover:bg-brand-hover disabled:cursor-not-allowed disabled:opacity-50">
               Send for review
             </button>
             {missing.length > 0 && <p className="mt-2 text-sm text-zinc-600">Still to answer: {missing.join(", ")}.</p>}
@@ -255,7 +255,7 @@ async function Content({ params, searchParams }: PageProps<"/host/listings/[id]"
         </div>
       ) : null}
 
-      <details className="rounded-2xl border border-zinc-200 bg-white p-5 shadow-sm">
+      <details className="rounded-2xl border border-zinc-200 bg-surface p-5 shadow-sm">
         <summary className="cursor-pointer text-sm font-medium text-red-700">Remove this listing</summary>
         <form action={removeListing} className="mt-3">
           <input type="hidden" name="id" value={l.id} />
