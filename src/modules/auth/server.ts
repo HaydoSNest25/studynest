@@ -2,7 +2,8 @@ import "server-only";
 import { eq } from "drizzle-orm";
 import { headers } from "next/headers";
 import { redirect } from "next/navigation";
-import { createDb, type Database } from "@/db/client";
+import type { Database } from "@/db/client";
+import { getDb } from "@/db";
 import { users } from "@/db/schema";
 import { authEnv, parseEnv } from "@/lib/env";
 import { createEmailSender } from "@/modules/email/send-email";
@@ -15,7 +16,7 @@ let instance: { auth: Auth; db: Database } | undefined;
 export function getAuthSystem() {
   if (!instance) {
     const config = authEnv(parseEnv(process.env));
-    const { db } = createDb(config.databaseUrl);
+    const db = getDb();
     instance = { db, auth: createAuth({ db, config, sendEmail: createEmailSender(config) }) };
   }
   return instance;

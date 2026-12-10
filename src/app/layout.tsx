@@ -1,5 +1,6 @@
 import type { Metadata } from "next";
 import { Inter, Plus_Jakarta_Sans } from "next/font/google";
+import { siteConfig } from "@/lib/site";
 import "./globals.css";
 
 // Free Google fonts, downloaded at build time and served from our own domain,
@@ -7,10 +8,14 @@ import "./globals.css";
 const body = Inter({ subsets: ["latin"], variable: "--font-body", display: "swap" });
 const heading = Plus_Jakarta_Sans({ subsets: ["latin"], variable: "--font-heading", display: "swap" });
 
+const site = siteConfig();
+
 export const metadata: Metadata = {
+  metadataBase: site.url,
   title: "StudyNest",
-  description:
-    "Managed student accommodation in regional NSW. Launching 2027.",
+  description: "Managed student accommodation in regional NSW. Launching 2027.",
+  robots: site.indexable ? undefined : { index: false, follow: false },
+  openGraph: { siteName: "StudyNest", locale: "en_AU", type: "website" },
 };
 
 export default function RootLayout({ children }: LayoutProps<"/">) {

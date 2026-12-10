@@ -1,0 +1,86 @@
+import type { Metadata } from "next";
+import { ButtonLink, Card, CheckList, Eyebrow, Heading, Lead, NumberedSteps, Section } from "@/components/ui";
+
+export const metadata: Metadata = {
+  title: "Student accommodation in regional NSW | StudyNest",
+  description:
+    "Safe, affordable rooms in welcoming homes for university, TAFE and placement students across regional NSW. Managed by StudyNest. Launching 2027.",
+  alternates: { canonical: "/students" },
+};
+
+export default function StudentsPage() {
+  return (
+    <>
+      <Section tone="tint">
+        <Eyebrow>For students</Eyebrow>
+        <Heading level={1}>A room that feels like a home, wherever you study.</Heading>
+        <Lead className="mt-6">
+          Moving to a regional town for uni, TAFE or a placement is a big step. StudyNest helps you find a room in a
+          welcoming local home and stays with you for the whole stay.
+        </Lead>
+        <div className="mt-8">
+          <ButtonLink href="/sign-up">Create a free account</ButtonLink>
+        </div>
+      </Section>
+
+      <Section>
+        <div className="grid gap-6 md:grid-cols-3">
+          <Card>
+            <Heading level={3} className="mb-3">Affordable</Heading>
+            <p className="leading-relaxed text-zinc-600">
+              Rooms in existing homes are often cheaper than renting a whole place, with bills easier to understand.
+            </p>
+          </Card>
+          <Card>
+            <Heading level={3} className="mb-3">Safer</Heading>
+            <p className="leading-relaxed text-zinc-600">
+              Hosts are checked before they can welcome students, and every stay has a written agreement.
+            </p>
+          </Card>
+          <Card>
+            <Heading level={3} className="mb-3">Supported</Heading>
+            <p className="leading-relaxed text-zinc-600">
+              If something isn&apos;t working, you can talk to StudyNest rather than sorting it out on your own.
+            </p>
+          </Card>
+        </div>
+      </Section>
+
+      <Section tone="tint">
+        <Eyebrow>How it works</Eyebrow>
+        <Heading className="mb-10">From enquiry to moving in</Heading>
+        <NumberedSteps
+          steps={[
+            { title: "Tell us what you need", body: "Where you're studying, when you start, your budget and how you like to live." },
+            { title: "Choose your match", body: "We suggest rooms with hosts who suit you. Ask questions before you decide." },
+            { title: "Move in with support", body: "Sign your agreement, pay rent through StudyNest, and get help whenever you need it." },
+          ]}
+        />
+      </Section>
+
+      <Section>
+        <div className="grid gap-10 md:grid-cols-2 md:items-center">
+          <div>
+            <Heading className="mb-4">Who StudyNest is for</Heading>
+            <CheckList
+              items={[
+                "University students at regional campuses.",
+                "TAFE and vocational students.",
+                "Students on regional placements, such as nursing, teaching and allied health.",
+                "International students studying in regional NSW.",
+              ]}
+            />
+          </div>
+          <Card className="bg-brand-50/50">
+            <Heading level={3} className="mb-3">Launching in 2027</Heading>
+            <p className="mb-6 leading-relaxed text-zinc-700">
+              We&apos;re building our network of hosts now. Create a free account and we&apos;ll be in touch as rooms
+              open in your area.
+            </p>
+            <ButtonLink href="/sign-up">Create a free account</ButtonLink>
+          </Card>
+        </div>
+      </Section>
+    </>
+  );
+}

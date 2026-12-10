@@ -32,6 +32,11 @@ body {
   color: var(--foreground);
 }
 
+/* Keep in-page links (e.g. #calculator) clear of the sticky header. */
+[id] {
+  scroll-margin-top: 5rem;
+}
+
 h1,
 h2,
 h3 {

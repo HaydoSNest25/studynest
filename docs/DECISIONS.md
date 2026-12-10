@@ -2,6 +2,11 @@
 
 Newest first. Each entry: date, decision, who approved, why, cost.
 
+## D-007 · 10 Dec 2026 · Management fee includes GST
+Hayden confirmed the 13% management fee is GST-inclusive. The calculator labels it "13%, incl. GST"
+(`FEE_GST_TREATMENT` in `src/modules/host-earnings/fee-rates.ts`). Showing the fee publicly still
+needs his go-ahead at launch (pricing approval).
+
 ## D-006 · 10 Dec 2026 · Brand starting point
 Hayden supplied the logo (teal circle with house, open book and nest) and a teal colour, not final.
 Logo teal #027D8E (sampled from the vector PDF) is `brand-600`; a 50–900 palette is in

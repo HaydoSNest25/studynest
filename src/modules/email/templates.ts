@@ -1,6 +1,6 @@
 import type { Email } from "./send-email";
 
-const escapeHtml = (value: string) =>
+export const escapeHtml = (value: string) =>
   value.replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" })[c]!);
 
 function linkEmail(to: string, name: string, subject: string, intro: string, action: string, url: string, outro: string): Email {

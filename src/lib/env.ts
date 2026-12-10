@@ -15,6 +15,11 @@ const envSchema = z.object({
   // Resend API key (sending only). Without it, emails are printed to the server
   // console, which is allowed only when the site runs on localhost.
   RESEND_API_KEY: z.string().startsWith("re_").optional(),
+  // Where new contact-form enquiries are announced by email. Optional: enquiries
+  // are always saved in the database either way.
+  CONTACT_NOTIFY_EMAIL: z.email().optional(),
+  // Search engines may list the site only when this is exactly "true" (at launch).
+  SITE_INDEXABLE: z.enum(["true", "false"]).default("false"),
 });
 
 export type Env = z.infer<typeof envSchema>;
