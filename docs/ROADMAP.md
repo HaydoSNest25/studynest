@@ -39,8 +39,9 @@ Status key: done · in progress · next · later
    fee, changes-requested alerts, next-steps checklist; onboarding sections have Save and continue / Save
    and exit with a step indicator. Admin "Supply by town" report (hosts and live places per town, median
    weekly price) and new Overview tiles.
-12. next — Host photo ID with Stripe Identity (document + selfie; first 50 free, then A$2 each, approved by
-   Hayden 10 Dec 2026). We keep only the pass/fail result; the staff video call becomes optional.
+12. done — Host photo ID with Stripe Identity (document + selfie; first 50 free, then A$2 each, approved by
+   Hayden 10 Dec 2026). We keep only yes/no results (passed, name matches the account, 18 or over);
+   a pass counts as the ID check for approval. Mismatches fall back to a staff video call.
 Not in Phase 2: charging rent (needs bookings, Phase 3), host agreement (needs lawyer-reviewed
 wording), phone verification by SMS (paid), under-18 placements.
 

@@ -6,8 +6,18 @@ import { requireUser } from "@/modules/auth/server";
 import { getHostForReview } from "@/modules/hosts/onboarding";
 import { AUTHORITY, ID_DOCUMENTS, ID_METHODS, PROPERTY_TYPES, STATUS_INFO, statusTone } from "../../../host/labels";
 import { getPayoutAccount, payoutState } from "@/modules/payouts/payouts";
-import { checkHostPayouts, recordHostIdentityCheck, reviewHostApplication } from "../../actions";
+import { getIdentitySession, identityState } from "@/modules/identity/identity";
+import { checkHostIdentity, checkHostPayouts, recordHostIdentityCheck, reviewHostApplication } from "../../actions";
 import { AdminPage, Badge, Notice, SmallButton, sydney } from "../../ui";
+
+const STRIPE_ID_LABEL = {
+  not_started: "not started",
+  in_progress: "started on Stripe, not finished",
+  processing: "Stripe is checking",
+  retry: "the last attempt failed; the host can try again",
+  needs_staff: "verified by Stripe but didn't match",
+  passed: "passed",
+} as const;
 
 const PAYOUT_LABEL = {
   not_started: "The host hasn't started payout setup.",
@@ -45,7 +55,8 @@ async function Detail({ params, searchParams }: PageProps<"/admin/hosts/[id]">) 
   const db = getDb();
   const h = await getHostForReview(db, userId);
   if (!h || !h.host) notFound();
-  const payout = await getPayoutAccount(db, userId);
+  const [payout, idSession] = await Promise.all([getPayoutAccount(db, userId), getIdentitySession(db, userId)]);
+  const idState = identityState(idSession);
   const p = h.host;
   const isSelf = userId === me.id;
   return (
@@ -99,11 +110,39 @@ async function Detail({ params, searchParams }: PageProps<"/admin/hosts/[id]">) 
           Look at the host&apos;s photo ID on a video call or in person. Record only that you saw it. Never save a copy,
           screenshot or ID number.
         </p>
+        {idSession && idState !== "passed" && (
+          <div className="mb-4 rounded-md bg-zinc-50 p-3 text-sm">
+            <p className="mb-2">
+              <strong>Stripe Identity:</strong> {STRIPE_ID_LABEL[idState]}
+              {idSession.checkedAt ? ` · checked ${sydney(idSession.checkedAt)}` : ""}
+            </p>
+            {idState === "needs_staff" && (
+              <p className="mb-2 text-amber-900">
+                {idSession.nameMatches === false && "The name on the ID didn't match the account's legal name. "}
+                {idSession.adult === false && "The ID shows the host is under 18. "}
+                Check on a video call before approving.
+              </p>
+            )}
+            {(idState === "processing" || idState === "in_progress") && (
+              <form action={checkHostIdentity}>
+                <input type="hidden" name="userId" value={userId} />
+                <SmallButton>Check with Stripe</SmallButton>
+              </form>
+            )}
+          </div>
+        )}
         {h.identityChecks.length > 0 && (
           <ul className="mb-4 space-y-2">
             {h.identityChecks.map((c) => (
               <li key={c.id} className="rounded-md bg-brand-50 p-3 text-sm text-brand-900">
-                ✓ {ID_DOCUMENTS[c.documentType]} seen by {c.checkedBy ?? "a former team member"} ({ID_METHODS[c.method].toLowerCase()}), {sydney(c.checkedAt)}
+                {c.method === "stripe_identity" ? (
+                  <>✓ Photo ID and live selfie verified by Stripe Identity, name and age matched, {sydney(c.checkedAt)}</>
+                ) : (
+                  <>
+                    ✓ {c.documentType ? ID_DOCUMENTS[c.documentType] : "Photo ID"} seen by {c.checkedBy ?? "a former team member"} (
+                    {ID_METHODS[c.method].toLowerCase()}), {sydney(c.checkedAt)}
+                  </>
+                )}
                 {c.note && <span className="block text-zinc-700">{c.note}</span>}
               </li>
             ))}

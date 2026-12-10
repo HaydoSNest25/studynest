@@ -237,7 +237,10 @@ export async function getHostForReview(db: Database, userId: string) {
 }
 
 export const identityCheckSchema = z.object({
-  method: z.enum(identityCheckMethod.enumValues, { error: "Choose how you checked." }),
+  // Staff record only checks they did themselves; Stripe Identity results are recorded automatically.
+  method: z.enum(identityCheckMethod.enumValues.filter((m) => m !== "stripe_identity") as ["video_call", "in_person"], {
+    error: "Choose how you checked.",
+  }),
   documentType: z.enum(identityDocumentType.enumValues, { error: "Choose the type of ID you saw." }),
   nameMatches: z.literal("on", { error: "Only record a check when the name on the ID matches the account." }),
   photoMatches: z.literal("on", { error: "Only record a check when the photo matches the person you saw." }),

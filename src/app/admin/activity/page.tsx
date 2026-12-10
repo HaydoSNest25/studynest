@@ -22,6 +22,8 @@ const ACTIONS: Record<string, string> = {
   "host.approved": "Host approved",
   "host.changes_requested": "Host asked for changes",
   "host.declined": "Host declined",
+  "host.identity_started": "Host started a Stripe ID check",
+  "host.identity_status_changed": "Host Stripe ID check updated",
   "host.payouts_started": "Host started payout setup",
   "host.payouts_status_changed": "Host payout status changed",
   "host.payouts_ready": "Host ready to receive rent",

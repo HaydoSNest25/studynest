@@ -57,6 +57,13 @@
       "when": 1796879538281,
       "tag": "0007_host_payouts",
       "breakpoints": true
+    },
+    {
+      "idx": 8,
+      "version": "7",
+      "when": 1796880962504,
+      "tag": "0008_host_identity",
+      "breakpoints": true
     }
   ]
 }

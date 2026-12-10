@@ -10,9 +10,12 @@ import { currentFeeRates } from "@/modules/host-earnings/fee-rates";
 import { getPlatformSetting, listHostListings } from "@/modules/listings/listings";
 import { getPayoutAccount, payoutState, type PayoutAccount } from "@/modules/payouts/payouts";
 import { payoutsClient } from "@/modules/payouts/server";
+import { getIdentitySession, identityState, type IdentityState } from "@/modules/identity/identity";
+import { identityClient } from "@/modules/identity/server";
 import { submitHostApplication } from "./actions";
 import { LISTING_STATUS, SECTION_INFO, STATUS_INFO } from "./labels";
 import { addListing } from "./listings/actions";
+import { beginIdentityCheck, checkIdentityStatus } from "./identity/actions";
 import { beginPayoutSetup, checkPayoutStatus } from "./payouts/actions";
 
 export default function HostHome(props: PageProps<"/host">) {
@@ -32,6 +35,7 @@ async function Overview({ searchParams }: PageProps<"/host">) {
   const state = await getHostOnboarding(getDb(), me.id);
   const status = STATUS_INFO[state.status];
   const done = SECTIONS.filter((s) => state.sections[s]).length;
+  const idOn = identityClient() !== null;
   return (
     <>
       <p className="mb-6 text-zinc-600">
@@ -41,6 +45,7 @@ async function Overview({ searchParams }: PageProps<"/host">) {
       {params.sent && <Alert tone="info">Your details have been sent. We&apos;ll be in touch soon.</Alert>}
       {params.removed && <Alert tone="info">Listing removed.</Alert>}
       {params.payouts && <Alert tone="info">We&apos;ve checked your payout setup with Stripe.</Alert>}
+      {params.identity && <Alert tone="info">We&apos;ve checked your photo ID with Stripe.</Alert>}
       {typeof params.saved === "string" && params.saved in SECTION_INFO && (
         <Alert tone="info">Saved: {SECTION_INFO[params.saved as keyof typeof SECTION_INFO].title}.</Alert>
       )}
@@ -88,11 +93,14 @@ async function Overview({ searchParams }: PageProps<"/host">) {
       </ol>
       </details>
 
+      {idOn && ["draft", "submitted", "changes_requested"].includes(state.status) && <PhotoId userId={me.id} />}
+
       {state.editable && (
         <form action={submitHostApplication} className="rounded-xl border border-zinc-200 bg-white p-5">
           <p className="mb-4 text-sm text-zinc-600">
-            When everything is done, send your details to our team. We&apos;ll then arrange a short video call to see your
-            photo ID. We never keep a copy of it.
+            {idOn
+              ? "When everything is done, send your details to our team. We'll check them and be in touch, usually within two business days."
+              : "When everything is done, send your details to our team. We'll then arrange a short video call to see your photo ID. We never keep a copy of it."}
           </p>
           <button
             type="submit"
@@ -262,6 +270,64 @@ function Payouts({ account, managementFeeBps }: { account: PayoutAccount | null;
         )}
         {account && (
           <form action={checkPayoutStatus}>
+            <button type="submit" className={quiet}>Check status</button>
+          </form>
+        )}
+      </div>
+    </section>
+  );
+}
+
+const ID_INFO: Record<IdentityState, { label: string; tone: string; message: string }> = {
+  not_started: {
+    label: "To do",
+    tone: "text-amber-700",
+    message: "Take a photo of your driver licence, passport or photo card, then a quick selfie. It takes about two minutes on your phone or computer.",
+  },
+  in_progress: { label: "Started, not finished", tone: "text-amber-700", message: "Pick up where you left off." },
+  retry: {
+    label: "Please try again",
+    tone: "text-amber-700",
+    message: "Stripe couldn't read your ID that time. Try again in good light, with the whole card in view and no glare.",
+  },
+  processing: {
+    label: "Being checked",
+    tone: "text-zinc-700",
+    message: "Stripe is checking your ID. This usually takes a few minutes.",
+  },
+  passed: { label: "✓ Verified", tone: "text-brand-700", message: "Your photo ID has been verified. Thanks!" },
+  needs_staff: {
+    label: "We'll be in touch",
+    tone: "text-amber-700",
+    message:
+      "Stripe checked your ID, but it didn't match the name in 'About you' or showed you're under 18. Make sure 'About you' uses the name on your ID; our team will contact you to sort it out on a short video call.",
+  },
+};
+
+async function PhotoId({ userId }: { userId: string }) {
+  const state = identityState(await getIdentitySession(getDb(), userId));
+  const info = ID_INFO[state];
+  return (
+    <section aria-labelledby="photo-id" className="mb-6 rounded-xl border border-zinc-200 bg-white p-5">
+      <h2 id="photo-id" className="text-lg font-semibold">Verify your photo ID</h2>
+      <p className={`mb-2 text-sm font-medium ${info.tone}`}>{info.label}</p>
+      <p className="mb-3 text-sm text-zinc-600">{info.message}</p>
+      {state !== "passed" && state !== "needs_staff" && (
+        <p className="mb-4 text-xs text-zinc-500">
+          This happens on Stripe&apos;s secure page. Stripe keeps the images; StudyNest only learns whether the check
+          passed. Test mode: use Stripe&apos;s test options, not a real ID.
+        </p>
+      )}
+      <div className="flex flex-wrap gap-3">
+        {(state === "not_started" || state === "in_progress" || state === "retry") && (
+          <form action={beginIdentityCheck}>
+            <button type="submit" className={button}>
+              {state === "not_started" ? "Verify my ID with Stripe" : state === "retry" ? "Try again" : "Continue with Stripe"}
+            </button>
+          </form>
+        )}
+        {(state === "processing" || state === "in_progress") && (
+          <form action={checkIdentityStatus}>
             <button type="submit" className={quiet}>Check status</button>
           </form>
         )}

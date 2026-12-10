@@ -55,12 +55,19 @@ function toAccount(raw: RawAccount): StripeAccount {
   };
 }
 
-export function stripeConnect(secretKey: string, fetchImpl: typeof fetch = fetch): StripeConnect {
+export type StripeCall = <T>(
+  method: "GET" | "POST",
+  path: string,
+  params?: Record<string, string>,
+  idempotencyKey?: string,
+) => Promise<T>;
+
+/** A minimal Stripe API caller. TEST keys only until legal advice is in (D-010). */
+export function stripeCaller(secretKey: string, fetchImpl: typeof fetch = fetch): StripeCall {
   // Belt and braces with env.ts: this code must never touch live money until the
   // licence question is answered.
   if (!/^(sk|rk)_test_/.test(secretKey)) throw new Error("Only Stripe test keys are allowed");
-
-  async function call<T>(method: "GET" | "POST", path: string, params?: Record<string, string>, idempotencyKey?: string): Promise<T> {
+  return async function call<T>(method: "GET" | "POST", path: string, params?: Record<string, string>, idempotencyKey?: string): Promise<T> {
     const response = await fetchImpl(`https://api.stripe.com${path}`, {
       method,
       headers: {
@@ -78,8 +85,11 @@ export function stripeConnect(secretKey: string, fetchImpl: typeof fetch = fetch
       throw new StripeError(`Stripe request failed (HTTP ${response.status}${code ? `, ${code}` : ""})`, response.status, code);
     }
     return body;
-  }
+  };
+}
 
+export function stripeConnect(secretKey: string, fetchImpl: typeof fetch = fetch): StripeConnect {
+  const call = stripeCaller(secretKey, fetchImpl);
   return {
     async createAccount({ email, userId }) {
       const raw = await call<RawAccount>(

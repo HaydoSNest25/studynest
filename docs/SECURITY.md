@@ -86,6 +86,14 @@
 - Creating the account is a form post (protected against cross-site requests); one account per host,
   enforced by the table key and a Stripe idempotency key.
 
+## In place (milestone 12: photo ID with Stripe Identity)
+- The host photographs their ID and takes a live selfie on Stripe's page. StudyNest reads the name and
+  date of birth once to compare with the account, then keeps only yes/no answers (passed, name matches,
+  18 or over). ID images, numbers and the date of birth stay with Stripe. Privacy policy must say so.
+- Only a pass with a matching name and adult age counts as the ID check; anything else goes to staff.
+- Sessions are created only by a form post, so a link can't trigger a paid check. Test mode enforced as
+  for payouts (key check, client check, database check).
+
 ## Planned
 - Launch: database encryption at rest (RDS), automated backups with a tested restore, TLS everywhere,
   least-privilege AWS IAM, uptime monitoring.
