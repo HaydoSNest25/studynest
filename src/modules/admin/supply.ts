@@ -1,5 +1,6 @@
 // Hosts and rooms by town, for deciding where to recruit next. Towns are typed
-// by hosts, so they're grouped case- and space-insensitively.
+// by hosts, so they're grouped ignoring case and spaces and shown with the most
+// common spelling (ties go to the capitalised one, whatever the database locale).
 import { sql } from "drizzle-orm";
 import type { Database } from "@/db/client";
 
@@ -26,14 +27,14 @@ export async function supplyByTown(db: Database): Promise<TownSupply[]> {
     median_weekly_cents: number | null;
   }>(sql`
     with hosts as (
-      select lower(trim(town)) as k, min(trim(town)) as town,
+      select lower(trim(town)) as k, mode() within group (order by trim(town) collate "C") as town,
         count(*) filter (where status in ('draft', 'changes_requested'))::int as hosts_in_progress,
         count(*) filter (where status = 'submitted')::int as hosts_to_review,
         count(*) filter (where status = 'approved')::int as hosts_approved
       from host_profiles where coalesce(trim(town), '') <> '' group by 1
     ),
     rooms as (
-      select lower(trim(town)) as k, min(trim(town)) as town,
+      select lower(trim(town)) as k, mode() within group (order by trim(town) collate "C") as town,
         count(*) filter (where status = 'approved')::int as listings_live,
         coalesce(sum(student_places) filter (where status = 'approved'), 0)::int as places_live,
         count(*) filter (where status = 'submitted')::int as listings_in_review,
