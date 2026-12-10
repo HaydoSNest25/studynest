@@ -28,6 +28,31 @@ const contentSecurityPolicy = [
   "upgrade-insecure-requests",
 ].join("; ");
 
+// Google maps run inside a small same-origin frame (/maps/area) with Google's
+// documented allowances (https://developers.google.com/maps/documentation/javascript/content-security-policy).
+// A frame gets its own policy, so every other page stays strict, and client-side
+// navigation can't leave a map page under the wrong policy.
+const mapFramePolicy = [
+  "default-src 'none'",
+  "script-src 'self' 'unsafe-inline' 'unsafe-eval' https://*.googleapis.com https://*.gstatic.com *.google.com https://*.ggpht.com *.googleusercontent.com blob:",
+  "style-src 'unsafe-inline' https://fonts.googleapis.com",
+  "img-src 'self' blob: data: https://*.googleapis.com https://*.gstatic.com *.google.com *.googleusercontent.com",
+  "font-src https://fonts.gstatic.com",
+  "connect-src https://*.googleapis.com *.google.com https://*.gstatic.com data: blob:",
+  "frame-src *.google.com",
+  "worker-src blob:",
+  "base-uri 'none'",
+  "form-action 'none'",
+  "frame-ancestors 'self'",
+].join("; ");
+const mapFrameHeaders = [
+  { key: "Content-Security-Policy", value: mapFramePolicy },
+  { key: "X-Content-Type-Options", value: "nosniff" },
+  { key: "X-Frame-Options", value: "SAMEORIGIN" },
+  { key: "Referrer-Policy", value: "strict-origin-when-cross-origin" },
+  { key: "Strict-Transport-Security", value: "max-age=63072000; includeSubDomains" },
+];
+
 // Security headers for every response.
 const securityHeaders = [
   { key: "Content-Security-Policy", value: contentSecurityPolicy },
@@ -58,7 +83,11 @@ const nextConfig: NextConfig = {
     },
   },
   async headers() {
-    return [{ source: "/:path*", headers: securityHeaders }];
+    return [
+      // Everything except the map frame gets the strict headers.
+      { source: "/((?!maps/area).*)", headers: securityHeaders },
+      { source: "/maps/area", headers: mapFrameHeaders },
+    ];
   },
 };
 

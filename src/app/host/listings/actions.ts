@@ -8,6 +8,8 @@ import { teamNotifier } from "@/modules/email/server";
 import { listingSubmittedEmail } from "@/modules/email/templates";
 import { addListingPhoto, makeCoverPhoto, removeListingPhoto } from "@/modules/photos/listing-photos";
 import { photoStore } from "@/modules/photos/store";
+import { updateListingLocation } from "@/modules/maps/maps";
+import { geocoder } from "@/modules/maps/server";
 import {
   archiveListing,
   confirmListing,
@@ -50,6 +52,9 @@ export async function saveListingForm(id: number, previous: ListingFormState, fo
   const raw = Object.fromEntries([...form.entries()].filter(([k]) => !k.startsWith("$")).map(([k, v]) => [k, String(v)]));
   const result = await saveListing(getDb(), me.id, id, raw);
   if (!result.ok) return { error: result.error, fieldErrors: result.fieldErrors, values: raw, attempt: (previous?.attempt ?? 0) + 1 };
+  // Look the address up on the map when it changed (once per change, server-side only).
+  const geocode = geocoder();
+  if (geocode) await updateListingLocation(getDb(), me.id, id, geocode);
   redirect(`/host/listings/${id}?saved=${result.reopened ? "reopened" : result.liveUpdate ? "live" : "1"}`);
 }
 

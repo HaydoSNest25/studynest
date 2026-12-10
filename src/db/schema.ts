@@ -7,6 +7,7 @@ import {
   boolean,
   check,
   date,
+  doublePrecision,
   index,
   integer,
   jsonb,
@@ -391,6 +392,12 @@ export const listings = pgTable(
     reviewedAt: timestamp("reviewed_at", { withTimezone: true }),
     reviewedBy: text("reviewed_by").references(() => users.id, { onDelete: "set null" }),
     reviewNote: text("review_note"),
+    // Where the address is on the map (from Google Geocoding). Staff see the exact
+    // point; students only ever get an approximate area (see modules/maps).
+    latitude: doublePrecision("latitude"),
+    longitude: doublePrecision("longitude"),
+    geocodedAddress: text("geocoded_address"),
+    geocodedAt: timestamp("geocoded_at", { withTimezone: true }),
     // Last time staff approved it or the host confirmed it's still accurate (yearly check).
     confirmedAt: timestamp("confirmed_at", { withTimezone: true }),
     createdAt: createdAt(),

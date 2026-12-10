@@ -58,6 +58,10 @@ Milestone 15b (host photo): `src/modules/hosts/host-photo.ts`, `src/app/host/pro
 E2E tip: with cacheComponents, earlier pages stay mounted (hidden), so prefer labelled locators over
 `input[type=file]`; wait for networkidle before using a client component right after `goto`.
 
+Milestone 16 (maps, D-013): `src/modules/maps/` (geocoder, approximateArea, updateListingLocation),
+frame route `src/app/maps/area`, `AreaMap` iframe component. Env GOOGLE_MAPS_SERVER_KEY and
+NEXT_PUBLIC_GOOGLE_MAPS_BROWSER_KEY (Hayden sets them in Vercel). Migration 0013.
+
 Gotcha: if a page errors straight after a merge, check Vercel logs for "relation ... does not exist":
 Hayden hasn't run Migrate database yet.
 

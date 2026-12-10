@@ -113,6 +113,12 @@
   through a checked route to the host and staff). Each new photo needs staff approval before students
   will see it; rejected photos are deleted.
 
+## In place (milestone 16: maps)
+- Google's looser content policy applies only inside the /maps/area frame, which needs a signed-in user
+  and shows only the circles a page asks for. Every other page keeps the strict policy.
+- Exact coordinates are staff-only; hosts and (later) students see a ~1 km grid area.
+- Server key is Geocoding-only; browser key is limited to our site; daily quotas cap usage at the free tier.
+
 ## Planned
 - Launch: database encryption at rest (RDS), automated backups with a tested restore, TLS everywhere,
   least-privilege AWS IAM, uptime monitoring.

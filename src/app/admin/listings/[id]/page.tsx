@@ -6,6 +6,9 @@ import { formatAud } from "@/lib/money";
 import { requireUser } from "@/modules/auth/server";
 import { getListingForReview } from "@/modules/listings/listings";
 import { listPhotos } from "@/modules/photos/listing-photos";
+import { AreaMap } from "@/components/maps/area-map";
+import { approximateArea } from "@/modules/maps/maps";
+import { mapsBrowserKey } from "@/modules/maps/server";
 import { ACCOMMODATION_TYPES, BATHROOM, FURNISHING, KITCHEN, LISTING_STATUS, PARKING, STATUS_INFO } from "../../../host/labels";
 import { reviewListingApplication } from "../../actions";
 import { AdminPage, Badge, Notice, sydney } from "../../ui";
@@ -36,6 +39,7 @@ async function Detail({ params, searchParams }: PageProps<"/admin/listings/[id]"
   const me = await requireUser({ roles: ["staff", "admin"] });
   const id = Number((await params).id);
   if (!Number.isSafeInteger(id)) notFound();
+  const mapsKey = mapsBrowserKey();
   const row = await getListingForReview(getDb(), id);
   if (!row) notFound();
   const l = row.listing;
@@ -98,6 +102,28 @@ async function Detail({ params, searchParams }: PageProps<"/admin/listings/[id]"
         )}
         {l.reviewNote && <p className="mt-4 text-sm text-zinc-600">Last note to host: {l.reviewNote}</p>}
       </div>
+
+      {mapsKey && (
+        <div className={box}>
+          <h2 className="mb-1 font-semibold">On the map</h2>
+          {l.latitude != null && l.longitude != null ? (
+            <>
+              <p className="mb-3 text-sm text-zinc-600">
+                The small dot is the exact address (staff only). The large circle is the area students will see.
+              </p>
+              <AreaMap
+                area={approximateArea({ lat: l.latitude, lng: l.longitude })}
+                exact={{ lat: l.latitude, lng: l.longitude }}
+                label="Map of the listing's location"
+              />
+            </>
+          ) : (
+            <p className="text-sm text-amber-800">
+              {l.geocodedAddress ? "Google couldn't find this address. Check it with the host." : "Not placed on the map yet (it's looked up when the host saves the address)."}
+            </p>
+          )}
+        </div>
+      )}
 
       {l.status === "submitted" && !isOwn && (
         <form action={reviewListingApplication} className={box}>

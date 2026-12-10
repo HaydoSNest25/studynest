@@ -47,6 +47,11 @@ const envSchema = z.object({
     .string()
     .regex(/^(sk|rk)_test_[A-Za-z0-9]+$/, "must be a Stripe TEST key (sk_test_ or rk_test_)")
     .optional(),
+  // Google Maps (D-013; capped at the free tier with daily quotas in Google
+  // Cloud). The server key is for Geocoding only; the browser key is restricted to
+  // our website and shows maps. Without them, maps are hidden.
+  GOOGLE_MAPS_SERVER_KEY: z.string().regex(/^AIza[\w-]{30,}$/, "must be a Google API key").optional(),
+  NEXT_PUBLIC_GOOGLE_MAPS_BROWSER_KEY: z.string().regex(/^AIza[\w-]{30,}$/, "must be a Google API key").optional(),
   // Which request header holds the visitor's real IP address, for login rate
   // limits. Only name a header that your own proxy sets and overwrites.
   // Vercel and most proxies: x-forwarded-for (the default).
