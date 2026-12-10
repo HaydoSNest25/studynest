@@ -16,6 +16,7 @@ import {
   messages,
   profiles,
   propertyProofs,
+  studentProfiles,
   userRoles,
   users,
 } from "@/db/schema";
@@ -32,7 +33,7 @@ export async function personalDataExport(db: Database, userId: string, now = new
     .from(users)
     .where(eq(users.id, userId));
   if (!user) return null;
-  const [roles, [profile], [host], myListings, checks, [idCheck], [payout], ids, convos, money, proofs] = await Promise.all([
+  const [roles, [profile], [host], myListings, checks, [idCheck], [payout], ids, convos, money, proofs, [student]] = await Promise.all([
     db.select({ role: userRoles.role, grantedAt: userRoles.grantedAt }).from(userRoles).where(eq(userRoles.userId, userId)),
     db.select({ givenName: profiles.givenName, familyName: profiles.familyName, phone: profiles.phone }).from(profiles).where(eq(profiles.userId, userId)),
     db.select().from(hostProfiles).where(eq(hostProfiles.userId, userId)),
@@ -70,6 +71,7 @@ export async function personalDataExport(db: Database, userId: string, now = new
       .from(propertyProofs)
       .where(eq(propertyProofs.hostId, userId))
       .orderBy(asc(propertyProofs.id)),
+    db.select().from(studentProfiles).where(eq(studentProfiles.userId, userId)),
   ]);
   const listingIds = myListings.map((l) => l.id);
   const photoCounts = listingIds.length
@@ -101,6 +103,7 @@ export async function personalDataExport(db: Database, userId: string, now = new
           moneyRecords: money,
         }
       : null,
+    studentProfile: student ? omit(student, ["userId"]) : null,
     listings: myListings.map((l) => ({ ...omit(l, ["reviewedBy", "hostId"]), photos: photoCounts.filter((p) => p.listingId === l.id).length })),
     conversations: convos.map((c) => ({
       subject: c.subject,

@@ -16,7 +16,7 @@ import {
   reconfirmState,
 } from "@/modules/listings/listings";
 import { Icon } from "@/components/app/icons";
-import { yesNoValue } from "../../fields";
+import { yesNoValue } from "@/components/fields";
 import { LISTING_STATUS } from "../../labels";
 import { listPhotos, MAX_PHOTOS } from "@/modules/photos/listing-photos";
 import { photoStore } from "@/modules/photos/store";

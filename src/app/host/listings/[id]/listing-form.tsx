@@ -1,7 +1,7 @@
 "use client";
 import { useActionState, type ReactNode } from "react";
 import { Alert } from "@/components/form";
-import { Choice, Select, TextArea, TextField, YES_NO } from "../../fields";
+import { Choice, Select, TextArea, TextField, YES_NO } from "@/components/fields";
 import { ACCOMMODATION_TYPES, BATHROOM, FURNISHING, KITCHEN, PARKING } from "../../labels";
 import { saveListingForm } from "../actions";
 

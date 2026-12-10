@@ -1,5 +1,12 @@
 # Session handover
 
+## Phase 3 (student side), started 10 Dec 2026
+Plan: https://claude.ai/artifact/8MEmUw3XePi9DZ2ZAkS7fj, decisions in D-017. M18 = student profile
+(`src/modules/students/profile.ts`, `src/app/student/`, staff campuses at `/admin/campuses`, migration
+0016). Shared form fields now live in `src/components/fields.tsx`. Next: M19 search, M20 matching,
+M21 applications + affordability calculator, M22 agreements + signing, M23 rent/bond + paid-upfront
+short stays (STRA), M24 stays/move-out/reviews/disputes, M25 student dashboard.
+
 ## Latest: 10 Dec 2026 evening (Stripe payouts live in test mode, dark mode)
 - Stripe: new Connect platforms must use Accounts v2. Host accounts are created with
   `/v2/core/accounts` (Standard-like: full dashboard, Stripe collects fees and covers losses); onboarding

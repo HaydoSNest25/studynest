@@ -11,6 +11,7 @@ const NAV = [
   { href: "/admin/hosts", label: "Hosts" },
   { href: "/admin/listings", label: "Listings" },
   { href: "/admin/supply", label: "Supply by town" },
+  { href: "/admin/campuses", label: "Campuses" },
   { href: "/admin/users", label: "Users" },
   { href: "/admin/settings", label: "Fees and rates" },
   { href: "/admin/activity", label: "Activity log" },

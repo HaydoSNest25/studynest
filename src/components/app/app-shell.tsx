@@ -25,8 +25,9 @@ async function navItems(): Promise<{ items: Item[]; name: string } | null> {
       { href: "/host/payments", label: "Payments", icon: "wallet" },
     );
   }
+  if (user.roles.includes("student")) items.push({ href: "/student", label: "My profile", icon: "user", exact: true });
   if (user.roles.includes("staff") || user.roles.includes("admin")) items.push({ href: "/admin", label: "Admin", icon: "grid" });
-  items.push({ href: "/account", label: "Account", icon: "user" });
+  items.push({ href: "/account", label: "Account", icon: "key" });
   return { items, name: user.name };
 }
 

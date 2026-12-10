@@ -3,7 +3,7 @@ import { useActionState } from "react";
 import { Alert } from "@/components/form";
 import { SECTIONS, type Section } from "@/modules/hosts/onboarding";
 import { saveHostSection } from "../actions";
-import { Choice, Select, TextArea, TextField, YES_NO } from "../fields";
+import { Choice, Select, TextArea, TextField, YES_NO } from "@/components/fields";
 import { AUTHORITY, PROPERTY_TYPES } from "../labels";
 
 const primary = "rounded-md bg-brand-600 px-5 py-2.5 font-medium text-white hover:bg-brand-hover disabled:opacity-50";

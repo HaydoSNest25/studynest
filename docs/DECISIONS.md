@@ -2,6 +2,18 @@
 
 Newest first. Each entry: date, decision, who approved, why, cost.
 
+## D-017 · 10 Dec 2026 · Student side: what we collect, affordability, short stays (Hayden)
+Phase 3 plan: https://claude.ai/artifact/8MEmUw3XePi9DZ2ZAkS7fj. Student profiles hold only what a host
+needs and matching uses. NSW's coming rental-application limits (expected early 2027) rule out photos,
+social media and information about children, so none are collected. Students confirm they're 18+
+(under-18 placements stay off). Campuses are added by staff and geocoded, never typed by students.
+Proof of income (Hayden, cards): staff check documents with an affordability calculator and the files
+are deleted; hosts see only "Rent covered" or "Rent is a stretch". Covered = rent at most 50% of
+verified weekly money in (admin setting), or savings or a family guarantee covering the whole stay.
+Short stays and clinical placements are paid upfront with our fee taken in transit; stays of 3 months
+or less follow NSW short-term rental rules (STRA registration number shown, exclusion register,
+3-year records). Bookings record who pays, so institutions can book later.
+
 ## D-016 · 10 Dec 2026 · Proof of the right to host, file deleted after check (Hayden)
 Hosts upload documents that match their answer in "Permission to host" before they can send their
 details: owner = ownership (council rates notice or title search) + residence (utility bill or bank
