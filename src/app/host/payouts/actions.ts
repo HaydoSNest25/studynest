@@ -23,7 +23,7 @@ export async function beginPayoutSetup(form?: FormData) {
   } catch (error) {
     if (error instanceof PayoutError) fail(error.message);
     if (error instanceof StripeError) {
-      console.error("Payout setup failed:", error.message);
+      console.error("Payout setup failed:", error.logDetail);
       fail(stripeFailureMessage(error));
     }
     throw error;

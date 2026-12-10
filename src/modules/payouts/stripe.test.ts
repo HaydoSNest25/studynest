@@ -36,7 +36,7 @@ describe("Stripe Connect client", () => {
     expect(init?.method).toBe("POST");
     const headers = init?.headers as Record<string, string>;
     expect(headers.Authorization).toBe("Bearer sk_test_x");
-    expect(headers["Idempotency-Key"]).toBe("studynest-host-account-user_1");
+    expect(headers["Idempotency-Key"]).toMatch(/^studynest-host-account-user_1-\d+$/);
     const params = new URLSearchParams(String(init?.body));
     expect(Object.fromEntries(params)).toEqual({
       country: "AU",
@@ -77,6 +77,20 @@ describe("Stripe Connect client", () => {
     expect(error).toBeInstanceOf(StripeError);
     expect((error as Error).message).toBe("Stripe request failed (HTTP 400, parameter_invalid)");
     expect((error as Error).message).not.toContain("example.com");
+  });
+
+  it("logs the field name and Stripe request id, never values", async () => {
+    const fetch = vi.fn(async () =>
+      new Response(JSON.stringify({ error: { type: "invalid_request_error", param: "controller[fees][payer]", message: "jo@example.com" } }), {
+        status: 400,
+        headers: { "request-id": "req_abc123" },
+      }),
+    );
+    const error = (await stripeConnect("sk_test_x", fetch).retrieveAccount("acct_1").catch((e: unknown) => e)) as StripeError;
+    expect(error.logDetail).toBe("Stripe request failed (HTTP 400, invalid_request_error) param=controller[fees][payer] request=req_abc123");
+    const odd = fakeFetch(400, { error: { param: "jo@example.com" } });
+    const oddError = (await stripeConnect("sk_test_x", odd).retrieveAccount("acct_1").catch((e: unknown) => e)) as StripeError;
+    expect(oddError.logDetail).not.toContain("example.com");
   });
 });
 

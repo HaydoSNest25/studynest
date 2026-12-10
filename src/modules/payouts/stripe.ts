@@ -11,8 +11,17 @@ export class StripeError extends Error {
     message: string,
     readonly status: number,
     readonly code?: string,
+    /** Which request field Stripe objected to (a field name, never a value). */
+    readonly param?: string,
+    /** Stripe's request id (req_...), to look the call up in Stripe's own logs. */
+    readonly requestId?: string,
   ) {
     super(message);
+  }
+
+  /** A log line with no personal details: status, code, field name and request id. */
+  get logDetail(): string {
+    return [this.message, this.param && `param=${this.param}`, this.requestId && `request=${this.requestId}`].filter(Boolean).join(" ");
   }
 }
 
@@ -133,11 +142,13 @@ export function stripeCaller(secretKey: string, fetchImpl: typeof fetch = fetch)
       body,
       cache: "no-store",
     });
-    const json = (await response.json().catch(() => null)) as (T & { error?: { code?: string; type?: string } }) | null;
+    const json = (await response.json().catch(() => null)) as (T & { error?: { code?: string; type?: string; param?: string } }) | null;
     if (!response.ok || !json) {
       // Status and error code only: Stripe's messages can echo personal details.
       const code = json?.error?.code ?? json?.error?.type;
-      throw new StripeError(`Stripe request failed (HTTP ${response.status}${code ? `, ${code}` : ""})`, response.status, code);
+      const param = typeof json?.error?.param === "string" && /^[\w\[\]]{1,80}$/.test(json.error.param) ? json.error.param : undefined;
+      const requestId = response.headers?.get?.("request-id") ?? undefined;
+      throw new StripeError(`Stripe request failed (HTTP ${response.status}${code ? `, ${code}` : ""})`, response.status, code, param, requestId);
     }
     return json;
   };
@@ -159,8 +170,10 @@ export function stripeConnect(secretKey: string, fetchImpl: typeof fetch = fetch
           "controller[requirement_collection]": "stripe",
           "metadata[studynest_user_id]": userId,
         },
-        // Two quick clicks must not make two Stripe accounts for one host.
-        `studynest-host-account-${userId}`,
+        // Two quick clicks must not make two Stripe accounts for one host. The key
+        // changes every 10 minutes: Stripe replays a saved error for 24 hours, so a
+        // fixed key would keep failing after a Stripe setup problem is fixed.
+        `studynest-host-account-${userId}-${Math.floor(Date.now() / 600_000)}`,
       );
       return toAccount(raw);
     },
