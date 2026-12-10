@@ -2,6 +2,18 @@
 
 Newest first. Each entry: date, decision, who approved, why, cost.
 
+## D-016 · 10 Dec 2026 · Proof of the right to host, file deleted after check (Hayden)
+Hosts upload documents that match their answer in "Permission to host" before they can send their
+details: owner = ownership (council rates notice or title search) + residence (utility bill or bank
+statement, last 3 months); renter = their lease + the landlord's or agent's written permission;
+manager/agent = the owner's signed written authority. PDF, JPEG or PNG up to 4 MB, checked by file
+contents. Files sit in private storage (Vercel Blob now, S3 at launch) and only staff with an
+authenticator app can open them (`/api/host-proofs/[id]`, no caching). Hayden chose (card, 10 Dec):
+**staff record the outcome and the file is deleted in the same step**; we keep only type, outcome,
+date, who checked and a short note (no numbers). Hosts can't be approved until every needed document
+is accepted. Hosts approved before this aren't sent back for documents. Per host (their home), not per
+room. Ask a lawyer whether a strata by-law or mortgage-holder consent also needs proof.
+
 ## D-015 · 10 Dec 2026 · Dark mode and accessibility bar (Claude, within Hayden's host polish ask)
 Dark mode follows the device setting, with an Auto / Light / Dark switch in the footer (kept in the
 browser's localStorage only; an inline head script applies it before paint). Pages keep the same

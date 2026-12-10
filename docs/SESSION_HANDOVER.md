@@ -9,6 +9,11 @@
   reviewing (sent, Stripe checking), action_needed, ready. Hayden's Stripe is a sandbox named
   "StudyNest Pty Ltd sandbox"; the Stripe MCP connector only sees the LIVE account, don't use it.
 - Dark mode + a11y: D-015. Use `bg-surface`, never `bg-white`, for cards.
+- Proof of right to host: D-016, migration 0015 (`property_proofs`). Logic in
+  `src/modules/hosts/property-proofs.ts`; host UI under the Permission to host step
+  (`src/app/host/proofs/`); staff panel on the admin host page; staff-only file route
+  `/api/host-proofs/[id]` with its own CSP in `next.config.ts` (PDF viewer). Recording an outcome
+  deletes the file inside the same transaction. Server action body limit is now 5 MB.
 
 ## Last session: 10 Dec 2026 (milestones 3 to 6, Phase 1 complete)
 - Milestone 6: CSP in `next.config.ts` (D-008), `tests/e2e/fixtures.ts` fails any browser test on a

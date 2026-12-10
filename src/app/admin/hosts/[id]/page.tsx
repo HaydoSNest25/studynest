@@ -9,10 +9,11 @@ import { getPayoutAccount, payoutState } from "@/modules/payouts/payouts";
 import { getIdentitySession, identityState } from "@/modules/identity/identity";
 import { checkHostIdentity, checkHostPayouts, recordHostIdentityCheck, reviewHostApplication } from "../../actions";
 import { listBackgroundChecks, summariseChecks, type CheckSummary } from "@/modules/background-checks/background-checks";
-import { correctLedgerEntry, decideHostPhoto, recordPoliceCheck, recordPoliceFee, refundPoliceFee, withdrawPoliceCheck } from "./host-actions";
+import { correctLedgerEntry, decideHostPhoto, decideProof, recordPoliceCheck, recordPoliceFee, refundPoliceFee, withdrawPoliceCheck } from "./host-actions";
 import { KIND_LABEL, listHostEntries, sydneyToday, type LedgerRow } from "@/modules/ledger/ledger";
 import { FEE_STATUS, longDate, signedAud } from "../../../host/payments/format";
 import { hostPhotoState } from "@/modules/hosts/host-photo";
+import { listProofsForStaff, PROOF_TYPE_LABEL, proofsAccepted } from "@/modules/hosts/property-proofs";
 import { AdminPage, Badge, Notice, SmallButton, sydney } from "../../ui";
 
 const STRIPE_ID_LABEL = {
@@ -61,12 +62,14 @@ async function Detail({ params, searchParams }: PageProps<"/admin/hosts/[id]">) 
   const db = getDb();
   const h = await getHostForReview(db, userId);
   if (!h || !h.host) notFound();
-  const [payout, idSession, checks, money] = await Promise.all([
+  const [payout, idSession, checks, money, proofs] = await Promise.all([
     getPayoutAccount(db, userId),
     getIdentitySession(db, userId),
     listBackgroundChecks(db, userId),
     listHostEntries(db, userId),
+    listProofsForStaff(db, userId),
   ]);
+  const docsOk = proofsAccepted(h.proofs);
   const checkSummary = summariseChecks(checks, h.host?.adultsInHome ?? null);
   const idState = identityState(idSession);
   const p = h.host;
@@ -110,10 +113,63 @@ async function Detail({ params, searchParams }: PageProps<"/admin/hosts/[id]">) 
           <Item label="Insurance checked">{yesNo(p.insuranceChecked)}</Item>
         </dl>
         {p.safetyNotes && <div className="mt-3"><Item label="Safety notes">{p.safetyNotes}</Item></div>}
-        {p.authority === "tenant_with_consent" && (
-          <p className="mt-4 rounded-md bg-amber-50 p-3 text-sm text-amber-900">
-            Renter: ask to see the landlord&apos;s written permission on the call.
-          </p>
+      </div>
+
+      <div className={box}>
+        <h2 className="mb-1 font-semibold">Documents: right to host</h2>
+        <p className="mb-4 text-sm text-zinc-600">
+          Open each document, check the name and address match this host, then record the outcome. The file is deleted as
+          soon as you do; we keep only its type, the outcome, the date and who checked. Don&apos;t download, screenshot or copy
+          numbers from it.
+        </p>
+        <ul className="mb-4 space-y-1 text-sm">
+          {h.proofs.length === 0 && <li className="text-zinc-500">The host hasn&apos;t chosen how they&apos;re allowed to host yet.</li>}
+          {h.proofs.map((g) => (
+            <li key={g.key}>
+              <Badge tone={g.state === "accepted" ? "brand" : g.state === "waiting" ? "amber" : g.state === "rejected" ? "red" : "grey"}>
+                {g.state === "accepted" ? "Accepted" : g.state === "waiting" ? "To check" : g.state === "rejected" ? "Not accepted" : "Not sent"}
+              </Badge>{" "}
+              {g.title}
+            </li>
+          ))}
+        </ul>
+        {proofs.length > 0 && (
+          <ul className="space-y-3 text-sm">
+            {proofs.map((d) => (
+              <li key={d.id} className="rounded-md border border-zinc-200 p-3">
+                <p>
+                  <strong>{PROOF_TYPE_LABEL[d.documentType]}</strong> · sent {sydney(d.uploadedAt)}
+                  {d.status !== "pending" && (
+                    <> · {d.status === "accepted" ? "accepted" : "not accepted"} by {d.reviewedBy ?? "a former team member"}{d.reviewedAt ? ` ${sydney(d.reviewedAt)}` : ""}, file deleted</>
+                  )}
+                </p>
+                {d.reviewNote && <p className="mt-1 text-zinc-600">Note: {d.reviewNote}</p>}
+                {d.status === "pending" && !isSelf && (
+                  <>
+                    <p className="mt-2">
+                      {/* Opens in a new tab so the check form stays here. Staff-only route; the file is never public. */}
+                      <a href={`/api/host-proofs/${d.id}`} target="_blank" rel="noopener noreferrer" className="text-brand-700 underline">
+                        Open document ({d.contentType === "application/pdf" ? "PDF" : "image"}, {Math.max(1, Math.round(d.sizeBytes / 1024))} KB)
+                      </a>
+                    </p>
+                    <form action={decideProof} className="mt-2 flex flex-wrap items-end gap-2">
+                      <input type="hidden" name="userId" value={userId} />
+                      <input type="hidden" name="proofId" value={d.id} />
+                      <label className="min-w-56 flex-1 text-sm">Note to the host (needed if not accepted; no numbers)
+                        <input name="note" maxLength={300} className={input} />
+                      </label>
+                      <button name="decision" value="accept" className="rounded-md bg-brand-600 px-3 py-1.5 text-sm font-medium text-white hover:bg-brand-hover">
+                        Accept
+                      </button>
+                      <button name="decision" value="reject" className="rounded-md px-3 py-1.5 text-sm font-medium text-red-700 ring-1 ring-inset ring-red-300 hover:bg-red-50">
+                        Not accepted
+                      </button>
+                    </form>
+                  </>
+                )}
+              </li>
+            ))}
+          </ul>
         )}
       </div>
 
@@ -276,7 +332,7 @@ async function Detail({ params, searchParams }: PageProps<"/admin/hosts/[id]">) 
             <textarea name="note" rows={3} maxLength={2000} className={input} />
           </label>
           <div className="flex flex-wrap gap-2">
-            <button name="decision" value="approve" disabled={h.identityChecks.length === 0} className="rounded-md bg-brand-600 px-4 py-2 text-sm font-medium text-white hover:bg-brand-hover disabled:cursor-not-allowed disabled:opacity-50">
+            <button name="decision" value="approve" disabled={h.identityChecks.length === 0 || !docsOk} className="rounded-md bg-brand-600 px-4 py-2 text-sm font-medium text-white hover:bg-brand-hover disabled:cursor-not-allowed disabled:opacity-50">
               Approve
             </button>
             <button name="decision" value="request_changes" className="rounded-md px-4 py-2 text-sm font-medium text-brand-700 ring-1 ring-brand-200 hover:bg-brand-50">
@@ -287,6 +343,7 @@ async function Detail({ params, searchParams }: PageProps<"/admin/hosts/[id]">) 
             </button>
           </div>
           {h.identityChecks.length === 0 && <p className="mt-2 text-sm text-zinc-500">Record an ID check before approving.</p>}
+          {!docsOk && <p className="mt-2 text-sm text-zinc-500">Accept the host&apos;s documents before approving.</p>}
         </form>
       )}
     </div>

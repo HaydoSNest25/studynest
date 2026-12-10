@@ -14,8 +14,8 @@ export const SECTION_INFO: Record<Section, { title: string; summary: string; why
   },
   permission: {
     title: "Permission to host",
-    summary: "Confirm you're allowed to offer a room.",
-    why: "You need the legal right to host: for example your landlord's written OK if you rent, and any strata or council permission.",
+    summary: "Confirm you're allowed to offer a room, and show us a document or two.",
+    why: "You need the legal right to host: for example your landlord's written OK if you rent, and any strata or council permission. We'll ask for a document that shows it, and delete it once we've checked.",
   },
   safety: {
     title: "Safety",

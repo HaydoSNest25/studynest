@@ -318,6 +318,55 @@ export const identityChecks = pgTable(
   ],
 );
 
+// ---- Proof of the right to host (D-016) ----
+
+export const propertyProofType = pgEnum("property_proof_type", [
+  "council_rates_notice",
+  "title_search",
+  "utility_bill",
+  "bank_statement",
+  "lease",
+  "landlord_consent",
+  "owner_authority",
+]);
+export const propertyProofStatus = pgEnum("property_proof_status", ["pending", "accepted", "rejected"]);
+
+// A document a host uploaded to show they may host at their home (own it and live
+// there, rent with the landlord's written OK, or manage it with the owner's written
+// authority). Staff look at the file, record the outcome, and the file is then
+// DELETED (storage_key cleared): we keep only what it was, the outcome, when and who.
+export const propertyProofs = pgTable(
+  "property_proofs",
+  {
+    id: bigserial("id", { mode: "number" }).primaryKey(),
+    hostId: text("host_id")
+      .notNull()
+      .references(() => users.id, { onDelete: "cascade" }),
+    documentType: propertyProofType("document_type").notNull(),
+    status: propertyProofStatus("status").notNull().default("pending"),
+    // Private storage key while waiting for staff; null once checked (file deleted).
+    storageKey: text("storage_key"),
+    contentType: text("content_type").notNull(),
+    sizeBytes: integer("size_bytes").notNull(),
+    uploadedAt: timestamp("uploaded_at", { withTimezone: true }).notNull().defaultNow(),
+    reviewedBy: text("reviewed_by").references(() => users.id, { onDelete: "set null" }),
+    reviewedAt: timestamp("reviewed_at", { withTimezone: true }),
+    reviewNote: text("review_note"),
+    fileDeletedAt: timestamp("file_deleted_at", { withTimezone: true }),
+  },
+  (t) => [
+    index("property_proofs_host_idx").on(t.hostId, t.uploadedAt),
+    check("property_proofs_content_type", sql`${t.contentType} in ('application/pdf', 'image/jpeg', 'image/png')`),
+    check("property_proofs_size", sql`${t.sizeBytes} between 1 and 4194304`),
+    check("property_proofs_note_length", sql`length(coalesce(${t.reviewNote}, '')) <= 300`),
+    // Checked means the file is gone; waiting means we still hold it.
+    check(
+      "property_proofs_file_lifecycle",
+      sql`(${t.status} = 'pending' and ${t.storageKey} is not null and ${t.reviewedAt} is null) or (${t.status} <> 'pending' and ${t.storageKey} is null and ${t.reviewedAt} is not null)`,
+    ),
+  ],
+);
+
 // ---- Operating rules (milestone 8) ----
 
 export const platformSettingKey = pgEnum("platform_setting_key", ["max_student_rooms_per_host", "gst_registered"]);

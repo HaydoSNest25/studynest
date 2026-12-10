@@ -24,6 +24,11 @@ export async function saveHostSection(section: Section, previous: SectionFormSta
     // Send the answers back so nothing typed is lost when the form shows errors.
     return { error: result.error, fieldErrors: result.fieldErrors, values: raw, attempt: (previous?.attempt ?? 0) + 1 };
   }
+  // Saving "Permission to host" leads on to its documents (D-016), until they're sent.
+  if (section === "permission" && then === "continue") {
+    const state = await getHostOnboarding(getDb(), me.id);
+    if (!state.sections.permission) redirect("/host/permission?saved=1#documents");
+  }
   const next = SECTIONS[SECTIONS.indexOf(section) + 1];
   if (then === "continue" && next) redirect(`/host/${next}`);
   redirect(`/host?saved=${section}`);

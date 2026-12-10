@@ -4,6 +4,7 @@ import { getDb } from "@/db";
 import { hostStatus } from "@/db/schema";
 import { requireUser } from "@/modules/auth/server";
 import { listHosts } from "@/modules/hosts/onboarding";
+import { pendingProofHosts } from "@/modules/hosts/property-proofs";
 import { STATUS_INFO, statusTone } from "../../host/labels";
 import { AdminPage, Badge, sydney, Tab } from "../ui";
 
@@ -23,6 +24,7 @@ async function List({ searchParams }: Pick<PageProps<"/admin/hosts">, "searchPar
   const status = hostStatus.enumValues.find((s) => s === q.status);
   const photo = q.photo === "pending";
   const rows = await listHosts(getDb(), status, photo);
+  const docsToCheck = await pendingProofHosts(getDb(), rows.map((r) => r.userId));
   return (
     <>
       <div className="mb-4 flex flex-wrap gap-2">
@@ -44,6 +46,7 @@ async function List({ searchParams }: Pick<PageProps<"/admin/hosts">, "searchPar
                   <span className="font-medium">{h.name}</span>{" "}
                   <span className="text-zinc-500">· {[h.suburb, h.town].filter(Boolean).join(", ") || "No town yet"}</span>
                   {h.photoPending && <> <Badge tone="amber">Photo to check</Badge></>}
+                  {docsToCheck.has(h.userId) && <> <Badge tone="amber">Documents to check</Badge></>}
                 </span>
                 <span className="flex-none text-sm text-zinc-500">
                   {h.submittedAt ? `Sent ${sydney(h.submittedAt)}` : `Updated ${sydney(h.updatedAt)}`}

@@ -44,6 +44,14 @@ for (const scheme of ["light", "dark"] as const) {
     for (const path of ["/account", "/account/security", "/host", "/host/about", "/host/home", "/host/permission", "/host/safety", "/host/messages"]) {
       found.push(...(await audit(page, path)));
     }
+    // A renter who has said how they're allowed to host, with one document sent and one sent back.
+    await sql`insert into host_profiles (user_id, authority, authority_confirmed_at) select id, 'tenant_with_consent', now() from users where email = ${draftEmail}
+              on conflict (user_id) do update set authority = excluded.authority, authority_confirmed_at = excluded.authority_confirmed_at`;
+    await sql`insert into property_proofs (host_id, document_type, storage_key, content_type, size_bytes)
+              select id, 'lease', 'proofs/a11y-test.pdf', 'application/pdf', 100 from users where email = ${draftEmail}`;
+    await sql`insert into property_proofs (host_id, document_type, status, content_type, size_bytes, reviewed_at, review_note, file_deleted_at)
+              select id, 'landlord_consent', 'rejected', 'application/pdf', 100, now(), 'The letter needs your landlord''s signature.', now() from users where email = ${draftEmail}`;
+    found.push(...(await audit(page, "/host/permission")));
 
     // An approved host with a draft room and a payments page.
     await page.context().clearCookies();
