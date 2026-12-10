@@ -1,6 +1,8 @@
 import type { Metadata } from "next";
 import { Suspense } from "react";
-import { Alert, AuthCard } from "@/components/form";
+import Link from "next/link";
+import { PageHeader, Panel } from "@/components/app/app-shell";
+import { Alert } from "@/components/form";
 import { needsTwoFactor } from "@/modules/auth/roles";
 import { requireUser } from "@/modules/auth/server";
 import { TwoFactorSettings } from "./two-factor-settings";
@@ -9,14 +11,16 @@ export const metadata: Metadata = { title: "Authenticator app · StudyNest" };
 
 export default function SecurityPage() {
   return (
-    <AuthCard title="Authenticator app">
-      <Suspense fallback={<p className="text-sm text-zinc-600">Loading…</p>}>
-        <Settings />
-      </Suspense>
-      <p className="mt-6 text-sm">
-        <a className="font-medium text-brand-700 underline" href="/account">Back to your account</a>
-      </p>
-    </AuthCard>
+    <>
+      <Link href="/account" className="text-sm font-medium text-brand-700 hover:underline">← Your account</Link>
+      <div className="mt-3" />
+      <PageHeader title="Authenticator app" intro="A second step at sign-in that keeps your account safe even if your password leaks." />
+      <Panel icon="shield">
+        <Suspense fallback={<p className="text-sm text-zinc-600">Loading…</p>}>
+          <Settings />
+        </Suspense>
+      </Panel>
+    </>
   );
 }
 

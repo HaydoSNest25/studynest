@@ -37,6 +37,11 @@ const ACTIONS: Record<string, string> = {
   "listing.resumed": "Listing resumed",
   "listing.archived": "Listing removed",
   "setting.changed": "Operating rule changed",
+  "conversation.closed": "Conversation closed",
+  "conversation.reopened": "Conversation reopened",
+  "message.reported": "Message reported",
+  "message.hidden": "Reported message hidden",
+  "message.report_dismissed": "Message report dismissed",
 };
 
 export default function ActivityPage(props: PageProps<"/admin/activity">) {

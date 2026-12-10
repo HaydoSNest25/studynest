@@ -25,8 +25,8 @@ export const SECTION_INFO: Record<Section, { title: string; summary: string; why
 };
 
 export const STATUS_INFO: Record<HostStatus, { label: string; message: string }> = {
-  draft: { label: "Not sent yet", message: "Fill in each section below, then send your details to our team. Your answers save as you go." },
-  submitted: { label: "With our team", message: "Thanks! Our team is reviewing your details and will contact you to arrange a quick video call to check your photo ID." },
+  draft: { label: "Not sent yet", message: "Fill in each section below, then send your details to our team. You can save and come back any time." },
+  submitted: { label: "With our team", message: "Thanks! Our team is reviewing your details, usually within two business days. We'll email you when there's news." },
   changes_requested: { label: "Changes needed", message: "Our team has asked for a few changes. Update the sections below, then send your details again." },
   approved: { label: "Approved", message: "You're approved to host. Add your rooms below; once our team approves a room, it's ready for students." },
   declined: { label: "Not approved", message: "We couldn't approve your application. Contact us if you have questions." },

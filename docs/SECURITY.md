@@ -94,6 +94,15 @@
 - Sessions are created only by a form post, so a link can't trigger a paid check. Test mode enforced as
   for payouts (key check, client check, database check).
 
+## In place (milestone 13: messaging)
+- Members only see conversations they're part of; staff see support threads and reported messages,
+  not private student-host enquiries.
+- Before a booking, phone numbers, emails (including "at"/"dot" spellings), links and social handles are
+  masked in enquiries, so people can't take contact and payment off the platform.
+- Email alerts never quote the message. Max 30 messages per person per hour.
+- Reports go to staff; hiding a message keeps it on record. Every staff decision is in the audit log.
+- Signed-in pages show a friendly error with a reference code instead of the raw error.
+
 ## Planned
 - Launch: database encryption at rest (RDS), automated backups with a tested restore, TLS everywhere,
   least-privilege AWS IAM, uptime monitoring.

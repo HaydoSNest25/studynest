@@ -67,7 +67,7 @@ test("host signs up, confirms email, turns on an authenticator app and signs in 
   await page.getByLabel("6-digit code").fill(await codeFor(key));
   await page.getByRole("button", { name: "Turn on" }).click();
   await expect(page).toHaveURL(/\/account$/);
-  await expect(page.getByText(/^On ·/)).toBeVisible();
+  await expect(page.getByText("A code from your phone is needed to sign in.")).toBeVisible();
 
   await page.getByRole("button", { name: "Sign out", exact: true }).click();
   await expect(page).toHaveURL(/\/sign-in$/);

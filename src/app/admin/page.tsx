@@ -3,6 +3,7 @@ import { Suspense } from "react";
 import { getDb } from "@/db";
 import { dashboardCounts } from "@/modules/admin/admin";
 import { requireUser } from "@/modules/auth/server";
+import { messagingCounts } from "@/modules/messaging/messaging";
 import { AdminPage } from "./ui";
 
 export default function AdminHome() {
@@ -17,11 +18,14 @@ export default function AdminHome() {
 
 async function Overview() {
   const me = await requireUser({ roles: ["staff", "admin"] });
-  const c = await dashboardCounts(getDb());
+  const db = getDb();
+  const [c, m] = await Promise.all([dashboardCounts(db), messagingCounts(db)]);
   const tiles = [
     { label: "New enquiries", value: c.newEnquiries, href: "/admin/enquiries?status=new" },
     { label: "Hosts to review", value: c.hostsToReview, href: "/admin/hosts?status=submitted" },
     { label: "Rooms to review", value: c.listingsToReview, href: "/admin/listings?status=submitted" },
+    { label: "Messages to answer", value: m.unreadSupport, href: "/admin/messages?show=unread" },
+    { label: "Reported messages", value: m.openReports, href: "/admin/messages/reports" },
     { label: "Student places live", value: c.placesLive, href: "/admin/supply" },
     { label: "Host accounts", value: c.hosts, href: "/admin/hosts" },
     { label: "Students", value: c.students, href: "/admin/users" },

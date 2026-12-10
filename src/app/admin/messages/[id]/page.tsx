@@ -1,0 +1,68 @@
+import Link from "next/link";
+import { notFound } from "next/navigation";
+import { Suspense } from "react";
+import { ComposeForm } from "@/components/messages/compose-form";
+import { Thread } from "@/components/messages/thread";
+import { getDb } from "@/db";
+import { requireUser } from "@/modules/auth/server";
+import { openConversation } from "@/modules/messaging/messaging";
+import { AdminPage, Badge, Notice, SmallButton } from "../../ui";
+import { changeConversationStatus, replyAsTeam } from "../actions";
+
+export default function TeamConversationPage(props: PageProps<"/admin/messages/[id]">) {
+  return (
+    <AdminPage title="Conversation" actions={<Link href="/admin/messages" className="text-sm text-brand-700 underline">All messages</Link>}>
+      <Suspense fallback={<p className="text-zinc-600">Loading…</p>}>
+        <Conversation {...props} />
+      </Suspense>
+    </AdminPage>
+  );
+}
+
+async function Conversation({ params, searchParams }: PageProps<"/admin/messages/[id]">) {
+  const me = await requireUser({ roles: ["staff", "admin"] });
+  const id = Number((await params).id);
+  if (!Number.isSafeInteger(id)) notFound();
+  const data = await openConversation(getDb(), me, id);
+  if (!data || data.conversation.kind !== "support") notFound();
+  const c = data.conversation;
+  const member = data.people.find((p) => p.id === (c.hostId ?? c.studentId));
+  return (
+    <>
+      <Notice searchParams={await searchParams} />
+      <div className="mb-6 flex flex-wrap items-start justify-between gap-4">
+        <div>
+          <h2 className="text-xl font-semibold">{c.subject}</h2>
+          <p className="text-sm text-zinc-600">
+            {member ? (
+              c.hostId ? (
+                <Link href={`/admin/hosts/${c.hostId}`} className="text-brand-700 underline">{member.name}</Link>
+              ) : (
+                member.name
+              )
+            ) : (
+              "Deleted account"
+            )}{" "}
+            {c.hostId ? "(host)" : "(student)"} <Badge tone={c.status === "open" ? "brand" : "grey"}>{c.status === "open" ? "Open" : "Closed"}</Badge>
+          </p>
+        </div>
+        <form action={changeConversationStatus}>
+          <input type="hidden" name="conversationId" value={c.id} />
+          <input type="hidden" name="status" value={c.status === "open" ? "closed" : "open"} />
+          <SmallButton>{c.status === "open" ? "Close conversation" : "Reopen conversation"}</SmallButton>
+        </form>
+      </div>
+      <div className="mb-6">
+        <Thread messages={data.messages} viewerId={me.id} teamIsMe />
+      </div>
+      <div className="rounded-xl border border-zinc-200 bg-white p-5">
+        <ComposeForm
+          action={replyAsTeam}
+          hidden={{ conversationId: String(c.id) }}
+          submitLabel="Send reply as StudyNest team"
+          note={c.status === "closed" ? "Replying reopens the conversation. They'll get an email saying there's a new message." : "They'll get an email saying there's a new message (not the message itself)."}
+        />
+      </div>
+    </>
+  );
+}

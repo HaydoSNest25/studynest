@@ -3,8 +3,10 @@ import { Suspense } from "react";
 import { Alert } from "@/components/form";
 import { getDb } from "@/db";
 import { requireUser } from "@/modules/auth/server";
-import { hostDashboard } from "@/modules/hosts/dashboard";
-import { getHostOnboarding, SECTIONS } from "@/modules/hosts/onboarding";
+import { PageHeader, Panel } from "@/components/app/app-shell";
+import { Icon, type IconName } from "@/components/app/icons";
+import { hostDashboard, hostJourney, type JourneyStep } from "@/modules/hosts/dashboard";
+import { getHostOnboarding, SECTIONS, type HostStatus, type Section } from "@/modules/hosts/onboarding";
 import { formatAud } from "@/lib/money";
 import { currentFeeRates } from "@/modules/host-earnings/fee-rates";
 import { getPlatformSetting, listHostListings } from "@/modules/listings/listings";
@@ -18,120 +20,238 @@ import { addListing } from "./listings/actions";
 import { beginIdentityCheck, checkIdentityStatus } from "./identity/actions";
 import { beginPayoutSetup, checkPayoutStatus } from "./payouts/actions";
 
+type HostListing = Awaited<ReturnType<typeof listHostListings>>[number];
+
+const SECTION_ICONS: Record<Section, IconName> = { about: "user", home: "home", permission: "key", safety: "shield" };
+const PILL: Record<HostStatus, string> = {
+  draft: "bg-zinc-100 text-zinc-700 ring-zinc-200",
+  submitted: "bg-amber-50 text-amber-800 ring-amber-200",
+  changes_requested: "bg-amber-50 text-amber-800 ring-amber-200",
+  approved: "bg-brand-50 text-brand-800 ring-brand-200",
+  declined: "bg-red-50 text-red-800 ring-red-200",
+};
+
 export default function HostHome(props: PageProps<"/host">) {
   return (
-    <>
-      <h1 className="mb-2 font-display text-3xl font-bold tracking-tight">Your hosting</h1>
-      <Suspense fallback={<p className="text-zinc-600">Loading…</p>}>
-        <Overview {...props} />
-      </Suspense>
-    </>
+    <Suspense fallback={<OverviewSkeleton />}>
+      <Overview {...props} />
+    </Suspense>
+  );
+}
+
+function OverviewSkeleton() {
+  return (
+    <div aria-busy className="animate-pulse">
+      <h1 className="font-display text-3xl font-bold tracking-tight sm:text-4xl">Your hosting</h1>
+      <div className="mt-8 h-28 rounded-2xl bg-zinc-200/60" />
+      <div className="mt-6 h-48 rounded-2xl bg-zinc-200/60" />
+      <span className="sr-only">Loading…</span>
+    </div>
   );
 }
 
 async function Overview({ searchParams }: PageProps<"/host">) {
   const me = await requireUser({ roles: ["host"] });
+  const db = getDb();
   const params = await searchParams;
-  const state = await getHostOnboarding(getDb(), me.id);
+  const idOn = identityClient() !== null;
+  const stripeOn = payoutsClient() !== null;
+  const [state, rows, idSession, account] = await Promise.all([
+    getHostOnboarding(db, me.id),
+    listHostListings(db, me.id),
+    idOn ? getIdentitySession(db, me.id) : Promise.resolve(null),
+    stripeOn ? getPayoutAccount(db, me.id) : Promise.resolve(null),
+  ]);
   const status = STATUS_INFO[state.status];
   const done = SECTIONS.filter((s) => state.sections[s]).length;
-  const idOn = identityClient() !== null;
+  const journey = hostJourney({
+    status: state.status,
+    identity: idOn ? identityState(idSession) : null,
+    roomsSent: rows.some((l) => l.status !== "draft"),
+    roomsLive: rows.filter((l) => l.status === "approved").length,
+    payout: stripeOn ? payoutState(account) : null,
+  });
+  const message =
+    state.status === "submitted" && !idOn
+      ? `${status.message} We'll also arrange a quick video call to see your photo ID.`
+      : status.message;
+  const first = me.name.split(" ")[0];
+  const approved = state.status === "approved";
+
   return (
     <>
-      <p className="mb-6 text-zinc-600">
-        Status: <strong className="text-zinc-900">{status.label}</strong>
-      </p>
-      {typeof params.error === "string" && <Alert>{params.error}</Alert>}
-      {params.sent && <Alert tone="info">Your details have been sent. We&apos;ll be in touch soon.</Alert>}
-      {params.removed && <Alert tone="info">Listing removed.</Alert>}
-      {params.payouts && <Alert tone="info">We&apos;ve checked your payout setup with Stripe.</Alert>}
-      {params.identity && <Alert tone="info">We&apos;ve checked your photo ID with Stripe.</Alert>}
-      {typeof params.saved === "string" && params.saved in SECTION_INFO && (
-        <Alert tone="info">Saved: {SECTION_INFO[params.saved as keyof typeof SECTION_INFO].title}.</Alert>
-      )}
-      <div className="mb-6 rounded-xl border border-brand-200 bg-brand-50 p-5 text-brand-900">
-        <p>{status.message}</p>
-        {state.host?.reviewNote && state.status !== "submitted" && (
-          <p className="mt-3 whitespace-pre-wrap rounded-lg bg-white p-3 text-zinc-800">
-            <strong className="block text-sm text-zinc-500">Note from our team</strong>
-            {state.host.reviewNote}
-          </p>
+      <PageHeader title={approved ? `Welcome back, ${first}` : "Your hosting"} intro={message}>
+        <span className={`inline-flex items-center gap-1.5 rounded-full px-3 py-1 text-sm font-semibold ring-1 ${PILL[state.status]}`}>
+          <span className="sr-only">Status: </span>
+          {status.label}
+        </span>
+      </PageHeader>
+
+      <div className="space-y-3 empty:hidden [&:not(:empty)]:mb-6">
+        {typeof params.error === "string" && <Alert>{params.error}</Alert>}
+        {params.sent && <Alert tone="info">Your details have been sent. We&apos;ll be in touch soon.</Alert>}
+        {params.removed && <Alert tone="info">Listing removed.</Alert>}
+        {params.payouts && <Alert tone="info">We&apos;ve checked your payout setup with Stripe.</Alert>}
+        {params.identity && <Alert tone="info">We&apos;ve checked your photo ID with Stripe.</Alert>}
+        {typeof params.saved === "string" && params.saved in SECTION_INFO && (
+          <Alert tone="info">Saved: {SECTION_INFO[params.saved as keyof typeof SECTION_INFO].title}.</Alert>
         )}
       </div>
 
-      {state.status === "approved" && <ApprovedHost userId={me.id} />}
+      <Journey steps={journey} />
 
-      <details open={state.status !== "approved"} className="group mb-8">
-      <summary className="mb-3 cursor-pointer list-none text-lg font-semibold [&::-webkit-details-marker]:hidden">
-        Your details ({done} of {SECTIONS.length} done)
-        {state.status === "approved" && <span className="ml-2 text-sm font-normal text-brand-700 group-open:hidden">Show</span>}
-      </summary>
-      <ol className="space-y-3">
-        {SECTIONS.map((section, i) => {
-          const info = SECTION_INFO[section];
-          const complete = state.sections[section];
-          return (
-            <li key={section} className="flex flex-wrap items-center justify-between gap-4 rounded-xl border border-zinc-200 bg-white p-5">
-              <div>
-                <p className="font-semibold">
-                  {i + 1}. {info.title}{" "}
-                  <span className={`ml-1 text-sm font-medium ${complete ? "text-brand-700" : "text-amber-700"}`}>
-                    {complete ? "✓ Done" : "To do"}
+      {state.host?.reviewNote && state.status !== "submitted" && (
+        <div className="mb-6 rounded-2xl border border-amber-300 bg-amber-50 p-5 text-amber-950">
+          <p className="mb-1 text-sm font-semibold">Note from our team</p>
+          <p className="whitespace-pre-wrap">{state.host.reviewNote}</p>
+        </div>
+      )}
+
+      {approved && <ApprovedHost rows={rows} account={account} stripeOn={stripeOn} />}
+
+      <details open={!approved} className="group mb-6 rounded-2xl border border-zinc-200 bg-white shadow-sm">
+        <summary className="flex cursor-pointer list-none items-center justify-between gap-3 p-5 sm:p-6 [&::-webkit-details-marker]:hidden">
+          <span className="text-lg font-semibold">
+            Your details <span className="font-normal text-zinc-500">({done} of {SECTIONS.length} done)</span>
+          </span>
+          <Icon name="chevron" className="size-5 text-zinc-400 transition group-open:rotate-90" />
+        </summary>
+        <div className="px-5 pb-5 sm:px-6 sm:pb-6">
+          <div className="mb-4 h-2 overflow-hidden rounded-full bg-zinc-100" aria-hidden>
+            <div className="h-full rounded-full bg-brand-600 transition-all" style={{ width: `${(done / SECTIONS.length) * 100}%` }} />
+          </div>
+          <ol className="grid gap-3 sm:grid-cols-2">
+            {SECTIONS.map((section) => {
+              const info = SECTION_INFO[section];
+              const complete = state.sections[section];
+              const body = (
+                <>
+                  <span className={`flex size-10 shrink-0 items-center justify-center rounded-xl ${complete ? "bg-brand-600 text-white" : "bg-brand-50 text-brand-700"}`}>
+                    <Icon name={complete ? "check" : SECTION_ICONS[section]} />
                   </span>
-                </p>
-                <p className="text-sm text-zinc-600">{info.summary}</p>
-              </div>
-              {state.editable && (
-                <Link href={`/host/${section}`} className="rounded-md px-4 py-2 text-sm font-medium text-brand-700 ring-1 ring-brand-200 hover:bg-brand-50">
-                  {complete ? "Edit" : "Start"}
-                  <span className="sr-only"> {info.title}</span>
-                </Link>
-              )}
-            </li>
-          );
-        })}
-      </ol>
+                  <span className="min-w-0 flex-1">
+                    <span className="block font-semibold text-zinc-900">{info.title}</span>
+                    <span className="block text-sm text-zinc-600">{info.summary}</span>
+                    <span className={`mt-1 block text-sm font-medium ${complete ? "text-brand-700" : "text-amber-700"}`}>
+                      {complete ? "Done" : "To do"}
+                    </span>
+                  </span>
+                </>
+              );
+              return (
+                <li key={section}>
+                  {state.editable ? (
+                    <Link
+                      href={`/host/${section}`}
+                      className="flex h-full items-start gap-3 rounded-xl border border-zinc-200 p-4 transition hover:border-brand-300 hover:bg-brand-50/40"
+                    >
+                      {body}
+                      <span className="sr-only">{complete ? "Edit" : "Start"} {info.title}</span>
+                      <span aria-hidden className="self-center text-sm font-medium text-brand-700">{complete ? "Edit" : "Start"}</span>
+                    </Link>
+                  ) : (
+                    <div className="flex h-full items-start gap-3 rounded-xl border border-zinc-200 p-4">{body}</div>
+                  )}
+                </li>
+              );
+            })}
+          </ol>
+        </div>
       </details>
 
-      {idOn && ["draft", "submitted", "changes_requested"].includes(state.status) && <PhotoId userId={me.id} />}
+      {idOn && ["draft", "submitted", "changes_requested"].includes(state.status) && <PhotoId state={identityState(idSession)} />}
 
       {state.editable && (
-        <form action={submitHostApplication} className="rounded-xl border border-zinc-200 bg-white p-5">
-          <p className="mb-4 text-sm text-zinc-600">
-            {idOn
-              ? "When everything is done, send your details to our team. We'll check them and be in touch, usually within two business days."
-              : "When everything is done, send your details to our team. We'll then arrange a short video call to see your photo ID. We never keep a copy of it."}
-          </p>
-          <button
-            type="submit"
-            disabled={!state.readyToSubmit}
-            className="rounded-md bg-brand-600 px-5 py-2.5 font-medium text-white hover:bg-brand-700 disabled:cursor-not-allowed disabled:opacity-50"
-          >
-            Send my details for review
-          </button>
-          {!state.readyToSubmit && <p className="mt-2 text-sm text-zinc-500">Finish every section first.</p>}
-        </form>
+        <Panel className="mb-6">
+          <form action={submitHostApplication} className="flex flex-wrap items-center justify-between gap-4">
+            <p className="max-w-lg text-sm text-zinc-600">
+              {state.readyToSubmit
+                ? "All done? Send your details to our team. We'll check them and be in touch, usually within two business days."
+                : "Finish every section first, then send your details to our team."}
+              {!idOn && " We'll then arrange a short video call to see your photo ID. We never keep a copy of it."}
+            </p>
+            <button
+              type="submit"
+              disabled={!state.readyToSubmit}
+              className="rounded-full bg-brand-600 px-6 py-3 font-semibold text-white shadow-sm hover:bg-brand-700 disabled:cursor-not-allowed disabled:opacity-50"
+            >
+              Send my details for review
+            </button>
+          </form>
+        </Panel>
       )}
     </>
   );
 }
 
-async function ApprovedHost({ userId }: { userId: string }) {
+function Journey({ steps }: { steps: JourneyStep[] }) {
+  const current = steps.find((s) => s.state === "current");
+  return (
+    <Panel className="mb-6">
+      <h2 className="sr-only">Your progress</h2>
+      <ol className="flex flex-col gap-4 md:flex-row md:gap-0">
+        {steps.map((step, i) => (
+          <li key={step.key} className="relative flex gap-3 md:flex-1 md:flex-col md:items-center md:text-center">
+            {i > 0 && (
+              <span
+                aria-hidden
+                className={`absolute -top-4 left-[15px] h-4 w-0.5 md:top-[15px] md:right-1/2 md:left-auto md:h-0.5 md:w-full ${step.state === "upcoming" ? "bg-zinc-200" : "bg-brand-600"}`}
+              />
+            )}
+            <span
+              aria-hidden
+              className={`relative z-10 flex size-8 shrink-0 items-center justify-center rounded-full text-sm font-bold ${
+                step.state === "done"
+                  ? "bg-brand-600 text-white"
+                  : step.state === "current"
+                    ? "bg-white text-brand-700 ring-2 ring-brand-600"
+                    : "bg-white text-zinc-400 ring-1 ring-zinc-300"
+              }`}
+            >
+              {step.state === "done" ? <Icon name="check" className="size-4" /> : i + 1}
+            </span>
+            <span className="md:mt-2 md:px-1">
+              <span className={`block text-sm font-semibold ${step.state === "upcoming" ? "text-zinc-500" : "text-zinc-900"}`}>
+                {step.label}
+                <span className="sr-only">{step.state === "done" ? " (done)" : step.state === "current" ? " (next)" : " (later)"}</span>
+              </span>
+              <span className="block text-xs text-zinc-500">{step.detail}</span>
+            </span>
+          </li>
+        ))}
+      </ol>
+      {current && (
+        <p className="mt-5 flex items-center gap-2 rounded-xl bg-brand-50 px-4 py-3 text-sm text-brand-900">
+          <Icon name="sparkle" className="size-4 shrink-0" />
+          <span>
+            <strong>Next:</strong> {NEXT_HINT[current.key] ?? current.label}
+          </span>
+        </p>
+      )}
+    </Panel>
+  );
+}
+
+const NEXT_HINT: Record<string, string> = {
+  details: "finish the four sections below, then send them to us.",
+  id: "verify your photo ID with Stripe below. It takes about two minutes.",
+  review: "sit tight while our team checks your details. We'll email you.",
+  room: "add your first room with photos, a weekly price and dates.",
+  live: "our team is checking your room. We'll email you once it's live.",
+  paid: "connect Stripe so rent can be paid straight to your bank.",
+};
+
+async function ApprovedHost({ rows, account, stripeOn }: { rows: HostListing[]; account: PayoutAccount | null; stripeOn: boolean }) {
   const db = getDb();
-  const stripeOn = payoutsClient() !== null;
-  const [rows, max, rates, account] = await Promise.all([
-    listHostListings(db, userId),
-    getPlatformSetting(db, "max_student_rooms_per_host"),
-    currentFeeRates(),
-    stripeOn ? getPayoutAccount(db, userId) : Promise.resolve(null),
-  ]);
-  const d = hostDashboard({ listings: rows, payout: stripeOn ? payoutState(account) : null, rates });
+  const [max, rates] = await Promise.all([getPlatformSetting(db, "max_student_rooms_per_host"), currentFeeRates()]);
+  const d = hostDashboard({ listings: rows, rates });
   return (
     <>
       <dl className="mb-6 grid gap-3 sm:grid-cols-3">
-        <Stat label="Student places live" value={String(d.livePlaces)} note={`${d.liveListings} room listing${d.liveListings === 1 ? "" : "s"} approved`} />
-        <Stat label="Waiting for review" value={String(d.inReview)} note={d.inReview ? "Usually checked within 2 business days" : "Nothing waiting"} />
+        <Stat icon="bed" label="Student places live" value={String(d.livePlaces)} note={`${d.liveListings} room listing${d.liveListings === 1 ? "" : "s"} approved`} />
+        <Stat icon="clock" label="Waiting for review" value={String(d.inReview)} note={d.inReview ? "Usually checked within 2 business days" : "Nothing waiting"} />
         <Stat
+          icon="wallet"
           label="Estimated weekly payout"
           value={formatAud(d.weekly.payout)}
           note={d.weekly.gross ? `From ${formatAud(d.weekly.gross)} rent, after our ${rates.managementFeeBps / 100}% fee` : "Once a room is live and booked"}
@@ -139,7 +259,7 @@ async function ApprovedHost({ userId }: { userId: string }) {
       </dl>
 
       {d.needsChanges.length > 0 && (
-        <div role="status" className="mb-6 rounded-xl border border-amber-300 bg-amber-50 p-5 text-amber-950">
+        <div role="status" className="mb-6 rounded-2xl border border-amber-300 bg-amber-50 p-5 text-amber-950">
           <p className="mb-2 font-semibold">Our team has asked for changes</p>
           <ul className="space-y-1">
             {d.needsChanges.map((l) => (
@@ -151,67 +271,53 @@ async function ApprovedHost({ userId }: { userId: string }) {
         </div>
       )}
 
-      {!d.allDone && (
-        <section aria-labelledby="next-steps" className="mb-8 rounded-xl border border-zinc-200 bg-white p-5">
-          <h2 id="next-steps" className="mb-3 text-lg font-semibold">Next steps</h2>
-          <ol className="space-y-2">
-            {d.steps.map((step) => (
-              <li key={step.key} className="flex items-center gap-3">
-                <span
-                  aria-hidden
-                  className={`flex size-6 shrink-0 items-center justify-center rounded-full text-xs font-bold ${step.done ? "bg-brand-600 text-white" : "ring-1 ring-zinc-300 text-zinc-400"}`}
-                >
-                  {step.done ? "✓" : ""}
-                </span>
-                <span className={step.done ? "text-zinc-500 line-through decoration-zinc-300" : "text-zinc-900"}>
-                  {step.label}
-                  <span className="sr-only">{step.done ? " (done)" : " (to do)"}</span>
-                </span>
-              </li>
-            ))}
-          </ol>
-        </section>
-      )}
-
       <Rooms rows={rows} max={max} />
       {stripeOn && <Payouts account={account} managementFeeBps={rates.managementFeeBps} />}
     </>
   );
 }
 
-function Stat({ label, value, note }: { label: string; value: string; note: string }) {
+function Stat({ icon, label, value, note }: { icon: IconName; label: string; value: string; note: string }) {
   return (
-    <div className="rounded-xl border border-zinc-200 bg-white p-5">
-      <dt className="text-sm text-zinc-600">{label}</dt>
+    <div className="rounded-2xl border border-zinc-200 bg-white p-5 shadow-sm">
+      <dt className="flex items-center gap-2 text-sm text-zinc-600">
+        <Icon name={icon} className="size-4 text-brand-700" />
+        {label}
+      </dt>
       <dd className="mt-1 font-display text-3xl font-bold tabular-nums tracking-tight">{value}</dd>
       <dd className="mt-1 text-xs text-zinc-500">{note}</dd>
     </div>
   );
 }
 
-function Rooms({ rows, max }: { rows: Awaited<ReturnType<typeof listHostListings>>; max: number }) {
+function Rooms({ rows, max }: { rows: HostListing[]; max: number }) {
   const used = rows.filter((l) => l.status !== "rejected").reduce((n, l) => n + l.studentPlaces, 0);
   return (
-    <section className="mb-10">
-      <div className="mb-3 flex flex-wrap items-center justify-between gap-3">
-        <h2 className="text-lg font-semibold">Your rooms</h2>
+    <Panel className="mb-6">
+      <div className="mb-4 flex flex-wrap items-center justify-between gap-3">
+        <h2 className="flex items-center gap-2.5 text-lg font-semibold">
+          <span className="flex size-9 items-center justify-center rounded-xl bg-brand-50 text-brand-700"><Icon name="bed" /></span>
+          Your rooms
+        </h2>
         {used < max && (
           <form action={addListing}>
-            <button type="submit" className="rounded-md bg-brand-600 px-4 py-2 text-sm font-medium text-white hover:bg-brand-700">
+            <button type="submit" className={button}>
               Add a room
             </button>
           </form>
         )}
       </div>
       {rows.length === 0 ? (
-        <p className="rounded-xl border border-dashed border-zinc-300 bg-white p-6 text-center text-zinc-600">
-          No rooms yet. Add your first room to get started.
-        </p>
+        <div className="rounded-xl border border-dashed border-zinc-300 p-8 text-center">
+          <Icon name="bed" className="mx-auto size-8 text-zinc-400" />
+          <p className="mt-2 font-medium text-zinc-900">No rooms yet</p>
+          <p className="text-sm text-zinc-600">Add your first room with a few photos and a weekly price. Our team checks it before students can see it.</p>
+        </div>
       ) : (
         <ul className="space-y-3">
           {rows.map((l) => (
             <li key={l.id}>
-              <Link href={`/host/listings/${l.id}`} className="flex flex-wrap items-center justify-between gap-3 rounded-xl border border-zinc-200 bg-white p-5 hover:border-brand-300">
+              <Link href={`/host/listings/${l.id}`} className="flex flex-wrap items-center justify-between gap-3 rounded-xl border border-zinc-200 p-4 transition hover:border-brand-300 hover:bg-brand-50/40">
                 <span>
                   <span className="block font-semibold">{l.title || "Untitled listing"}</span>
                   <span className="text-sm text-zinc-600">
@@ -219,14 +325,14 @@ function Rooms({ rows, max }: { rows: Awaited<ReturnType<typeof listHostListings
                     {l.weeklyPriceCents ? ` · ${formatAud(l.weeklyPriceCents)} a week` : ""}
                   </span>
                 </span>
-                <span className="text-sm font-medium text-zinc-700">{LISTING_STATUS[l.status].label}</span>
+                <span className="rounded-full bg-zinc-100 px-3 py-1 text-sm font-medium text-zinc-700">{LISTING_STATUS[l.status].label}</span>
               </Link>
             </li>
           ))}
         </ul>
       )}
-      <p className="mt-2 text-sm text-zinc-500">{used} of {max} student places used.</p>
-    </section>
+      <p className="mt-3 text-sm text-zinc-500">{used} of {max} student places used.</p>
+    </Panel>
   );
 }
 
@@ -237,15 +343,14 @@ const PAYOUT_INFO = {
   ready: { label: "✓ Ready to receive rent", tone: "text-brand-700" },
 } as const;
 
-const button = "rounded-md bg-brand-600 px-4 py-2 text-sm font-medium text-white hover:bg-brand-700";
-const quiet = "rounded-md px-4 py-2 text-sm font-medium text-brand-700 ring-1 ring-brand-200 hover:bg-brand-50";
+const button = "rounded-full bg-brand-600 px-5 py-2.5 text-sm font-semibold text-white shadow-sm hover:bg-brand-700";
+const quiet = "rounded-full px-5 py-2.5 text-sm font-semibold text-brand-700 ring-1 ring-brand-200 hover:bg-brand-50";
 
 function Payouts({ account, managementFeeBps }: { account: PayoutAccount | null; managementFeeBps: number }) {
   const state = payoutState(account);
   const info = PAYOUT_INFO[state];
   return (
-    <section className="mb-10 rounded-xl border border-zinc-200 bg-white p-5">
-      <h2 className="mb-1 text-lg font-semibold">Getting paid</h2>
+    <Panel className="mb-6" title="Getting paid" icon="wallet" id="getting-paid">
       <p className={`mb-3 text-sm font-medium ${info.tone}`}>{info.label}</p>
       <p className="mb-3 text-sm text-zinc-600">
         Rent is paid into your own Stripe account and Stripe sends it to your bank. Stripe&apos;s card fee and our{" "}
@@ -274,7 +379,7 @@ function Payouts({ account, managementFeeBps }: { account: PayoutAccount | null;
           </form>
         )}
       </div>
-    </section>
+    </Panel>
   );
 }
 
@@ -300,16 +405,14 @@ const ID_INFO: Record<IdentityState, { label: string; tone: string; message: str
     label: "We'll be in touch",
     tone: "text-amber-700",
     message:
-      "Stripe checked your ID, but it didn't match the name in 'About you' or showed you're under 18. Make sure 'About you' uses the name on your ID; our team will contact you to sort it out on a short video call.",
+      "Stripe checked your ID, but it didn't match the name in 'About you' or showed you're under 18. Make sure 'About you' uses the name on your ID. Our team will contact you to sort it out.",
   },
 };
 
-async function PhotoId({ userId }: { userId: string }) {
-  const state = identityState(await getIdentitySession(getDb(), userId));
+function PhotoId({ state }: { state: IdentityState }) {
   const info = ID_INFO[state];
   return (
-    <section aria-labelledby="photo-id" className="mb-6 rounded-xl border border-zinc-200 bg-white p-5">
-      <h2 id="photo-id" className="text-lg font-semibold">Verify your photo ID</h2>
+    <Panel className="mb-6" title="Verify your photo ID" icon="id" id="photo-id">
       <p className={`mb-2 text-sm font-medium ${info.tone}`}>{info.label}</p>
       <p className="mb-3 text-sm text-zinc-600">{info.message}</p>
       {state !== "passed" && state !== "needs_staff" && (
@@ -332,6 +435,6 @@ async function PhotoId({ userId }: { userId: string }) {
           </form>
         )}
       </div>
-    </section>
+    </Panel>
   );
 }

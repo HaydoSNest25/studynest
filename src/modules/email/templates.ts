@@ -144,3 +144,24 @@ export function listingSubmittedEmail(to: string, hostName: string, title: strin
     html: `<p>${escapeHtml(hostName)} sent a listing for review: "${escapeHtml(title)}" in ${escapeHtml(town)}.</p><p><a href="${escapeHtml(reviewUrl)}">Review in the admin area</a></p>`,
   };
 }
+
+// Says there's a new message without quoting it: email isn't private enough for
+// what people write, and it keeps conversations on StudyNest.
+export function newMessageEmail(to: string, name: string, subject: string, url: string): Email {
+  const outro = "For your safety, always keep conversations and payments on StudyNest.";
+  return {
+    to,
+    subject: "You have a new message on StudyNest",
+    text: `Hi ${name},\n\nThere's a new message in your conversation "${subject}".\n\n${url}\n\n${outro}\n\nStudyNest`,
+    html: `<p>Hi ${escapeHtml(name)},</p><p>There's a new message in your conversation &ldquo;${escapeHtml(subject)}&rdquo;.</p><p><a href="${escapeHtml(url)}">Read and reply</a></p><p>${outro}</p><p>StudyNest</p>`,
+  };
+}
+
+export function teamMessageEmail(to: string, from: string, subject: string, url: string): Email {
+  return {
+    to,
+    subject: `New message from ${from}: ${subject}`,
+    text: `${from} sent a message to the StudyNest team: "${subject}".\n\n${url}\n\nStudyNest`,
+    html: `<p>${escapeHtml(from)} sent a message to the StudyNest team: &ldquo;${escapeHtml(subject)}&rdquo;.</p><p><a href="${escapeHtml(url)}">Open the inbox</a></p>`,
+  };
+}

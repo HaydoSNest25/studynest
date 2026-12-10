@@ -1,7 +1,9 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 import { Suspense } from "react";
-import { Alert, AuthCard } from "@/components/form";
+import { PageHeader, Panel } from "@/components/app/app-shell";
+import { Icon } from "@/components/app/icons";
+import { Alert } from "@/components/form";
 import { requireUser } from "@/modules/auth/server";
 import type { Role } from "@/modules/auth/roles";
 import { SignOutButtons } from "./sign-out-buttons";
@@ -12,54 +14,87 @@ const roleNames: Record<Role, string> = { student: "Student", host: "Host", staf
 
 export default function AccountPage({ searchParams }: PageProps<"/account">) {
   return (
-    <AuthCard title="Your account">
-      <Suspense fallback={<p className="text-sm text-zinc-600">Loading…</p>}>
-        <Details searchParams={searchParams} />
-      </Suspense>
-    </AuthCard>
+    <Suspense fallback={<p className="text-zinc-600">Loading…</p>}>
+      <Details searchParams={searchParams} />
+    </Suspense>
+  );
+}
+
+function Row({ label, children }: { label: string; children: React.ReactNode }) {
+  return (
+    <div className="flex flex-col gap-1 py-3 sm:flex-row sm:items-center sm:gap-6">
+      <dt className="w-40 shrink-0 text-sm text-zinc-500">{label}</dt>
+      <dd className="min-w-0 break-words text-zinc-900">{children}</dd>
+    </div>
+  );
+}
+
+function Shortcut({ href, icon, title, text }: { href: string; icon: "home" | "grid"; title: string; text: string }) {
+  return (
+    <Link href={href} className="group flex items-center gap-4 rounded-2xl border border-zinc-200 bg-white p-5 shadow-sm transition hover:border-brand-300 hover:shadow">
+      <span className="flex size-11 shrink-0 items-center justify-center rounded-xl bg-brand-50 text-brand-700">
+        <Icon name={icon} className="size-6" />
+      </span>
+      <span className="flex-1">
+        <span className="block font-semibold text-zinc-900">{title}</span>
+        <span className="text-sm text-zinc-600">{text}</span>
+      </span>
+      <Icon name="chevron" className="size-5 text-zinc-400 transition group-hover:translate-x-0.5 group-hover:text-brand-700" />
+    </Link>
   );
 }
 
 async function Details({ searchParams }: Pick<PageProps<"/account">, "searchParams">) {
   const user = await requireUser();
   const { denied } = await searchParams;
+  const first = user.name.split(" ")[0];
   return (
     <>
+      <PageHeader title={`Hi ${first}`} intro="Your account details and security." />
       {denied && <Alert>You don&apos;t have access to that page.</Alert>}
-      <dl className="mb-6 space-y-3 text-base">
-        <div>
-          <dt className="text-sm text-zinc-500">Name</dt>
-          <dd>{user.name}</dd>
+
+      {(user.roles.includes("host") || user.roles.some((r) => r === "staff" || r === "admin")) && (
+        <div className="mb-6 grid gap-4 sm:grid-cols-2">
+          {user.roles.includes("host") && (
+            <Shortcut href="/host" icon="home" title="Your hosting" text="Your details, rooms, messages and payouts." />
+          )}
+          {user.roles.some((r) => r === "staff" || r === "admin") && (
+            <Shortcut href="/admin" icon="grid" title="Admin area" text="Review hosts and listings, answer messages." />
+          )}
         </div>
-        <div>
-          <dt className="text-sm text-zinc-500">Email</dt>
-          <dd>{user.email}</dd>
-        </div>
-        <div>
-          <dt className="text-sm text-zinc-500">Account type</dt>
-          <dd>{user.roles.length ? user.roles.map((r) => roleNames[r]).join(", ") : "Not set yet. Contact StudyNest."}</dd>
-        </div>
-        <div>
-          <dt className="text-sm text-zinc-500">Authenticator app</dt>
-          <dd>
-            {user.twoFactorEnabled ? "On" : "Off"} ·{" "}
-            <a className="font-medium text-brand-700 underline" href="/account/security">
-              {user.twoFactorEnabled ? "Manage" : "Set up"}
-            </a>
-          </dd>
-        </div>
-      </dl>
-      {user.roles.includes("host") && (
-        <p className="mb-4">
-          <Link className="font-medium text-brand-700 underline" href="/host">Go to your hosting</Link>
-        </p>
       )}
-      {user.roles.some((r) => r === "staff" || r === "admin") && (
-        <p className="mb-6">
-          <a className="font-medium text-brand-700 underline" href="/admin">Open the admin area</a>
-        </p>
-      )}
-      <SignOutButtons />
+
+      <Panel title="Profile" icon="user" className="mb-6">
+        <dl className="divide-y divide-zinc-100">
+          <Row label="Name">{user.name}</Row>
+          <Row label="Email">{user.email}</Row>
+          <Row label="Account type">{user.roles.length ? user.roles.map((r) => roleNames[r]).join(", ") : "Not set yet. Contact StudyNest."}</Row>
+        </dl>
+      </Panel>
+
+      <Panel title="Security" icon="shield" className="mb-6">
+        <div className="flex flex-wrap items-center justify-between gap-4">
+          <div>
+            <p className="font-medium text-zinc-900">
+              Authenticator app{" "}
+              <span className={`ml-1 rounded-full px-2.5 py-0.5 text-xs font-semibold ${user.twoFactorEnabled ? "bg-brand-100 text-brand-800" : "bg-amber-100 text-amber-900"}`}>
+                {user.twoFactorEnabled ? "On" : "Off"}
+              </span>
+            </p>
+            <p className="mt-1 text-sm text-zinc-600">
+              {user.twoFactorEnabled ? "A code from your phone is needed to sign in." : "Recommended: stops anyone who learns your password from signing in."}
+            </p>
+          </div>
+          <Link href="/account/security" className="rounded-md px-4 py-2 text-sm font-medium text-brand-700 ring-1 ring-brand-200 hover:bg-brand-50">
+            {user.twoFactorEnabled ? "Manage" : "Set up"}
+          </Link>
+        </div>
+      </Panel>
+
+      <Panel title="Sign out" icon="logout">
+        <p className="mb-4 text-sm text-zinc-600">Lost a phone or used a shared computer? Sign out everywhere to be safe.</p>
+        <SignOutButtons />
+      </Panel>
     </>
   );
 }

@@ -1,5 +1,12 @@
 import { describe, expect, it } from "vitest";
-import { hostDecisionEmail, hostSubmittedEmail, listingDecisionEmail, verificationEmail } from "./templates";
+import {
+  hostDecisionEmail,
+  hostSubmittedEmail,
+  listingDecisionEmail,
+  newMessageEmail,
+  teamMessageEmail,
+  verificationEmail,
+} from "./templates";
 
 describe("email templates", () => {
   it("escapes names and links in the HTML version", () => {
@@ -34,5 +41,13 @@ describe("email templates", () => {
     const email = listingDecisionEmail("h@b.co", "Jo", "<img src=x>", "approved", null, "https://x.au/host/listings/1");
     expect(email.html).not.toContain("<img");
     expect(email.subject).toContain("<img src=x>"); // plain-text subject is not HTML
+  });
+
+  it("announces new messages without quoting them, escaping the subject", () => {
+    const email = newMessageEmail("jo@example.com", "Jo", "<b>Bond</b> question", "https://studynest.au/host/messages/1");
+    expect(email.html).toContain("&lt;b&gt;Bond&lt;/b&gt; question");
+    expect(email.text).toContain('"<b>Bond</b> question"');
+    const team = teamMessageEmail("team@example.com", "Jo <Host>", "Help", "https://studynest.au/admin/messages/1");
+    expect(team.html).toContain("Jo &lt;Host&gt;");
   });
 });
