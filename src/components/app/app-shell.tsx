@@ -95,7 +95,7 @@ async function Nav() {
 export function AppShell({ children, width = "max-w-4xl" }: { children: ReactNode; width?: string }) {
   return (
     <>
-      <header className="sticky top-0 z-30 border-b border-zinc-200/80 bg-surface/90 backdrop-blur print:hidden">
+      <header className="sticky top-0 z-30 border-b border-zinc-200/80 bg-surface print:hidden">
         <a href="#main" className="sr-only focus:not-sr-only focus:absolute focus:left-4 focus:top-4 focus:rounded focus:bg-surface focus:px-3 focus:py-2">
           Skip to content
         </a>
