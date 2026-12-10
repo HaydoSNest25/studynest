@@ -2,6 +2,7 @@
 // before any money moved, finishing, reviews both ways and problems for staff.
 // Refunds are not automated: money sits in the host's own Stripe account, so staff
 // sort out any refund with the host case by case (an issue records it).
+import { enforce } from "@/modules/security/limits";
 import { and, asc, avg, count, desc, eq, gt, inArray, isNull, lte } from "drizzle-orm";
 import { z } from "zod";
 import type { Database } from "@/db/client";
@@ -108,6 +109,7 @@ export const reviewSchema = z.object({
 });
 
 export async function writeReview(db: Database, userId: string, input: z.infer<typeof reviewSchema>, now = new Date()) {
+  await enforce(db, "review", userId, (m) => new StayError(m), now);
   if (screenMessage(input.body).masked) throw new StayError("Please leave phone numbers, emails, links, addresses and swearing out of reviews.");
   return db.transaction(async (tx) => {
     const [b] = await tx.select().from(bookings).where(eq(bookings.id, input.bookingId)).for("update");
@@ -198,6 +200,7 @@ export const issueSchema = z.object({
 });
 
 export async function raiseIssue(db: Database, userId: string, input: z.infer<typeof issueSchema>, now = new Date()) {
+  await enforce(db, "problem", userId, (m) => new StayError(m), now);
   const [b] = await db.select().from(bookings).where(eq(bookings.id, input.bookingId));
   if (!b || !sideOf(b, userId)) throw new StayError("That booking isn't there.");
   const [row] = await db.insert(bookingIssues).values({ bookingId: b.id, raisedBy: userId, category: input.category, description: input.description, createdAt: now }).returning();

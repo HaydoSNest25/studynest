@@ -176,6 +176,13 @@
       "when": 1796944564073,
       "tag": "0024_account_numbers",
       "breakpoints": true
+    },
+    {
+      "idx": 25,
+      "version": "7",
+      "when": 1796946150480,
+      "tag": "0025_action_limits",
+      "breakpoints": true
     }
   ]
 }

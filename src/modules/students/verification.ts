@@ -4,6 +4,7 @@
 //     look at. The FILE IS DELETED once staff record the outcome, like every document
 //     we check; we keep only the type, outcome, date and who checked.
 // Either gives a "Student verified" badge that lasts 12 months.
+import { enforce } from "@/modules/security/limits";
 import { createHash, randomInt, randomUUID, timingSafeEqual } from "node:crypto";
 import { and, desc, eq, gt, gte, inArray, ne, sql } from "drizzle-orm";
 import { z } from "zod";
@@ -146,6 +147,7 @@ export const docUploadSchema = z.object({
 });
 
 export async function uploadStudentDocument(db: Database, store: PhotoStore, userId: string, documentType: StudentDocType, bytes: Uint8Array, now = new Date()) {
+  await enforce(db, "upload", userId, (m) => new VerificationError(m), now);
   if (bytes.length === 0) throw new VerificationError("Choose a file to upload.");
   if (bytes.length > MAX_PROOF_BYTES) throw new VerificationError("That file is over 4 MB. Try a photo of the page, or a smaller PDF.");
   const kind = sniffDocument(bytes);

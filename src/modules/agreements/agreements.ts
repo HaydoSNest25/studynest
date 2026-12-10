@@ -6,6 +6,7 @@
 // home (lodgers) can use this agreement: granny flats and self-contained places
 // need the NSW standard residential tenancy agreement, which isn't built yet.
 // Until a lawyer approves the template, every agreement is marked DRAFT.
+import { enforce } from "@/modules/security/limits";
 import { and, desc, eq, lt } from "drizzle-orm";
 import { z } from "zod";
 import type { Database } from "@/db/client";
@@ -84,6 +85,7 @@ export type OfferInput = z.infer<typeof offerSchema>;
 export type SignMeta = { ip: string | null; userAgent: string | null };
 
 export async function makeOffer(db: Database, hostId: string, input: OfferInput, meta: SignMeta, now = new Date()) {
+  await enforce(db, "offer", hostId, (m) => new AgreementError(m), now);
   if (input.startsOn < today(now)) throw new AgreementError("Choose a start date from today on.");
   return db.transaction(async (tx) => {
     const [row] = await tx

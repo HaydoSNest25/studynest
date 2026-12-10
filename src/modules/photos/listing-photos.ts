@@ -1,5 +1,6 @@
 // Listing photos: who may add, remove and see them. The image bytes go through
 // processJpeg (checks it's a real JPEG, strips location metadata) before storage.
+import { enforce } from "@/modules/security/limits";
 import { isListingLive } from "@/modules/search/search";
 import { randomUUID } from "node:crypto";
 import { and, asc, count, eq, sql } from "drizzle-orm";
@@ -40,6 +41,7 @@ async function lockEditableListing(tx: Tx, hostId: string, listingId: number) {
 }
 
 export async function addListingPhoto(db: Database, store: PhotoStore, hostId: string, listingId: number, upload: Uint8Array) {
+  await enforce(db, "upload", hostId, (m) => new ListingError(m));
   if (upload.length > MAX_PHOTO_BYTES) throw new ListingError("That photo is too large. Please choose a smaller one.");
   let image;
   try {

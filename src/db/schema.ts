@@ -1428,3 +1428,11 @@ export const feeInvoices = pgTable(
     check("fee_invoices_paid", sql`(${t.status} = 'paid') = (${t.paidOn} is not null)`),
   ],
 );
+
+// ---- Rate limits on everyday actions (security pass) ----
+// One row per action and person (or address). Counts reset when a new window starts.
+export const actionLimits = pgTable("action_limits", {
+  key: text("key").primaryKey(),
+  windowStart: timestamp("window_start", { withTimezone: true }).notNull(),
+  count: integer("count").notNull(),
+});
