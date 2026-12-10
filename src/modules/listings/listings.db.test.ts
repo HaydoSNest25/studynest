@@ -3,6 +3,7 @@ import { afterAll, beforeAll, describe, expect, it } from "vitest";
 import type { Database } from "@/db/client";
 import { auditLog, hostProfiles, listingPhotos, platformSettings, users } from "@/db/schema";
 import { resetAndMigrate } from "../../../tests/db-setup";
+import { manualCheckSchema, recordManualCheck } from "@/modules/background-checks/background-checks";
 import {
   archiveListing,
   changeRoomLimit,
@@ -150,6 +151,11 @@ describe("host listings", () => {
 
     it("approves, then pause, resume; minor edits stay live, material ones go back for review", async () => {
       const live = { ...complete, nearby: "Bus 961 to the hospital." };
+      // No room goes live until every adult in the home has a clear police check.
+      await expect(reviewListing(db, { id, decision: "approve", note: null, actorId: "staff1" })).rejects.toThrow(/police check/);
+      const today = new Date().toISOString().slice(0, 10);
+      const check = manualCheckSchema.parse({ subjectName: "Ann Host", subjectIsHost: "yes", checkedOn: today, outcome: "clear" });
+      await recordManualCheck(db, { id: "staff1", roles: ["staff"] }, "ann", check);
       await reviewListing(db, { id, decision: "approve", note: null, actorId: "staff1" });
       const approved = (await getHostListing(db, "ann", id))!;
       expect(approved.confirmedAt).toBeInstanceOf(Date);

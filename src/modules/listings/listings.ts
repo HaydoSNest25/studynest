@@ -19,6 +19,7 @@ import {
   platformSettings,
   users,
 } from "@/db/schema";
+import { assertChecksClear, BackgroundCheckError } from "@/modules/background-checks/background-checks";
 import type { Cents } from "@/lib/money";
 
 export class ListingError extends Error {}
@@ -238,6 +239,18 @@ async function assertApprovedHost(tx: Db, hostId: string) {
   if (host?.status !== "approved") throw new ListingError("You can add rooms once our team has approved your hosting details.");
 }
 
+// Agreed with Hayden 10 Dec 2026: no room goes live until every adult in the home
+// has a current clear police check.
+async function assertPoliceChecks(tx: Db, hostId: string) {
+  const [host] = await tx.select({ adults: hostProfiles.adultsInHome }).from(hostProfiles).where(eq(hostProfiles.userId, hostId));
+  try {
+    await assertChecksClear(tx, hostId, host?.adults ?? null);
+  } catch (error) {
+    if (error instanceof BackgroundCheckError) throw new ListingError(error.message);
+    throw error;
+  }
+}
+
 async function placesInUse(tx: Db, hostId: string, exceptId?: number) {
   const [row] = await tx
     .select({ total: sql<number>`coalesce(sum(${listings.studentPlaces}), 0)::int` })
@@ -379,6 +392,7 @@ export async function setListingPaused(db: Database, hostId: string, id: number,
     const l = await lockOwned(tx, hostId, id);
     const from: ListingStatus = paused ? "approved" : "paused";
     if (l.status !== from) throw new ListingError(paused ? "Only approved listings can be paused." : "This listing isn't paused.");
+    if (!paused) await assertPoliceChecks(tx, hostId);
     await tx.update(listings).set({ status: paused ? "paused" : "approved", updatedAt: new Date() }).where(eq(listings.id, id));
     await audit(tx, hostId, paused ? "listing.paused" : "listing.resumed", id);
   });
@@ -445,9 +459,12 @@ export async function reviewListing(
     if (!l) throw new ListingError("That listing no longer exists.");
     if (l.hostId === input.actorId) throw new ListingError("Someone else must review your own listing.");
     if (l.status !== "submitted") throw new ListingError("Only listings sent for review can be reviewed.");
-    if (input.decision === "approve") await assertApprovedHost(tx, l.hostId).catch(() => {
-      throw new ListingError("The host isn't approved, so this listing can't be approved.");
-    });
+    if (input.decision === "approve") {
+      await assertApprovedHost(tx, l.hostId).catch(() => {
+        throw new ListingError("The host isn't approved, so this listing can't be approved.");
+      });
+      await assertPoliceChecks(tx, l.hostId);
+    }
     const status = DECISION_STATUS[input.decision];
     await tx
       .update(listings)

@@ -14,6 +14,7 @@ import { getPayoutAccount, payoutState, type PayoutAccount } from "@/modules/pay
 import { payoutsClient } from "@/modules/payouts/server";
 import { getIdentitySession, identityState, type IdentityState } from "@/modules/identity/identity";
 import { identityClient } from "@/modules/identity/server";
+import { listBackgroundChecks, summariseChecks, type CheckSummary } from "@/modules/background-checks/background-checks";
 import { submitHostApplication } from "./actions";
 import { LISTING_STATUS, SECTION_INFO, STATUS_INFO } from "./labels";
 import { addListing } from "./listings/actions";
@@ -56,12 +57,14 @@ async function Overview({ searchParams }: PageProps<"/host">) {
   const params = await searchParams;
   const idOn = identityClient() !== null;
   const stripeOn = payoutsClient() !== null;
-  const [state, rows, idSession, account] = await Promise.all([
+  const [state, rows, idSession, account, checks] = await Promise.all([
     getHostOnboarding(db, me.id),
     listHostListings(db, me.id),
     idOn ? getIdentitySession(db, me.id) : Promise.resolve(null),
     stripeOn ? getPayoutAccount(db, me.id) : Promise.resolve(null),
+    listBackgroundChecks(db, me.id),
   ]);
+  const police = summariseChecks(checks, state.host?.adultsInHome ?? null);
   const status = STATUS_INFO[state.status];
   const done = SECTIONS.filter((s) => state.sections[s]).length;
   const journey = hostJourney({
@@ -70,6 +73,7 @@ async function Overview({ searchParams }: PageProps<"/host">) {
     roomsSent: rows.some((l) => l.status !== "draft"),
     roomsLive: rows.filter((l) => l.status === "approved").length,
     payout: stripeOn ? payoutState(account) : null,
+    policeClear: police.state === "clear",
   });
   const message =
     state.status === "submitted" && !idOn
@@ -106,6 +110,8 @@ async function Overview({ searchParams }: PageProps<"/host">) {
           <p className="whitespace-pre-wrap">{state.host.reviewNote}</p>
         </div>
       )}
+
+      {(approved || state.status === "submitted") && <PoliceChecks s={police} />}
 
       {approved && <ApprovedHost rows={rows} account={account} stripeOn={stripeOn} />}
 
@@ -232,7 +238,32 @@ function Journey({ steps }: { steps: JourneyStep[] }) {
   );
 }
 
+function PoliceChecks({ s }: { s: CheckSummary }) {
+  const day = (iso: string) => new Intl.DateTimeFormat("en-AU", { dateStyle: "long", timeZone: "UTC" }).format(new Date(`${iso}T00:00:00Z`));
+  return (
+    <Panel className="mb-6" title="Police checks" icon="shield" id="police-checks">
+      {s.state === "clear" ? (
+        <p className={`text-sm font-medium ${s.expiringSoon ? "text-amber-700" : "text-brand-700"}`}>
+          {s.expiringSoon ? `Renew soon: valid until ${day(s.until)}` : `✓ Everyone in your home is checked, valid until ${day(s.until)}`}
+        </p>
+      ) : s.state === "needs_review" ? (
+        <p className="text-sm font-medium text-amber-700">Our team is reviewing a check and will be in touch.</p>
+      ) : (
+        <p className="text-sm font-medium text-amber-700">
+          To do: {s.covered} of {s.required} adult{s.required === 1 ? "" : "s"} checked
+        </p>
+      )}
+      <p className="mt-2 text-sm text-zinc-600">
+        To keep students safe, every adult who lives in your home (you included) needs a current National Police Check
+        before a room goes live. Our team will contact you to arrange it. We record only the outcome and date, never a copy
+        of the certificate. Checks are renewed every 3 years.
+      </p>
+    </Panel>
+  );
+}
+
 const NEXT_HINT: Record<string, string> = {
+  police: "our team will contact you to arrange a police check for each adult in your home.",
   details: "finish the four sections below, then send them to us.",
   id: "verify your photo ID with Stripe below. It takes about two minutes.",
   review: "sit tight while our team checks your details. We'll email you.",

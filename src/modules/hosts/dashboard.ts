@@ -44,6 +44,8 @@ export function hostJourney(input: {
   roomsSent: boolean;
   roomsLive: number;
   payout: PayoutState | null;
+  /** Whether every adult in the home has a current clear police check. */
+  policeClear: boolean;
 }): JourneyStep[] {
   const approved = input.status === "approved";
   const raw: { key: string; label: string; detail: string; done: boolean }[] = [
@@ -55,6 +57,7 @@ export function hostJourney(input: {
   }
   raw.push(
     { key: "review", label: "Team review", detail: input.identity === null ? "Includes a quick ID video call" : "Usually 2 business days", done: approved },
+    { key: "police", label: "Police checks", detail: "Every adult in the home", done: input.policeClear },
     { key: "room", label: "Add a room", detail: "Photos, price and dates", done: input.roomsSent },
     { key: "live", label: "Room live", detail: "Approved for students", done: input.roomsLive > 0 },
   );

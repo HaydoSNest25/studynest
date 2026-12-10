@@ -2,6 +2,14 @@
 
 Newest first. Each entry: date, decision, who approved, why, cost.
 
+## D-012 · 10 Dec 2026 · Police checks before rooms go live (Hayden)
+- No room goes live (approved, or resumed after a pause) until every adult in the home, the host
+  included, has a current clear National Police Check. Hosts can still be approved and set up rooms.
+- Until a provider is approved (research recommends National Crime Check), staff record what they saw
+  on the certificate: name, date, outcome. No copies or certificate numbers. Valid 3 years from the
+  certificate date (research default; confirm before launch). The database slot is provider-agnostic.
+- Not yet enforced: taking a live room offline when a check expires (Phase 3 search will hide them).
+
 ## D-011 · 10 Dec 2026 · Host photo ID with Stripe Identity (Hayden)
 Hosts verify their photo ID with Stripe Identity (document plus selfie) instead of only a staff video
 call. Cost: first 50 verifications free, then A$2 each (stripe.com/au/identity, checked 10 Dec 2026).

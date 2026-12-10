@@ -8,6 +8,8 @@ import { AUTHORITY, ID_DOCUMENTS, ID_METHODS, PROPERTY_TYPES, STATUS_INFO, statu
 import { getPayoutAccount, payoutState } from "@/modules/payouts/payouts";
 import { getIdentitySession, identityState } from "@/modules/identity/identity";
 import { checkHostIdentity, checkHostPayouts, recordHostIdentityCheck, reviewHostApplication } from "../../actions";
+import { listBackgroundChecks, summariseChecks, type CheckSummary } from "@/modules/background-checks/background-checks";
+import { recordPoliceCheck, withdrawPoliceCheck } from "./police-check-actions";
 import { AdminPage, Badge, Notice, SmallButton, sydney } from "../../ui";
 
 const STRIPE_ID_LABEL = {
@@ -55,7 +57,12 @@ async function Detail({ params, searchParams }: PageProps<"/admin/hosts/[id]">) 
   const db = getDb();
   const h = await getHostForReview(db, userId);
   if (!h || !h.host) notFound();
-  const [payout, idSession] = await Promise.all([getPayoutAccount(db, userId), getIdentitySession(db, userId)]);
+  const [payout, idSession, checks] = await Promise.all([
+    getPayoutAccount(db, userId),
+    getIdentitySession(db, userId),
+    listBackgroundChecks(db, userId),
+  ]);
+  const checkSummary = summariseChecks(checks, h.host?.adultsInHome ?? null);
   const idState = identityState(idSession);
   const p = h.host;
   const isSelf = userId === me.id;
@@ -174,6 +181,67 @@ async function Detail({ params, searchParams }: PageProps<"/admin/hosts/[id]">) 
         )}
       </div>
 
+      <div className={box}>
+        <h2 className="mb-1 font-semibold">Police checks</h2>
+        <p className="mb-3 text-sm text-zinc-600">
+          Every adult in the home needs a current clear National Police Check before any room goes live (
+          {p.adultsInHome ?? 1} adult{(p.adultsInHome ?? 1) === 1 ? "" : "s"} in this home, including the host). Record what
+          you saw on the certificate. Never keep a copy or its reference number. A check counts for 3 years from its date.
+        </p>
+        <p className="mb-4"><CheckBadge s={checkSummary} /></p>
+        {checks.length > 0 && (
+          <ul className="mb-4 space-y-2 text-sm">
+            {checks.map((c) => (
+              <li key={c.id} className="flex flex-wrap items-center justify-between gap-2 rounded-lg bg-zinc-50 p-3">
+                <span>
+                  <strong>{c.subjectName}</strong> {c.subjectIsHost ? "(host)" : "(other adult)"} ·{" "}
+                  {c.status === "clear" ? "Clear" : c.status === "needs_review" ? "Needs review" : c.status === "requested" ? "Requested" : "In progress"}
+                  {c.checkedOn ? ` · dated ${c.checkedOn}` : ""}
+                  {c.expiresOn ? ` · valid until ${c.expiresOn}` : ""}
+                  {c.note && <span className="block text-zinc-700">{c.note}</span>}
+                </span>
+                {!isSelf && (
+                  <form action={withdrawPoliceCheck}>
+                    <input type="hidden" name="userId" value={userId} />
+                    <input type="hidden" name="checkId" value={c.id} />
+                    <SmallButton danger>Withdraw<span className="sr-only"> check for {c.subjectName}</span></SmallButton>
+                  </form>
+                )}
+              </li>
+            ))}
+          </ul>
+        )}
+        {isSelf ? (
+          <p className="text-sm text-zinc-600">Someone else must record your own police check.</p>
+        ) : (
+          <form action={recordPoliceCheck} className="grid gap-4 sm:grid-cols-2">
+            <input type="hidden" name="userId" value={userId} />
+            <label className="block text-sm font-medium">Full name on the certificate
+              <input name="subjectName" required minLength={2} maxLength={120} className={input} />
+            </label>
+            <fieldset className="text-sm">
+              <legend className="font-medium">Who is this?</legend>
+              <label className="mr-4 inline-flex items-center gap-2"><input type="radio" name="subjectIsHost" value="yes" required /> The host</label>
+              <label className="inline-flex items-center gap-2"><input type="radio" name="subjectIsHost" value="no" /> Another adult in the home</label>
+            </fieldset>
+            <label className="block text-sm font-medium">Date on the certificate
+              <input type="date" name="checkedOn" required className={input} />
+            </label>
+            <label className="block text-sm font-medium">Outcome
+              <select name="outcome" className={input} defaultValue="">
+                <option value="" disabled>Choose one</option>
+                <option value="clear">No disclosable court outcomes (clear)</option>
+                <option value="needs_review">Has disclosable outcomes (needs review)</option>
+              </select>
+            </label>
+            <label className="block text-sm font-medium sm:col-span-2">Note (needed if it needs review; no certificate details)
+              <input name="note" maxLength={500} className={input} />
+            </label>
+            <div><SmallButton>Record police check</SmallButton></div>
+          </form>
+        )}
+      </div>
+
       {h.status === "approved" && (
         <div className={box}>
           <h2 className="mb-1 font-semibold">Payouts (Stripe, test mode)</h2>
@@ -214,5 +282,17 @@ async function Detail({ params, searchParams }: PageProps<"/admin/hosts/[id]">) 
         </form>
       )}
     </div>
+  );
+}
+
+function CheckBadge({ s }: { s: CheckSummary }) {
+  if (s.state === "clear") {
+    return <Badge tone={s.expiringSoon ? "amber" : "brand"}>All {s.required} adults clear until {s.until}{s.expiringSoon ? " (renew soon)" : ""}</Badge>;
+  }
+  if (s.state === "needs_review") return <Badge tone="red">A check needs review: rooms can&apos;t go live</Badge>;
+  return (
+    <Badge tone="amber">
+      {s.covered} of {s.required} adults checked{s.hostCovered ? "" : " (host still needed)"}{s.expiredOn ? ` · a check expired ${s.expiredOn}` : ""}: rooms can&apos;t go live yet
+    </Badge>
   );
 }
