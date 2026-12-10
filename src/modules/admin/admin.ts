@@ -213,6 +213,8 @@ export async function dashboardCounts(db: Database) {
     .select({
       newEnquiries: sql<number>`(select count(*)::int from ${enquiries} where ${enquiries.status} = 'new')`,
       hostsToReview: sql<number>`(select count(*)::int from ${hostProfiles} where ${hostProfiles.status} = 'submitted')`,
+      listingsToReview: sql<number>`(select count(*)::int from listings where status = 'submitted')`,
+      placesLive: sql<number>`(select coalesce(sum(student_places), 0)::int from listings where status = 'approved')`,
       users: sql<number>`(select count(*)::int from ${users})`,
       hosts: sql<number>`(select count(*)::int from ${userRoles} where ${userRoles.role} = 'host')`,
       students: sql<number>`(select count(*)::int from ${userRoles} where ${userRoles.role} = 'student')`,

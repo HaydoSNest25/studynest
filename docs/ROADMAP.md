@@ -35,7 +35,12 @@ Status key: done · in progress · next · later
    D-009) and only shown through an access-checked route. At least one photo to send for review.
 10. done — Host payout setup: approved hosts connect their own Stripe account through Stripe's hosted
    onboarding (TEST MODE ONLY until legal advice, D-010); status shown to the host and to staff.
-11. next — Host dashboard (status, listings, estimated earnings) and hosts/rooms-by-town report.
+11. done — Host dashboard: places live, rooms waiting for review, estimated weekly payout from the stored
+   fee, changes-requested alerts, next-steps checklist; onboarding sections have Save and continue / Save
+   and exit with a step indicator. Admin "Supply by town" report (hosts and live places per town, median
+   weekly price) and new Overview tiles.
+12. next — Host photo ID with Stripe Identity (document + selfie; first 50 free, then A$2 each, approved by
+   Hayden 10 Dec 2026). We keep only the pass/fail result; the staff video call becomes optional.
 Not in Phase 2: charging rent (needs bookings, Phase 3), host agreement (needs lawyer-reviewed
 wording), phone verification by SMS (paid), under-18 placements.
 

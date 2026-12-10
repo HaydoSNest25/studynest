@@ -1,12 +1,17 @@
 "use client";
 import { useActionState } from "react";
 import { Alert } from "@/components/form";
-import type { Section } from "@/modules/hosts/onboarding";
+import { SECTIONS, type Section } from "@/modules/hosts/onboarding";
 import { saveHostSection } from "../actions";
 import { Choice, Select, TextArea, TextField, YES_NO } from "../fields";
 import { AUTHORITY, PROPERTY_TYPES } from "../labels";
 
+const primary = "rounded-md bg-brand-600 px-5 py-2.5 font-medium text-white hover:bg-brand-700 disabled:opacity-50";
+const secondary = "rounded-md px-5 py-2.5 font-medium text-brand-700 ring-1 ring-brand-200 hover:bg-brand-50 disabled:opacity-50";
+
 export function SectionForm({ section, defaults }: { section: Section; defaults: Record<string, string> }) {
+  // The first button is the form's default, so pressing Enter carries on to the next section.
+  const isLast = SECTIONS.indexOf(section) === SECTIONS.length - 1;
   const [state, action, pending] = useActionState(saveHostSection.bind(null, section), null);
   const values = state?.values ?? defaults;
   const errors = state?.fieldErrors ?? {};
@@ -70,13 +75,22 @@ export function SectionForm({ section, defaults }: { section: Section; defaults:
           <TextArea name="safetyNotes" label="Anything to explain? (required if you answered no)" maxLength={1000} rows={3} defaultValue={values.safetyNotes} error={errors.safetyNotes} />
         </>
       )}
-      <button
-        type="submit"
-        disabled={pending}
-        className="rounded-md bg-brand-600 px-5 py-2.5 font-medium text-white hover:bg-brand-700 disabled:opacity-50"
-      >
-        {pending ? "Saving…" : "Save"}
-      </button>
+      <div className="mt-2 flex flex-wrap items-center gap-3 border-t border-zinc-100 pt-5">
+        {isLast ? (
+          <button type="submit" name="then" value="exit" disabled={pending} className={primary}>
+            {pending ? "Saving…" : "Save and finish"}
+          </button>
+        ) : (
+          <>
+            <button type="submit" name="then" value="continue" disabled={pending} className={primary}>
+              {pending ? "Saving…" : "Save and continue"}
+            </button>
+            <button type="submit" name="then" value="exit" disabled={pending} className={secondary}>
+              Save and exit
+            </button>
+          </>
+        )}
+      </div>
     </form>
   );
 }

@@ -66,7 +66,7 @@ export function hostDecisionEmail(
       subject: "You're approved to host with StudyNest",
       intro: "Good news: we've checked your details and you're approved to host with StudyNest.",
       action: "Open your hosting page",
-      outro: "Next you'll be able to add your room. We'll be in touch as we open to students in your town.",
+      outro: "You can now add your rooms from your hosting page. We'll be in touch as we open to students in your town.",
     },
     changes_requested: {
       subject: "A few changes to your StudyNest hosting details",

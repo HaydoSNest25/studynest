@@ -2,6 +2,13 @@
 
 Newest first. Each entry: date, decision, who approved, why, cost.
 
+## D-011 · 10 Dec 2026 · Host photo ID with Stripe Identity (Hayden)
+Hosts verify their photo ID with Stripe Identity (document plus selfie) instead of only a staff video
+call. Cost: first 50 verifications free, then A$2 each (stripe.com/au/identity, checked 10 Dec 2026).
+StudyNest stores only the result; ID images stay with Stripe, so the privacy policy must say so.
+Relying on payout onboarding alone was rejected: it happens after approval, may not include a document
+or selfie check, and its result isn't visible to us on Standard accounts.
+
 ## D-010 · 10 Dec 2026 · Payments: Stripe Connect, straight to the host (Hayden)
 Rent is charged on the host's own Stripe account (Connect direct charges); StudyNest's 13%
 (GST-inclusive) management fee is taken as an application fee on the way through, so StudyNest

@@ -22,35 +22,38 @@ test("a host fills in their details, staff check ID and approve them", async ({ 
   await page.getByLabel("Suburb").fill("Turvey Park");
   await page.getByLabel("Postcode").fill("2650");
   await page.getByLabel("Introduce yourself to students").fill("We are a retired couple with a quiet home near the hospital and a spare room.");
-  await page.getByRole("button", { name: "Save" }).click();
+  await page.getByRole("button", { name: "Save and continue" }).click();
   // A mistake is explained and nothing typed is lost.
   await expect(page.getByText("Enter an Australian phone number")).toBeVisible();
   await expect(page.getByLabel("Suburb")).toHaveValue("Turvey Park");
   await page.getByLabel("Mobile or phone").fill("0412 345 678");
-  await page.getByRole("button", { name: "Save" }).click();
-  await expect(page.getByRole("status")).toContainText("Saved: About you");
+  await page.getByRole("button", { name: "Save and continue" }).click();
 
-  await page.getByRole("link", { name: "Start Your home and household" }).click();
+  // "Save and continue" goes straight to the next section.
+  await expect(page.getByRole("heading", { name: "Your home and household" })).toBeVisible();
+  await expect(page.getByText("Step 2 of 4")).toBeVisible();
   await page.getByLabel("Type of home").selectOption("house");
   await page.getByLabel("Adults living there (including you)").fill("2");
   await page.getByLabel("Children under 18 living there").fill("0");
   await page.getByRole("group", { name: "Does anyone smoke or vape inside the home?" }).getByLabel("No").check();
-  await page.getByRole("button", { name: "Save" }).click();
+  // "Save and exit" goes back to the overview.
+  await page.getByRole("button", { name: "Save and exit" }).click();
   await expect(page.getByRole("status")).toContainText("Saved: Your home");
+  await expect(page.getByText("2 of 4 done")).toBeVisible();
 
   await page.getByRole("link", { name: "Start Permission to host" }).click();
   await page.getByLabel("I own the home").check();
-  await page.getByRole("button", { name: "Save" }).click();
+  await page.getByRole("button", { name: "Save and continue" }).click();
   await expect(page.getByText("Please confirm you have permission to host.")).toBeVisible();
   await page.getByLabel(/I confirm I have the legal right/).check();
-  await page.getByRole("button", { name: "Save" }).click();
-  await expect(page.getByRole("status")).toContainText("Saved: Permission");
+  await page.getByRole("button", { name: "Save and continue" }).click();
 
-  await page.getByRole("link", { name: "Start Safety" }).click();
+  await expect(page.getByRole("heading", { name: "Safety" })).toBeVisible();
   for (const group of [/smoke alarms/, /left quickly/, /known hazards/, /home insurer/]) {
     await page.getByRole("group", { name: group }).getByLabel("Yes").check();
   }
-  await page.getByRole("button", { name: "Save" }).click();
+  await expect(page.getByRole("button", { name: "Save and exit" })).toHaveCount(0);
+  await page.getByRole("button", { name: "Save and finish" }).click();
   await expect(page.getByText("4 of 4 done")).toBeVisible();
   await page.getByRole("button", { name: "Send my details for review" }).click();
   await expect(page.getByText("Your details have been sent")).toBeVisible();
