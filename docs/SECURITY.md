@@ -24,8 +24,7 @@
   3 per 5 minutes, authenticator codes 5 a minute, per visitor address.
 - Audit log: account created, sign-ins, role changes, authenticator on/off, password resets.
 - Better Auth telemetry is turned off.
-- **Deployment must set the trusted proxy** (`advanced.ipAddress` in `src/modules/auth/auth.ts`)
-  for the AWS load balancer, otherwise every visitor shares one rate-limit bucket. Milestone 6.
+- Visitor address for rate limits: see "Rate limits behind a proxy" below (milestone 6).
 
 ## In place (milestone 5: admin)
 - /admin needs staff or admin and an authenticator app; every page and every action re-checks the role on
@@ -34,8 +33,28 @@
 - Suspending an account deletes all its sessions at once.
 - Every admin change writes an audit entry in the same database transaction.
 
+## In place (milestone 6: hardening)
+- **Content-Security-Policy** on every response (`next.config.ts`): scripts, styles, fonts, images
+  and data load only from our own site; no plugins (`object-src 'none'`); no framing by other sites;
+  forms post only to us; `<base>` can't be hijacked; http upgraded to https. Inline scripts are
+  allowed because Next.js streams page data inline and nonces would switch off static rendering
+  (D-008); `eval` is blocked in production. Every browser test fails if the page hits a blocked
+  resource or a script error (`tests/e2e/fixtures.ts`), so a change that breaks the policy is caught.
+- **Rate limits behind a proxy.** Better Auth reads the visitor's address from `AUTH_IP_HEADER`
+  (default `x-forwarded-for`). It trusts that header only when it holds a single address, or, when
+  `AUTH_TRUSTED_PROXIES` lists our own proxies, the address just before them. A visitor can't dodge
+  the limit by adding fake addresses (tested in `src/modules/auth/rate-limit.db.test.ts`).
+  Vercel and Caddy (the AWS plan) both overwrite the header with the real address, so the defaults
+  are right; a load balancer in front would need `AUTH_TRUSTED_PROXIES`. If the address can't be
+  determined, all such visitors share one bucket (safe, but stricter) and the server logs a warning.
+- **Dependency checks.** `Security checks` workflow runs `pnpm audit --prod --audit-level high` on
+  every pull request, on `main` and every Monday morning. Dependabot opens weekly update pull
+  requests (grouped minor/patch) for packages and GitHub Actions; merge them when CI is green.
+  Known and accepted: a moderate esbuild advisory reachable only through drizzle-kit's dev tooling,
+  never in the running site.
+- Contact form: honeypot field plus per-email and global limits stored in the database.
+
 ## Planned
-- Milestone 6: Content-Security-Policy, rate limiting on auth and forms, dependency audit in CI.
 - Launch: database encryption at rest (RDS), automated backups with a tested restore, TLS everywhere,
   least-privilege AWS IAM, uptime monitoring.
 - Sensitive records (identity documents, wellbeing, incidents) kept in separate, access-controlled

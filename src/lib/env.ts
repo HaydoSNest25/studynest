@@ -1,4 +1,19 @@
+import { isIP } from "node:net";
 import { z } from "zod";
+
+// One IP address or CIDR range, e.g. "10.0.1.5" or "10.0.1.0/24".
+function isIpOrCidr(value: string): boolean {
+  const [ip, bits, extra] = value.split("/");
+  const version = isIP(ip);
+  if (!version || extra !== undefined) return false;
+  if (bits === undefined) return true;
+  if (!/^\d{1,3}$/.test(bits)) return false;
+  return Number(bits) <= (version === 4 ? 32 : 128);
+}
+
+const commaList = z
+  .string()
+  .transform((v) => v.split(",").map((s) => s.trim()).filter(Boolean));
 
 // All configuration comes from environment variables and is validated at startup,
 // so a missing or malformed secret fails loudly instead of misbehaving later.
@@ -20,6 +35,19 @@ const envSchema = z.object({
   CONTACT_NOTIFY_EMAIL: z.email().optional(),
   // Search engines may list the site only when this is exactly "true" (at launch).
   SITE_INDEXABLE: z.enum(["true", "false"]).default("false"),
+  // Which request header holds the visitor's real IP address, for login rate
+  // limits. Only name a header that your own proxy sets and overwrites.
+  // Vercel and most proxies: x-forwarded-for (the default).
+  AUTH_IP_HEADER: z
+    .string()
+    .regex(/^[a-z0-9-]+$/i)
+    .transform((v) => v.toLowerCase())
+    .default("x-forwarded-for"),
+  // Comma-separated IP addresses or ranges of our own proxies (e.g. the AWS load
+  // balancer's subnet). Needed only when the header holds a chain of addresses.
+  AUTH_TRUSTED_PROXIES: commaList
+    .refine((list) => list.every(isIpOrCidr), "must be IP addresses or CIDR ranges")
+    .optional(),
 });
 
 export type Env = z.infer<typeof envSchema>;
@@ -39,6 +67,7 @@ export type AuthEnv = {
   baseUrl: string;
   emailFrom: string;
   email: { transport: "resend"; apiKey: string } | { transport: "console" };
+  ipAddress: { headers: string[]; trustedProxies?: string[] };
 };
 
 function isLocalhost(url: string): boolean {
@@ -70,5 +99,9 @@ export function authEnv(env: Env): AuthEnv {
     baseUrl,
     emailFrom: env.EMAIL_FROM!,
     email: env.RESEND_API_KEY ? { transport: "resend", apiKey: env.RESEND_API_KEY } : { transport: "console" },
+    ipAddress: {
+      headers: [env.AUTH_IP_HEADER],
+      ...(env.AUTH_TRUSTED_PROXIES?.length ? { trustedProxies: env.AUTH_TRUSTED_PROXIES } : {}),
+    },
   };
 }

@@ -46,4 +46,30 @@ describe("authEnv", () => {
   it("rejects a short secret", () => {
     expect(() => parseEnv({ BETTER_AUTH_SECRET: "short" })).toThrow(/BETTER_AUTH_SECRET/);
   });
+
+  it("reads the visitor IP from x-forwarded-for by default, with no trusted proxies", () => {
+    const env = authEnv(parseEnv({ ...base, BETTER_AUTH_URL: "http://localhost:3000" }));
+    expect(env.ipAddress).toEqual({ headers: ["x-forwarded-for"] });
+  });
+
+  it("accepts a custom IP header and trusted proxy ranges", () => {
+    const env = authEnv(
+      parseEnv({
+        ...base,
+        BETTER_AUTH_URL: "http://localhost:3000",
+        AUTH_IP_HEADER: "X-Real-IP",
+        AUTH_TRUSTED_PROXIES: "10.0.1.0/24, 172.16.0.5,2001:db8::/48",
+      }),
+    );
+    expect(env.ipAddress).toEqual({
+      headers: ["x-real-ip"],
+      trustedProxies: ["10.0.1.0/24", "172.16.0.5", "2001:db8::/48"],
+    });
+  });
+
+  it("rejects trusted proxies that are not IPs or ranges", () => {
+    for (const bad of ["everything", "10.0.0.0/33", "10.0.0.1/8/1", "::1/129"]) {
+      expect(() => parseEnv({ AUTH_TRUSTED_PROXIES: bad })).toThrow(/AUTH_TRUSTED_PROXIES/);
+    }
+  });
 });

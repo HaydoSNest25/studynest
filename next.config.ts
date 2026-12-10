@@ -1,8 +1,36 @@
 import type { NextConfig } from "next";
 
-// Baseline security headers for every response. A strict Content-Security-Policy
-// is added in milestone 6 once third-party needs (if any) are known.
+const isDev = process.env.NODE_ENV === "development";
+
+// Content-Security-Policy: the browser may load scripts, styles, fonts, images
+// and data only from our own site, may not be framed by other sites, and forms
+// may post only back to us. Adding any outside service (analytics, maps,
+// payments) means adding its address here on purpose.
+//
+// Scripts: Next.js streams page data as small inline scripts. Blocking those
+// needs a fresh per-request "nonce", which forces every page to be rendered on
+// demand (no static pages, slower, costlier). So inline scripts are allowed,
+// but scripts from any other website and eval() are not. We never render
+// user-written HTML (React escapes it), which is what makes inline scripts risky.
+// Revisit if Next.js adds hash support for its inline scripts (D-008).
+const SCRIPT_POLICY = "script-src 'self' 'unsafe-inline'";
+const contentSecurityPolicy = [
+  "default-src 'self'",
+  `${SCRIPT_POLICY}${isDev ? " 'unsafe-eval'" : ""}`,
+  "style-src 'self' 'unsafe-inline'",
+  "img-src 'self' blob: data:",
+  "font-src 'self'",
+  "connect-src 'self'",
+  "object-src 'none'",
+  "base-uri 'self'",
+  "form-action 'self'",
+  "frame-ancestors 'none'",
+  "upgrade-insecure-requests",
+].join("; ");
+
+// Security headers for every response.
 const securityHeaders = [
+  { key: "Content-Security-Policy", value: contentSecurityPolicy },
   { key: "X-Content-Type-Options", value: "nosniff" },
   { key: "X-Frame-Options", value: "DENY" },
   { key: "Referrer-Policy", value: "strict-origin-when-cross-origin" },

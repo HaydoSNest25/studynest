@@ -18,7 +18,9 @@ Status key: done · in progress · next · later
 5. done — Basic administration (/admin): overview, enquiries inbox with statuses, users (search, roles,
    suspend/reactivate), fees and rates (history, schedule future changes with a reason, no backdating),
    activity log. Staff: enquiries only. Admin: everything. Authenticator app required.
-6. next — Security and deployment foundations: CSP, rate limiting, secrets handling, AWS runbook.
+6. done — Security and deployment foundations: Content-Security-Policy (checked by every browser
+   test), login rate limits that work behind Vercel and the AWS proxy, weekly dependency security
+   checks and Dependabot updates, AWS launch runbook (docs/DEPLOYMENT.md). Phase 1 complete.
 
 ## Later phases (from the founder briefing, s30)
 2 Host acquisition (recommended next after Phase 1) · 3 Student acquisition ·
