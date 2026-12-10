@@ -11,7 +11,8 @@ import { AreaMap } from "@/components/maps/area-map";
 import { approximateArea } from "@/modules/maps/maps";
 import { mapsBrowserKey } from "@/modules/maps/server";
 import { ACCOMMODATION_TYPES, BATHROOM, FURNISHING, KITCHEN, LISTING_STATUS, PARKING, STATUS_INFO } from "../../../host/labels";
-import { reviewListingApplication } from "../../actions";
+import { finishSpotCheckAction, reviewListingApplication, spotCheckChangesAction } from "../../actions";
+import { autoApprovalChecks } from "@/modules/listings/auto-approve";
 import { AdminPage, Badge, Notice, sydney } from "../../ui";
 
 const yesNo = (v: boolean | null | undefined) => (v == null ? "—" : v ? "Yes" : "No");
@@ -47,6 +48,7 @@ async function Detail({ params, searchParams }: PageProps<"/admin/listings/[id]"
   const status = LISTING_STATUS[l.status];
   const isOwn = l.hostId === me.id;
   const photos = await listPhotos(getDb(), l.id);
+  const auto = l.status === "submitted" ? await autoApprovalChecks(getDb(), l.id) : null;
   return (
     <div className="max-w-3xl space-y-6">
       <Notice searchParams={await searchParams} />
@@ -125,6 +127,37 @@ async function Detail({ params, searchParams }: PageProps<"/admin/listings/[id]"
             </p>
           )}
         </div>
+      )}
+
+      {l.spotCheckPending && l.status === "approved" && !isOwn && (
+        <section className={`${box} border-amber-300`} aria-labelledby="spot">
+          <h2 id="spot" className="mb-1 font-semibold">Spot check</h2>
+          <p className="mb-4 text-sm text-zinc-600">
+            This room passed every automatic check and went live{l.autoApprovedAt ? ` on ${sydney(l.autoApprovedAt)}` : ""}. It was picked for a spot check.
+            Look over the photos and text above. Photos aren&apos;t checked automatically.
+          </p>
+          <form action={finishSpotCheckAction} className="mb-4">
+            <input type="hidden" name="id" value={l.id} />
+            <button className="rounded-md bg-brand-600 px-4 py-2 text-sm font-medium text-white hover:bg-brand-hover">All good, spot check done</button>
+          </form>
+          <form action={spotCheckChangesAction}>
+            <input type="hidden" name="id" value={l.id} />
+            <label className="mb-2 block text-sm font-medium">Or take it off search and ask the host for changes
+              <textarea name="note" rows={3} maxLength={2000} required minLength={5} className="block w-full rounded-md border border-zinc-300 px-3 py-2 text-base" />
+            </label>
+            <button className="rounded-md px-4 py-2 text-sm font-medium text-red-700 ring-1 ring-red-300 hover:bg-red-50">Take off search and ask for changes</button>
+          </form>
+        </section>
+      )}
+
+      {auto && !auto.passed && (
+        <section className={box} aria-labelledby="why-manual">
+          <h2 id="why-manual" className="mb-1 font-semibold">Why this needs a person</h2>
+          <p className="mb-2 text-sm text-zinc-600">Rooms go live by themselves only when every check passes. This one didn&apos;t, because:</p>
+          <ul className="list-disc space-y-1 pl-5 text-sm">
+            {auto.reasons.map((r) => <li key={r}>{r}</li>)}
+          </ul>
+        </section>
       )}
 
       {l.status === "submitted" && !isOwn && (

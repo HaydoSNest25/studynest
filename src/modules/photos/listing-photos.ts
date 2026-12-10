@@ -2,7 +2,7 @@
 // processJpeg (checks it's a real JPEG, strips location metadata) before storage.
 import { enforce } from "@/modules/security/limits";
 import { isListingLive } from "@/modules/search/search";
-import { randomUUID } from "node:crypto";
+import { createHash, randomUUID } from "node:crypto";
 import { and, asc, count, eq, sql } from "drizzle-orm";
 import type { Database } from "@/db/client";
 import { auditLog, listingPhotos, listings } from "@/db/schema";
@@ -70,6 +70,7 @@ export async function addListingPhoto(db: Database, store: PhotoStore, hostId: s
         width: image.width,
         height: image.height,
         position: next,
+        sha256: createHash("sha256").update(image.bytes).digest("hex"),
       });
     } catch (error) {
       await store.remove(key).catch(() => {});

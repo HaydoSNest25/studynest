@@ -2,6 +2,29 @@
 
 Newest first. Each entry: date, decision, who approved, why, cost.
 
+## D-029 · 11 Dec 2026 · Rate limits and access safety net (Hayden asked for a security pass)
+- Everyday actions are rate-limited per person (or per address for the contact form), counted in
+  the database (`action_limits`, migration 0025): enquiries to hosts, applications, offers, problem
+  reports, reviews, uploads, staff search, contact form. Logins keep Better Auth's own limits.
+  Limits and messages live in `src/modules/security/limits.ts`.
+- A unit test reads every private page, action and file route and fails if one doesn't check who
+  is asking (`src/app/access.test.ts`). Public routes must say so with an `// access:` comment.
+
+## D-028 · 11 Dec 2026 · Automatic approval of rooms (Hayden chose "rooms only, hosts still checked")
+- A room sent for review goes live by itself only when every check passes. Otherwise it waits for
+  staff, and the listing page says why. New hosts are never approved automatically.
+- Checks (`src/modules/listings/auto-approve.ts`): host approved; police checks clear; not the
+  host's first room; host account at least 2 weeks old; at least 3 photos; address found on the map;
+  no contact details, links or swearing in the text; no scam wording; description, address or any
+  photo not copied from another host; price within half to double the town's middle price (when 3+
+  live rooms); NSW short-term rental number when short stays are possible; staff never asked for
+  changes or turned it down before; no open problems or reported messages; no low or hidden reviews;
+  not re-sent 3+ times in 30 days.
+- 10% of automatic approvals are spot-checked by staff (Admin > Listings > Spot checks). Staff can
+  pass it or take it off search and ask the host for changes. Photos are not checked by a machine.
+- On by default (migration 0026 seeds it); admins switch it off or change the spot-check share in
+  Fees and rates. Photo fingerprints (sha256) added in migration 0027.
+
 ## D-027 · 11 Dec 2026 · Admin console redesign (Hayden)
 - Hayden asked for a more enterprise, high-end admin area with better menus, analytics, autofill and motion.
 - Sidebar grouped by job (Work queue, People, Rooms, Bookings and money, Records) with counts beside

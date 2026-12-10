@@ -64,7 +64,7 @@ export async function marketplace(db: Database) {
 }
 
 export type AttentionItem = { key: AttentionKey; label: string; count: number; href: string; urgent?: boolean };
-export type AttentionKey = "safety" | "problems" | "watch" | "hosts" | "photos" | "listings" | "studentDocs" | "income" | "support" | "reports" | "enquiries";
+export type AttentionKey = "safety" | "problems" | "watch" | "hosts" | "photos" | "listings" | "spotChecks" | "studentDocs" | "income" | "support" | "reports" | "enquiries";
 
 /**
  * Everything waiting on staff, most urgent first. Feeds the dashboard queue and
@@ -78,8 +78,9 @@ export async function attention(db: Database, now = new Date()): Promise<Attenti
     pendingStudentDocuments(db),
     studentsWithIncomeWaiting(db),
     paymentWatch(db, now),
-    db.execute<{ open: number; safety: number }>(sql`
-      select count(*)::int as open, (count(*) filter (where category = 'safety'))::int as safety
+    db.execute<{ open: number; safety: number; spot: number }>(sql`
+      select count(*)::int as open, (count(*) filter (where category = 'safety'))::int as safety,
+        (select count(*)::int from listings where spot_check_pending) as spot
       from booking_issues where status = 'open'`),
   ]);
   const i = [...issues][0];
@@ -91,6 +92,7 @@ export async function attention(db: Database, now = new Date()): Promise<Attenti
     { key: "hosts", label: "Hosts to review", count: c.hostsToReview, href: "/admin/hosts?status=submitted" },
     { key: "photos", label: "Host photos to check", count: photos.length, href: "/admin/hosts?photo=pending" },
     { key: "listings", label: "Rooms to review", count: c.listingsToReview, href: "/admin/listings?status=submitted" },
+    { key: "spotChecks", label: "Rooms to spot-check (approved automatically)", count: Number(i?.spot ?? 0), href: "/admin/listings?spot=1" },
     { key: "studentDocs", label: "Student documents to check", count: docs.length, href: "/admin/students" },
     { key: "income", label: "Proof of income to check", count: income.length, href: "/admin/students" },
     { key: "support", label: "Messages to answer", count: m.unreadSupport, href: "/admin/messages?show=unread" },
@@ -107,7 +109,7 @@ export function navCounts(items: AttentionItem[]): Record<string, number> {
     "/admin/problems": sum("safety", "problems"),
     "/admin/payment-watch": sum("watch"),
     "/admin/hosts": sum("hosts", "photos"),
-    "/admin/listings": sum("listings"),
+    "/admin/listings": sum("listings", "spotChecks"),
     "/admin/students": sum("studentDocs", "income"),
     "/admin/messages": sum("support", "reports"),
     "/admin/enquiries": sum("enquiries"),
