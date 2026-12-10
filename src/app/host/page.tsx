@@ -5,10 +5,14 @@ import { getDb } from "@/db";
 import { requireUser } from "@/modules/auth/server";
 import { getHostOnboarding, SECTIONS } from "@/modules/hosts/onboarding";
 import { formatAud } from "@/lib/money";
+import { currentFeeRates } from "@/modules/host-earnings/fee-rates";
 import { getPlatformSetting, listHostListings } from "@/modules/listings/listings";
+import { getPayoutAccount, payoutState } from "@/modules/payouts/payouts";
+import { payoutsClient } from "@/modules/payouts/server";
 import { submitHostApplication } from "./actions";
 import { LISTING_STATUS, SECTION_INFO, STATUS_INFO } from "./labels";
 import { addListing } from "./listings/actions";
+import { beginPayoutSetup, checkPayoutStatus } from "./payouts/actions";
 
 export default function HostHome(props: PageProps<"/host">) {
   return (
@@ -35,6 +39,7 @@ async function Overview({ searchParams }: PageProps<"/host">) {
       {typeof params.error === "string" && <Alert>{params.error}</Alert>}
       {params.sent && <Alert tone="info">Your details have been sent. We&apos;ll be in touch soon.</Alert>}
       {params.removed && <Alert tone="info">Listing removed.</Alert>}
+      {params.payouts && <Alert tone="info">We&apos;ve checked your payout setup with Stripe.</Alert>}
       {typeof params.saved === "string" && params.saved in SECTION_INFO && (
         <Alert tone="info">Saved: {SECTION_INFO[params.saved as keyof typeof SECTION_INFO].title}.</Alert>
       )}
@@ -49,6 +54,7 @@ async function Overview({ searchParams }: PageProps<"/host">) {
       </div>
 
       {state.status === "approved" && <Rooms userId={me.id} />}
+      {state.status === "approved" && payoutsClient() && <Payouts userId={me.id} />}
 
       <h2 className="mb-3 text-lg font-semibold">Your details ({done} of {SECTIONS.length} done)</h2>
       <ol className="mb-8 space-y-3">
@@ -136,6 +142,55 @@ async function Rooms({ userId }: { userId: string }) {
         </ul>
       )}
       <p className="mt-2 text-sm text-zinc-500">{used} of {max} student places used.</p>
+    </section>
+  );
+}
+
+const PAYOUT_INFO = {
+  not_started: { label: "Not set up", tone: "text-amber-700" },
+  in_progress: { label: "Started, not finished", tone: "text-amber-700" },
+  action_needed: { label: "Stripe needs more information", tone: "text-amber-700" },
+  ready: { label: "✓ Ready to receive rent", tone: "text-brand-700" },
+} as const;
+
+const button = "rounded-md bg-brand-600 px-4 py-2 text-sm font-medium text-white hover:bg-brand-700";
+const quiet = "rounded-md px-4 py-2 text-sm font-medium text-brand-700 ring-1 ring-brand-200 hover:bg-brand-50";
+
+async function Payouts({ userId }: { userId: string }) {
+  const [account, rates] = await Promise.all([getPayoutAccount(getDb(), userId), currentFeeRates()]);
+  const state = payoutState(account);
+  const info = PAYOUT_INFO[state];
+  return (
+    <section className="mb-10 rounded-xl border border-zinc-200 bg-white p-5">
+      <h2 className="mb-1 text-lg font-semibold">Getting paid</h2>
+      <p className={`mb-3 text-sm font-medium ${info.tone}`}>{info.label}</p>
+      <p className="mb-3 text-sm text-zinc-600">
+        Rent is paid into your own Stripe account and Stripe sends it to your bank. Stripe&apos;s card fee and our{" "}
+        {rates.managementFeeBps / 100}% fee (GST included) come out on the way. Stripe checks your identity and bank
+        details itself; StudyNest never sees them.
+      </p>
+      <p className="mb-4 rounded-lg bg-amber-50 p-3 text-sm text-amber-900">
+        Test mode: we&apos;re still setting up payments, so no real money moves yet and you can use Stripe&apos;s test
+        details.
+      </p>
+      <div className="flex flex-wrap gap-3">
+        {state !== "ready" && (
+          <form action={beginPayoutSetup}>
+            <button type="submit" className={button}>
+              {state === "not_started"
+                ? "Set up payouts with Stripe"
+                : state === "in_progress"
+                  ? "Continue setup with Stripe"
+                  : "Give Stripe the missing details"}
+            </button>
+          </form>
+        )}
+        {account && (
+          <form action={checkPayoutStatus}>
+            <button type="submit" className={quiet}>Check status</button>
+          </form>
+        )}
+      </div>
     </section>
   );
 }

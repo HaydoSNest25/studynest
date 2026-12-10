@@ -33,8 +33,9 @@ Status key: done · in progress · next · later
 9. done — Listing photos: up to 12 per listing, shrunk and re-saved as JPEG in the browser, checked
    and stripped of location data on the server, kept in a private Vercel Blob store (S3 at launch,
    D-009) and only shown through an access-checked route. At least one photo to send for review.
-10. next — Host payout setup with Stripe Connect, TEST MODE ONLY until legal advice (D-010).
-11. later — Host dashboard (status, listings, estimated earnings) and hosts/rooms-by-town report.
+10. done — Host payout setup: approved hosts connect their own Stripe account through Stripe's hosted
+   onboarding (TEST MODE ONLY until legal advice, D-010); status shown to the host and to staff.
+11. next — Host dashboard (status, listings, estimated earnings) and hosts/rooms-by-town report.
 Not in Phase 2: charging rent (needs bookings, Phase 3), host agreement (needs lawyer-reviewed
 wording), phone verification by SMS (paid), under-18 placements.
 

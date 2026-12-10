@@ -424,3 +424,35 @@ export const listingPhotos = pgTable(
     check("listing_photos_size", sql`${t.bytes} between 1 and 5000000`),
   ],
 );
+
+// ---- Host payouts (milestone 10) ----
+
+// Each approved host connects their OWN Stripe account (D-010): rent is charged on
+// it directly, the host pays the card fee, and StudyNest's fee is taken as an
+// application fee on the way through. We store only the account id and the
+// status flags Stripe reports; bank and identity details stay with Stripe.
+// TEST MODE ONLY until a lawyer confirms the licence position: the check below
+// means going live needs a deliberate migration, not just a new key.
+export const hostPayoutAccounts = pgTable(
+  "host_payout_accounts",
+  {
+    userId: text("user_id")
+      .primaryKey()
+      .references(() => users.id, { onDelete: "cascade" }),
+    stripeAccountId: text("stripe_account_id").notNull(),
+    livemode: boolean("livemode").notNull().default(false),
+    detailsSubmitted: boolean("details_submitted").notNull().default(false),
+    chargesEnabled: boolean("charges_enabled").notNull().default(false),
+    payoutsEnabled: boolean("payouts_enabled").notNull().default(false),
+    // How many pieces of information Stripe still needs right now (0 = none).
+    requirementsDue: integer("requirements_due").notNull().default(0),
+    statusCheckedAt: timestamp("status_checked_at", { withTimezone: true }),
+    createdAt: createdAt(),
+    updatedAt: updatedAt(),
+  },
+  (t) => [
+    uniqueIndex("host_payout_accounts_stripe_uq").on(t.stripeAccountId),
+    check("host_payout_accounts_test_mode_only", sql`${t.livemode} = false`),
+    check("host_payout_accounts_stripe_id_format", sql`${t.stripeAccountId} ~ '^acct_[A-Za-z0-9]+$'`),
+  ],
+);

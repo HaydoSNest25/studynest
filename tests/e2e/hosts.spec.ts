@@ -81,11 +81,15 @@ test("a host fills in their details, staff check ID and approve them", async ({ 
   await expect(staff.getByRole("status")).toContainText("Decision saved.");
   const [row] = await sql`select h.status from host_profiles h join users u on u.id = h.user_id where u.email = ${hostEmail}`;
   expect(row!.status).toBe("approved");
+  // Approved hosts get a payout status for staff (Stripe isn't configured in tests).
+  await expect(staff.getByText("The host hasn't started payout setup.")).toBeVisible();
   await staffContext.close();
 
   // --- Host sees the result ---
   await page.goto("/host");
   await expect(page.getByText("You're approved to host.")).toBeVisible();
+  // Payout setup stays hidden until a Stripe (test) key is set for the site.
+  await expect(page.getByRole("heading", { name: "Getting paid" })).toHaveCount(0);
 });
 
 test("students can't open the hosting pages", async ({ page }) => {
