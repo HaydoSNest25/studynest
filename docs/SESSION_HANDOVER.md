@@ -26,8 +26,11 @@ once). Listing field `stra_number`. No webhooks yet: a payment made but never re
 up by "check again" on the booking page.
 M24 (D-023, migration 0022): `src/modules/stays/` (notice, cancel unpaid, finishStays on read,
 reviews with a blind period, problems). Booking page sections for each; room page reviews; host
-application page shows past hosts' reviews; Admin > Problems and Admin > Reviews. Next: M25 student
-dashboard and polish.
+application page shows past hosts' reviews; Admin > Problems and Admin > Reviews.
+M25: student overview `/student` has a "What's next" panel (offer to sign, first rent to pay, current
+stay and next rent, open applications). Phase 3 student side is code complete. Open items need
+Hayden or a lawyer: agreement wording approval, bonds, refunds/cancellation policy, Stripe webhooks
+(only if return + "check again" proves unreliable), going live with payments (licence question).
 
 ## Latest: 10 Dec 2026 evening (Stripe payouts live in test mode, dark mode)
 - Stripe: new Connect platforms must use Accounts v2. Host accounts are created with

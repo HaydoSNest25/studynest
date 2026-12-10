@@ -95,6 +95,11 @@ test("a host makes an offer, the student signs, and contact details are shared",
   expect(axe.violations.map((v) => v.id)).toEqual([]);
   await orgContext.close();
 
+  await page.goto("/student");
+  await expect(page.getByText("Pay $230.00 to confirm your booking", { exact: false })).toBeVisible();
+  await page.goto("/admin/problems");
+  await expect(page).not.toHaveURL(/admin\/problems$/);
+
   await host.goto("/host/bookings");
   await expect(host.getByRole("link", { name: /Riley Park/ })).toBeVisible();
   await expect(host.getByText("Waiting for first payment")).toBeVisible();

@@ -9,6 +9,10 @@ import { requireUser } from "@/modules/auth/server";
 import { getStudentProfile, STUDENT_SECTIONS, type StudentSection } from "@/modules/students/profile";
 import { listVerifications, verificationState } from "@/modules/students/verification";
 import { currentAssessment } from "@/modules/affordability/affordability";
+import { listForStudent, UNDECIDED } from "@/modules/applications/applications";
+import { agreementForApplication } from "@/modules/agreements/agreements";
+import { listBookingsForStudent } from "@/modules/bookings/bookings";
+import { finishStays } from "@/modules/stays/stays";
 import { STUDENT_SECTION_INFO, STUDY_TYPES } from "./labels";
 
 const longDate = (iso: string) => new Intl.DateTimeFormat("en-AU", { day: "numeric", month: "long", year: "numeric", timeZone: "UTC" }).format(new Date(`${iso}T00:00:00Z`));
@@ -27,6 +31,18 @@ async function Overview({ searchParams }: PageProps<"/student">) {
   const me = await requireUser({ roles: ["student"] });
   const params = await searchParams;
   const [state, verifications, assessment] = await Promise.all([getStudentProfile(getDb(), me.id), listVerifications(getDb(), me.id), currentAssessment(getDb(), me.id)]);
+  await finishStays(getDb());
+  const [apps, stays] = await Promise.all([listForStudent(getDb(), me.id), listBookingsForStudent(getDb(), me.id)]);
+  const offered = apps.find((r) => r.a.status === "offered");
+  const offer = offered ? await agreementForApplication(getDb(), offered.a.id) : null;
+  const toPay = stays.find((r) => r.b.status === "awaiting_payment");
+  const current = stays.filter((r) => r.b.status === "confirmed").sort((x, y) => x.b.startsOn.localeCompare(y.b.startsOn))[0];
+  const open = apps.filter((r) => UNDECIDED.includes(r.a.status)).length;
+  const next: { text: string; href: string; cta: string }[] = [];
+  if (offer && offered) next.push({ text: `You have an offer for ${offered.title ?? "a room"}. Read and sign it within 7 days.`, href: `/agreements/${offer.id}`, cta: "Read the offer" });
+  if (toPay) next.push({ text: `Pay ${toPay.nextDue ? formatAud(toPay.nextDue.amountCents) : "the first rent"} to confirm your booking at ${toPay.title ?? "your room"}.`, href: `/bookings/${toPay.b.id}`, cta: "Pay now" });
+  if (current) next.push({ text: `Your stay at ${current.title ?? "your room"}, ${longDate(current.b.startsOn)} to ${longDate(current.b.endsOn)}.${current.nextDue ? ` Next rent ${formatAud(current.nextDue.amountCents)} due ${longDate(current.nextDue.dueOn)}.` : ""}`, href: `/bookings/${current.b.id}`, cta: "See booking" });
+  if (open) next.push({ text: `${open} application${open === 1 ? "" : "s"} waiting on a host.`, href: "/student/applications", cta: "Applications" });
   const verified = verificationState(verifications);
   const docWaiting = verifications.some((v) => v.method === "document" && v.status === "pending");
   const done = STUDENT_SECTIONS.filter((s) => state.sections[s]).length;
@@ -56,6 +72,19 @@ async function Overview({ searchParams }: PageProps<"/student">) {
         <div className="mb-6">
           <Alert tone="info">Saved: {STUDENT_SECTION_INFO[params.saved as StudentSection].title}.</Alert>
         </div>
+      )}
+
+      {next.length > 0 && (
+        <Panel className="mb-6" title="What's next" icon="clock">
+          <ul className="divide-y divide-zinc-100">
+            {next.map((n) => (
+              <li key={n.href} className="flex flex-wrap items-center justify-between gap-3 py-3 first:pt-0 last:pb-0">
+                <p className="text-zinc-800">{n.text}</p>
+                <Link href={n.href} className="rounded-md bg-brand-600 px-4 py-2 text-sm font-semibold text-white hover:bg-brand-hover">{n.cta}</Link>
+              </li>
+            ))}
+          </ul>
+        </Panel>
       )}
 
       <Panel className="mb-6" title="Student check" icon="shield">
