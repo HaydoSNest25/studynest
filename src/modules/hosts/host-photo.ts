@@ -1,6 +1,7 @@
 // A host's profile photo: the face students will see. Same safety steps as listing
 // photos (real JPEG only, location data stripped, private storage), and staff check
 // each new photo before it's shown to anyone but the host and the team.
+import { hostHasLiveListing } from "@/modules/search/search";
 import { randomUUID } from "node:crypto";
 import { and, eq, isNotNull, isNull } from "drizzle-orm";
 import type { Database } from "@/db/client";
@@ -88,11 +89,15 @@ export async function reviewHostPhoto(
   if (old && store) await store.remove(old).catch(() => {});
 }
 
-/** The storage key, if this viewer may see this host's photo (the host and staff, for now). */
-export async function hostPhotoForViewer(db: Database, hostId: string, viewer: { id: string; roles: readonly Role[] }) {
-  if (viewer.id !== hostId && !staffRole(viewer.roles)) return null;
-  const [h] = await db.select({ key: hostProfiles.photoKey }).from(hostProfiles).where(eq(hostProfiles.userId, hostId));
-  return h?.key ?? null;
+/**
+ * The storage key, if this viewer may see this host's photo: the host and staff
+ * always; anyone else only once staff approved it and the host has a live room.
+ */
+export async function hostPhotoForViewer(db: Database, hostId: string, viewer: { id: string; roles: readonly Role[] } | null) {
+  const [h] = await db.select({ key: hostProfiles.photoKey, approved: hostProfiles.photoApprovedAt }).from(hostProfiles).where(eq(hostProfiles.userId, hostId));
+  if (!h?.key) return null;
+  if (viewer && (viewer.id === hostId || staffRole(viewer.roles))) return h.key;
+  return h.approved && (await hostHasLiveListing(db, hostId)) ? h.key : null;
 }
 
 /** Hosts whose new photo is waiting for the team. */

@@ -33,7 +33,7 @@ for (const scheme of ["light", "dark"] as const) {
     await page.emulateMedia({ colorScheme: scheme });
 
     const found = [];
-    for (const path of ["/", "/hosts", "/students", "/how-it-works", "/faq", "/contact", "/sign-in", "/sign-up"]) {
+    for (const path of ["/", "/hosts", "/students", "/how-it-works", "/faq", "/contact", "/sign-in", "/sign-up", "/rooms"]) {
       found.push(...(await audit(page, path)));
     }
 
@@ -53,12 +53,21 @@ for (const scheme of ["light", "dark"] as const) {
               select id, 'landlord_consent', 'rejected', 'application/pdf', 100, now(), 'The letter needs your landlord''s signature.', now() from users where email = ${draftEmail}`;
     found.push(...(await audit(page, "/host/permission")));
 
+    // A live room, so the search results and room page have something on them.
+    await page.context().clearCookies();
+    const liveHost = await signUpConfirmed(page, sql, "Lee Live", "a host with a room");
+    const [{ id: liveHostId }] = await sql`select id from users where email = ${liveHost}`;
+    await sql`insert into host_profiles (user_id, status, town, adults_in_home) values (${liveHostId}, 'approved', 'Wagga Wagga', 1)`;
+    await sql`insert into host_background_checks (host_id, subject_name, subject_is_host, provider, status, checked_on, expires_on)
+              values (${liveHostId}, 'Lee Live', true, 'manual', 'clear', '2026-01-01', '2099-01-01')`;
+    const [{ id: liveRoom }] = await sql`insert into listings (host_id, status, accommodation_type, title, suburb, town, weekly_price_cents, bills_included)
+              values (${liveHostId}, 'approved', 'room_in_home', 'Accessible test room', 'Kooringal', 'Wagga Wagga', 22000, true) returning id`;
     // A student filling in their profile.
     await page.context().clearCookies();
     const studentEmail = await signUpConfirmed(page, sql, "Sasha Student");
     await signIn(page, studentEmail);
     await expect(page).toHaveURL(/\/account$/);
-    for (const path of ["/student", "/student/about", "/student/study", "/student/needs", "/student/living", "/student/emergency"]) {
+    for (const path of ["/student", "/student/about", "/student/study", "/student/needs", "/student/living", "/student/emergency", "/rooms", `/rooms/${liveRoom}`, "/student/saved", "/student/messages"]) {
       found.push(...(await audit(page, path)));
     }
 

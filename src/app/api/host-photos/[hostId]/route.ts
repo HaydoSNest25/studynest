@@ -7,10 +7,9 @@ import { photoStore } from "@/modules/photos/store";
 export async function GET(request: Request, ctx: RouteContext<"/api/host-photos/[hostId]">) {
   const hostId = decodeURIComponent((await ctx.params).hostId);
   const user = await getCurrentUser();
-  if (!user) return new Response("Not found", { status: 404 });
   // Staff powers count only once their authenticator app is on, as everywhere else.
-  const roles = user.twoFactorEnabled ? user.roles : user.roles.filter((r) => r !== "staff" && r !== "admin");
-  const key = await hostPhotoForViewer(getDb(), hostId, { id: user.id, roles });
+  const roles = user ? (user.twoFactorEnabled ? user.roles : user.roles.filter((r) => r !== "staff" && r !== "admin")) : [];
+  const key = await hostPhotoForViewer(getDb(), hostId, user ? { id: user.id, roles } : null);
   const store = photoStore();
   if (!key || !store) return new Response("Not found", { status: 404 });
   const file = await store.get(key, request.headers.get("if-none-match") ?? undefined);

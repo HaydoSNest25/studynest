@@ -25,7 +25,15 @@ async function navItems(): Promise<{ items: Item[]; name: string } | null> {
       { href: "/host/payments", label: "Payments", icon: "wallet" },
     );
   }
-  if (user.roles.includes("student")) items.push({ href: "/student", label: "My profile", icon: "user", exact: true });
+  if (user.roles.includes("student")) {
+    const unread = user.roles.includes("host") ? 0 : await unreadCount(getDb(), user.id).catch(() => 0);
+    items.push(
+      { href: "/rooms", label: "Find a room", icon: "search" },
+      { href: "/student/saved", label: "Saved", icon: "heart" },
+      ...(user.roles.includes("host") ? [] : [{ href: "/student/messages", label: "Messages", icon: "message" as const, badge: unread }]),
+      { href: "/student", label: "My profile", icon: "user", exact: true },
+    );
+  }
   if (user.roles.includes("staff") || user.roles.includes("admin")) items.push({ href: "/admin", label: "Admin", icon: "grid" });
   items.push({ href: "/account", label: "Account", icon: "key" });
   return { items, name: user.name };

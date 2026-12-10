@@ -38,6 +38,16 @@ async function Overview({ searchParams }: PageProps<"/student">) {
             : "Fill in your profile so we can match you with rooms and you can apply. It takes about five minutes, and you can save and come back."
         }
       />
+      <div className="mb-6 flex flex-wrap gap-3">
+        <Link href="/rooms" className="inline-flex items-center gap-2 rounded-full bg-brand-600 px-5 py-2.5 font-semibold text-white shadow-sm hover:bg-brand-hover">
+          <Icon name="search" className="size-5" />
+          {state.complete ? "Find rooms that match you" : "Browse rooms"}
+        </Link>
+        <Link href="/student/saved" className="inline-flex items-center gap-2 rounded-full px-5 py-2.5 font-semibold text-brand-700 ring-1 ring-brand-200 hover:bg-brand-50">
+          <Icon name="heart" className="size-5" />
+          Saved rooms
+        </Link>
+      </div>
       {typeof params.saved === "string" && params.saved in STUDENT_SECTION_INFO && (
         <div className="mb-6">
           <Alert tone="info">Saved: {STUDENT_SECTION_INFO[params.saved as StudentSection].title}.</Alert>

@@ -16,7 +16,7 @@ export default function MessagesPage() {
     <>
       <PageHeader
         title="Messages"
-        intro="Talk to the StudyNest team. Once students can book, their questions about your rooms appear here too."
+        intro="Students' questions about your rooms, and messages with the StudyNest team."
       />
       <Suspense fallback={<div aria-busy className="h-40 animate-pulse rounded-2xl bg-zinc-200/60" />}>
         <Inbox />
