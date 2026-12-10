@@ -21,13 +21,15 @@ async function Overview() {
   const tiles = [
     { label: "New enquiries", value: c.newEnquiries, href: "/admin/enquiries?status=new" },
     { label: "Hosts to review", value: c.hostsToReview, href: "/admin/hosts?status=submitted" },
+    { label: "Rooms to review", value: c.listingsToReview, href: "/admin/listings?status=submitted" },
+    { label: "Student places live", value: c.placesLive, href: "/admin/supply" },
     { label: "Host accounts", value: c.hosts, href: "/admin/hosts" },
     { label: "Students", value: c.students, href: "/admin/users" },
   ];
   return (
     <>
       <p className="mb-6 text-zinc-600">Welcome back, {me.name.split(" ")[0]}.</p>
-      <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
+      <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
         {tiles.map((t) => (
           <Link key={t.label} href={t.href} className="rounded-xl border border-zinc-200 bg-white p-5 hover:border-brand-300">
             <p className="text-sm text-zinc-600">{t.label}</p>

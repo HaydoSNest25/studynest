@@ -49,6 +49,14 @@ async function Content({ params }: PageProps<"/host/[section]">) {
   return (
     <>
       <Link href="/host" className="text-sm text-brand-700 underline">Back to your hosting</Link>
+      <p className="mt-4 text-sm font-medium text-zinc-500">
+        Step {SECTIONS.indexOf(section) + 1} of {SECTIONS.length}
+      </p>
+      <div className="mt-2 flex gap-1.5" aria-hidden>
+        {SECTIONS.map((s, i) => (
+          <span key={s} className={`h-1.5 flex-1 rounded-full ${i <= SECTIONS.indexOf(section) ? "bg-brand-600" : "bg-zinc-200"}`} />
+        ))}
+      </div>
       <h1 className="mt-4 mb-2 font-display text-3xl font-bold tracking-tight">{info.title}</h1>
       <p className="mb-6 text-zinc-600"><strong>Why we ask:</strong> {info.why}</p>
       <div className="rounded-xl border border-zinc-200 bg-white p-6">

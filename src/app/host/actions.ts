@@ -14,12 +14,18 @@ export type SectionFormState = { error: string; fieldErrors?: FieldErrors; value
 export async function saveHostSection(section: Section, previous: SectionFormState, form: FormData): Promise<SectionFormState> {
   const me = await requireUser({ roles: ["host"] });
   if (!SECTIONS.includes(section)) throw new Error("Unknown section");
-  const raw = Object.fromEntries([...form.entries()].filter(([k]) => !k.startsWith("$")).map(([k, v]) => [k, String(v)]));
+  // "then" says which button was pressed: carry on to the next section, or go back to the overview.
+  const then = form.get("then") === "continue" ? "continue" : "exit";
+  const raw = Object.fromEntries(
+    [...form.entries()].filter(([k]) => !k.startsWith("$") && k !== "then").map(([k, v]) => [k, String(v)]),
+  );
   const result = await saveSection(getDb(), me.id, section, raw);
   if (!result.ok) {
     // Send the answers back so nothing typed is lost when the form shows errors.
     return { error: result.error, fieldErrors: result.fieldErrors, values: raw, attempt: (previous?.attempt ?? 0) + 1 };
   }
+  const next = SECTIONS[SECTIONS.indexOf(section) + 1];
+  if (then === "continue" && next) redirect(`/host/${next}`);
   redirect(`/host?saved=${section}`);
 }
 

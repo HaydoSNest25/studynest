@@ -3,11 +3,12 @@ import { Suspense } from "react";
 import { Alert } from "@/components/form";
 import { getDb } from "@/db";
 import { requireUser } from "@/modules/auth/server";
+import { hostDashboard } from "@/modules/hosts/dashboard";
 import { getHostOnboarding, SECTIONS } from "@/modules/hosts/onboarding";
 import { formatAud } from "@/lib/money";
 import { currentFeeRates } from "@/modules/host-earnings/fee-rates";
 import { getPlatformSetting, listHostListings } from "@/modules/listings/listings";
-import { getPayoutAccount, payoutState } from "@/modules/payouts/payouts";
+import { getPayoutAccount, payoutState, type PayoutAccount } from "@/modules/payouts/payouts";
 import { payoutsClient } from "@/modules/payouts/server";
 import { submitHostApplication } from "./actions";
 import { LISTING_STATUS, SECTION_INFO, STATUS_INFO } from "./labels";
@@ -53,11 +54,14 @@ async function Overview({ searchParams }: PageProps<"/host">) {
         )}
       </div>
 
-      {state.status === "approved" && <Rooms userId={me.id} />}
-      {state.status === "approved" && payoutsClient() && <Payouts userId={me.id} />}
+      {state.status === "approved" && <ApprovedHost userId={me.id} />}
 
-      <h2 className="mb-3 text-lg font-semibold">Your details ({done} of {SECTIONS.length} done)</h2>
-      <ol className="mb-8 space-y-3">
+      <details open={state.status !== "approved"} className="group mb-8">
+      <summary className="mb-3 cursor-pointer list-none text-lg font-semibold [&::-webkit-details-marker]:hidden">
+        Your details ({done} of {SECTIONS.length} done)
+        {state.status === "approved" && <span className="ml-2 text-sm font-normal text-brand-700 group-open:hidden">Show</span>}
+      </summary>
+      <ol className="space-y-3">
         {SECTIONS.map((section, i) => {
           const info = SECTION_INFO[section];
           const complete = state.sections[section];
@@ -82,6 +86,7 @@ async function Overview({ searchParams }: PageProps<"/host">) {
           );
         })}
       </ol>
+      </details>
 
       {state.editable && (
         <form action={submitHostApplication} className="rounded-xl border border-zinc-200 bg-white p-5">
@@ -103,9 +108,80 @@ async function Overview({ searchParams }: PageProps<"/host">) {
   );
 }
 
-async function Rooms({ userId }: { userId: string }) {
+async function ApprovedHost({ userId }: { userId: string }) {
   const db = getDb();
-  const [rows, max] = await Promise.all([listHostListings(db, userId), getPlatformSetting(db, "max_student_rooms_per_host")]);
+  const stripeOn = payoutsClient() !== null;
+  const [rows, max, rates, account] = await Promise.all([
+    listHostListings(db, userId),
+    getPlatformSetting(db, "max_student_rooms_per_host"),
+    currentFeeRates(),
+    stripeOn ? getPayoutAccount(db, userId) : Promise.resolve(null),
+  ]);
+  const d = hostDashboard({ listings: rows, payout: stripeOn ? payoutState(account) : null, rates });
+  return (
+    <>
+      <dl className="mb-6 grid gap-3 sm:grid-cols-3">
+        <Stat label="Student places live" value={String(d.livePlaces)} note={`${d.liveListings} room listing${d.liveListings === 1 ? "" : "s"} approved`} />
+        <Stat label="Waiting for review" value={String(d.inReview)} note={d.inReview ? "Usually checked within 2 business days" : "Nothing waiting"} />
+        <Stat
+          label="Estimated weekly payout"
+          value={formatAud(d.weekly.payout)}
+          note={d.weekly.gross ? `From ${formatAud(d.weekly.gross)} rent, after our ${rates.managementFeeBps / 100}% fee` : "Once a room is live and booked"}
+        />
+      </dl>
+
+      {d.needsChanges.length > 0 && (
+        <div role="status" className="mb-6 rounded-xl border border-amber-300 bg-amber-50 p-5 text-amber-950">
+          <p className="mb-2 font-semibold">Our team has asked for changes</p>
+          <ul className="space-y-1">
+            {d.needsChanges.map((l) => (
+              <li key={l.id}>
+                <Link href={`/host/listings/${l.id}`} className="underline">{l.title || "Untitled listing"}</Link>
+              </li>
+            ))}
+          </ul>
+        </div>
+      )}
+
+      {!d.allDone && (
+        <section aria-labelledby="next-steps" className="mb-8 rounded-xl border border-zinc-200 bg-white p-5">
+          <h2 id="next-steps" className="mb-3 text-lg font-semibold">Next steps</h2>
+          <ol className="space-y-2">
+            {d.steps.map((step) => (
+              <li key={step.key} className="flex items-center gap-3">
+                <span
+                  aria-hidden
+                  className={`flex size-6 shrink-0 items-center justify-center rounded-full text-xs font-bold ${step.done ? "bg-brand-600 text-white" : "ring-1 ring-zinc-300 text-zinc-400"}`}
+                >
+                  {step.done ? "✓" : ""}
+                </span>
+                <span className={step.done ? "text-zinc-500 line-through decoration-zinc-300" : "text-zinc-900"}>
+                  {step.label}
+                  <span className="sr-only">{step.done ? " (done)" : " (to do)"}</span>
+                </span>
+              </li>
+            ))}
+          </ol>
+        </section>
+      )}
+
+      <Rooms rows={rows} max={max} />
+      {stripeOn && <Payouts account={account} managementFeeBps={rates.managementFeeBps} />}
+    </>
+  );
+}
+
+function Stat({ label, value, note }: { label: string; value: string; note: string }) {
+  return (
+    <div className="rounded-xl border border-zinc-200 bg-white p-5">
+      <dt className="text-sm text-zinc-600">{label}</dt>
+      <dd className="mt-1 font-display text-3xl font-bold tabular-nums tracking-tight">{value}</dd>
+      <dd className="mt-1 text-xs text-zinc-500">{note}</dd>
+    </div>
+  );
+}
+
+function Rooms({ rows, max }: { rows: Awaited<ReturnType<typeof listHostListings>>; max: number }) {
   const used = rows.filter((l) => l.status !== "rejected").reduce((n, l) => n + l.studentPlaces, 0);
   return (
     <section className="mb-10">
@@ -156,8 +232,7 @@ const PAYOUT_INFO = {
 const button = "rounded-md bg-brand-600 px-4 py-2 text-sm font-medium text-white hover:bg-brand-700";
 const quiet = "rounded-md px-4 py-2 text-sm font-medium text-brand-700 ring-1 ring-brand-200 hover:bg-brand-50";
 
-async function Payouts({ userId }: { userId: string }) {
-  const [account, rates] = await Promise.all([getPayoutAccount(getDb(), userId), currentFeeRates()]);
+function Payouts({ account, managementFeeBps }: { account: PayoutAccount | null; managementFeeBps: number }) {
   const state = payoutState(account);
   const info = PAYOUT_INFO[state];
   return (
@@ -166,7 +241,7 @@ async function Payouts({ userId }: { userId: string }) {
       <p className={`mb-3 text-sm font-medium ${info.tone}`}>{info.label}</p>
       <p className="mb-3 text-sm text-zinc-600">
         Rent is paid into your own Stripe account and Stripe sends it to your bank. Stripe&apos;s card fee and our{" "}
-        {rates.managementFeeBps / 100}% fee (GST included) come out on the way. Stripe checks your identity and bank
+        {managementFeeBps / 100}% fee (GST included) come out on the way. Stripe checks your identity and bank
         details itself; StudyNest never sees them.
       </p>
       <p className="mb-4 rounded-lg bg-amber-50 p-3 text-sm text-amber-900">

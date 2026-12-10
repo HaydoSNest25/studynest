@@ -35,5 +35,8 @@ Milestone 10 (payouts): `src/modules/payouts/` (stripe.ts = small fetch client, 
 `form-action 'self'` blocks posting straight to Stripe, `return` route re-checks status). No webhook yet:
 status is re-read on return and via "Check status". Needs `STRIPE_SECRET_KEY` (test) in Vercel.
 
+Milestone 11 (dashboard): numbers and next steps are a pure function in `src/modules/hosts/dashboard.ts`;
+supply report SQL in `src/modules/admin/supply.ts`, page `/admin/supply`.
+
 ## Next
-Milestone 11: host dashboard and hosts/rooms-by-town report. AWS launch follows docs/DEPLOYMENT.md when Hayden approves.
+Milestone 12: host ID check with Stripe Identity (Hayden approved the A$2 per check cost, D-011). AWS launch follows docs/DEPLOYMENT.md when Hayden approves.

@@ -84,7 +84,16 @@ test("an approved host adds a room, staff approve it, and the host can pause it"
   await expect(staff.getByText("7 Sample Avenue")).toBeVisible(); // staff see the private address
   await staff.getByRole("button", { name: "Approve", exact: true }).click();
   await expect(staff.getByRole("status")).toContainText("Decision saved.");
+  // The town now shows live supply in the report.
+  await staff.goto("/admin/supply");
+  await expect(staff.getByRole("rowheader", { name: "Wagga Wagga" })).toBeVisible();
   await staffContext.close();
+
+  // The host's dashboard counts the live room and its estimated payout.
+  await page.goto("/host");
+  const payoutStat = page.locator("div", { has: page.getByText("Estimated weekly payout") }).last();
+  await expect(payoutStat).toContainText("$217.50");
+  await expect(page.getByRole("heading", { name: "Next steps" })).toHaveCount(0);
 
   // Host pauses it.
   await page.goto(`/host/listings/${listing!.id}`);
