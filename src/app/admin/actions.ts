@@ -12,6 +12,10 @@ import {
   settingChangeSchema,
 } from "@/modules/admin/admin";
 import { requireUser } from "@/modules/auth/server";
+import { siteConfig } from "@/lib/site";
+import { emailSender } from "@/modules/email/server";
+import { hostDecisionEmail } from "@/modules/email/templates";
+import { HostError, identityCheckSchema, recordIdentityCheck, reviewHost, reviewSchema } from "@/modules/hosts/onboarding";
 
 // Every action re-checks the signed-in person's role on the server. Hiding a
 // button is never the only protection.
@@ -25,7 +29,7 @@ async function run(path: string, okMessage: string, fn: () => Promise<unknown>):
   try {
     await fn();
   } catch (error) {
-    if (error instanceof AdminError) back(path, { error: error.message });
+    if (error instanceof AdminError || error instanceof HostError) back(path, { error: error.message });
     throw error;
   }
   back(path, { ok: okMessage });
@@ -77,6 +81,42 @@ export async function scheduleSetting(form: FormData) {
       actorId: me.id,
     }),
   );
+}
+
+// ---- Hosts ----
+
+export async function recordHostIdentityCheck(form: FormData) {
+  const me = await requireUser({ roles: ["staff", "admin"] });
+  const userId = String(form.get("userId") ?? "");
+  const path = `/admin/hosts/${encodeURIComponent(userId)}`;
+  const parsed = identityCheckSchema.safeParse(Object.fromEntries(form));
+  if (!parsed.success) back(path, { error: parsed.error.issues[0]!.message });
+  await run(path, "ID check recorded.", () => recordIdentityCheck(getDb(), { ...parsed.data, userId, actorId: me.id }));
+}
+
+export async function reviewHostApplication(form: FormData) {
+  const me = await requireUser({ roles: ["staff", "admin"] });
+  const userId = String(form.get("userId") ?? "");
+  const path = `/admin/hosts/${encodeURIComponent(userId)}`;
+  const parsed = reviewSchema.safeParse(Object.fromEntries(form));
+  if (!parsed.success) back(path, { error: parsed.error.issues[0]!.message });
+  let emailed = false;
+  await run(path, "Decision saved.", async () => {
+    const result = await reviewHost(getDb(), { ...parsed.data, userId, actorId: me.id });
+    // The decision is saved either way; if the email fails, staff are told to follow up.
+    const send = emailSender("Host decision email not sent");
+    if (send) {
+      const hostUrl = new URL("/host", siteConfig().url).toString();
+      emailed = await send(hostDecisionEmail(result.email, result.name, result.status, result.note, hostUrl)).then(
+        () => true,
+        (error: unknown) => {
+          console.error("Host decision email not sent:", error instanceof Error ? error.message : "send failed");
+          return false;
+        },
+      );
+    }
+    if (!emailed) throw new AdminError("Decision saved, but the email to the host failed. Please contact them directly.");
+  });
 }
 
 // "+10:00" or "+11:00" depending on daylight saving on that day.

@@ -51,3 +51,52 @@ export function existingAccountEmail(to: string, name: string, signInUrl: string
     "If this was you, sign in instead (or reset your password). If not, you can ignore this email.",
   );
 }
+
+// ---- Hosting (Phase 2) ----
+
+export function hostDecisionEmail(
+  to: string,
+  name: string,
+  status: "approved" | "changes_requested" | "declined",
+  note: string | null,
+  hostUrl: string,
+): Email {
+  const content = {
+    approved: {
+      subject: "You're approved to host with StudyNest",
+      intro: "Good news: we've checked your details and you're approved to host with StudyNest.",
+      action: "Open your hosting page",
+      outro: "Next you'll be able to add your room. We'll be in touch as we open to students in your town.",
+    },
+    changes_requested: {
+      subject: "A few changes to your StudyNest hosting details",
+      intro: "Thanks for your hosting application. Before we can approve it, we need a few changes.",
+      action: "Update your details",
+      outro: "Once you've made the changes, send your details again and we'll take another look.",
+    },
+    declined: {
+      subject: "Your StudyNest hosting application",
+      intro: "Thanks for applying to host with StudyNest. Unfortunately we can't approve your application.",
+      action: "View your hosting page",
+      outro: "If you have questions, reply through the contact form on our website.",
+    },
+  }[status];
+  const noteText = note ? `\n\nNote from our team:\n${note}` : "";
+  const noteHtml = note ? `<p><strong>Note from our team:</strong><br>${escapeHtml(note).replace(/\n/g, "<br>")}</p>` : "";
+  const email = linkEmail(to, name, content.subject, content.intro, content.action, hostUrl, content.outro);
+  return {
+    ...email,
+    text: email.text.replace(`${content.intro}\n\n`, `${content.intro}${noteText}\n\n`),
+    html: email.html.replace(`<p>${content.intro}</p>`, `<p>${escapeHtml(content.intro)}</p>${noteHtml}`),
+  };
+}
+
+// To the StudyNest team inbox. Name and town only; the details are in the admin area.
+export function hostSubmittedEmail(to: string, hostName: string, town: string, reviewUrl: string): Email {
+  return {
+    to,
+    subject: `New host to review: ${hostName} (${town})`,
+    text: `${hostName} in ${town} has sent their hosting details for review.\n\n${reviewUrl}\n\nStudyNest`,
+    html: `<p>${escapeHtml(hostName)} in ${escapeHtml(town)} has sent their hosting details for review.</p><p><a href="${escapeHtml(reviewUrl)}">Review in the admin area</a></p>`,
+  };
+}

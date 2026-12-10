@@ -1,4 +1,5 @@
 import type { Metadata } from "next";
+import Link from "next/link";
 import { Suspense } from "react";
 import { Alert, AuthCard } from "@/components/form";
 import { requireUser } from "@/modules/auth/server";
@@ -48,6 +49,11 @@ async function Details({ searchParams }: Pick<PageProps<"/account">, "searchPara
           </dd>
         </div>
       </dl>
+      {user.roles.includes("host") && (
+        <p className="mb-4">
+          <Link className="font-medium text-brand-700 underline" href="/host">Go to your hosting</Link>
+        </p>
+      )}
       {user.roles.some((r) => r === "staff" || r === "admin") && (
         <p className="mb-6">
           <a className="font-medium text-brand-700 underline" href="/admin">Open the admin area</a>

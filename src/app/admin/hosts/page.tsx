@@ -1,0 +1,55 @@
+import Link from "next/link";
+import { Suspense } from "react";
+import { getDb } from "@/db";
+import { hostStatus } from "@/db/schema";
+import { requireUser } from "@/modules/auth/server";
+import { listHosts } from "@/modules/hosts/onboarding";
+import { STATUS_INFO, statusTone } from "../../host/labels";
+import { AdminPage, Badge, sydney, Tab } from "../ui";
+
+export default function HostsPage({ searchParams }: PageProps<"/admin/hosts">) {
+  return (
+    <AdminPage title="Hosts">
+      <Suspense fallback={<p className="text-zinc-600">Loading…</p>}>
+        <List searchParams={searchParams} />
+      </Suspense>
+    </AdminPage>
+  );
+}
+
+async function List({ searchParams }: Pick<PageProps<"/admin/hosts">, "searchParams">) {
+  await requireUser({ roles: ["staff", "admin"] });
+  const raw = (await searchParams).status;
+  const status = hostStatus.enumValues.find((s) => s === raw);
+  const rows = await listHosts(getDb(), status);
+  return (
+    <>
+      <div className="mb-4 flex flex-wrap gap-2">
+        <Tab href="/admin/hosts" active={!status}>All</Tab>
+        {hostStatus.enumValues.map((s) => (
+          <Tab key={s} href={`/admin/hosts?status=${s}`} active={status === s}>{STATUS_INFO[s].label}</Tab>
+        ))}
+      </div>
+      {rows.length === 0 ? (
+        <p className="rounded-xl border border-dashed border-zinc-300 p-8 text-center text-zinc-600">No hosts here.</p>
+      ) : (
+        <ul className="divide-y divide-zinc-200 rounded-xl border border-zinc-200 bg-white">
+          {rows.map((h) => (
+            <li key={h.userId}>
+              <Link href={`/admin/hosts/${encodeURIComponent(h.userId)}`} className="flex flex-col gap-1 p-4 hover:bg-zinc-50 sm:flex-row sm:items-center sm:gap-4">
+                <span className="w-32 flex-none"><Badge tone={statusTone(h.status)}>{STATUS_INFO[h.status].label}</Badge></span>
+                <span className="flex-1">
+                  <span className="font-medium">{h.name}</span>{" "}
+                  <span className="text-zinc-500">· {[h.suburb, h.town].filter(Boolean).join(", ") || "No town yet"}</span>
+                </span>
+                <span className="flex-none text-sm text-zinc-500">
+                  {h.submittedAt ? `Sent ${sydney(h.submittedAt)}` : `Updated ${sydney(h.updatedAt)}`}
+                </span>
+              </Link>
+            </li>
+          ))}
+        </ul>
+      )}
+    </>
+  );
+}

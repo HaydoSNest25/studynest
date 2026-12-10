@@ -229,3 +229,83 @@ export const enquiries = pgTable(
     check("enquiries_name_length", sql`length(${t.name}) between 1 and 200`),
   ],
 );
+
+// ---- Hosts (Phase 2, milestone 7) ----
+
+// Where a host's application is up to. Only staff move it past "submitted".
+export const hostStatus = pgEnum("host_status", ["draft", "submitted", "changes_requested", "approved", "declined"]);
+export const hostAuthority = pgEnum("host_authority", ["owner", "tenant_with_consent", "authorised_manager"]);
+export const propertyType = pgEnum("property_type", ["house", "townhouse", "unit", "rural", "other"]);
+
+// One row per host: the onboarding answers, saved section by section. Columns stay
+// null until answered. Nothing here identifies the host beyond what students will
+// eventually need; identity documents are never stored (see identity_checks).
+export const hostProfiles = pgTable(
+  "host_profiles",
+  {
+    userId: text("user_id")
+      .primaryKey()
+      .references(() => users.id, { onDelete: "cascade" }),
+    status: hostStatus("status").notNull().default("draft"),
+    // About you (phone number lives in profiles, shared with other account types)
+    town: text("town"),
+    suburb: text("suburb"),
+    postcode: text("postcode"),
+    about: text("about"),
+    // Your home and household
+    propertyType: propertyType("property_type"),
+    adultsInHome: integer("adults_in_home"),
+    childrenInHome: integer("children_in_home"),
+    petsInHome: text("pets_in_home"),
+    smokingInHome: boolean("smoking_in_home"),
+    // Permission to host
+    authority: hostAuthority("authority"),
+    authorityConfirmedAt: timestamp("authority_confirmed_at", { withTimezone: true }),
+    // Safety
+    smokeAlarmsWorking: boolean("smoke_alarms_working"),
+    bedroomExitSafe: boolean("bedroom_exit_safe"),
+    noKnownHazards: boolean("no_known_hazards"),
+    insuranceChecked: boolean("insurance_checked"),
+    safetyNotes: text("safety_notes"),
+    // Review
+    submittedAt: timestamp("submitted_at", { withTimezone: true }),
+    reviewedAt: timestamp("reviewed_at", { withTimezone: true }),
+    reviewedBy: text("reviewed_by").references(() => users.id, { onDelete: "set null" }),
+    reviewNote: text("review_note"),
+    createdAt: createdAt(),
+    updatedAt: updatedAt(),
+  },
+  (t) => [
+    index("host_profiles_status_idx").on(t.status, t.submittedAt),
+    index("host_profiles_town_idx").on(t.town),
+    check("host_profiles_people_range", sql`coalesce(${t.adultsInHome}, 1) between 1 and 20 and coalesce(${t.childrenInHome}, 0) between 0 and 20`),
+    check("host_profiles_about_length", sql`length(coalesce(${t.about}, '')) <= 2000`),
+  ],
+);
+
+export const identityCheckMethod = pgEnum("identity_check_method", ["video_call", "in_person"]);
+export const identityDocumentType = pgEnum("identity_document_type", ["driver_licence", "passport", "photo_card", "other_photo_id"]);
+
+// A record that a staff member SAW someone's photo ID and it matched them. By
+// design there is no column for document numbers or images: StudyNest never
+// keeps copies of identity documents.
+export const identityChecks = pgTable(
+  "identity_checks",
+  {
+    id: bigserial("id", { mode: "number" }).primaryKey(),
+    userId: text("user_id")
+      .notNull()
+      .references(() => users.id, { onDelete: "cascade" }),
+    method: identityCheckMethod("method").notNull(),
+    documentType: identityDocumentType("document_type").notNull(),
+    nameMatches: boolean("name_matches").notNull(),
+    photoMatches: boolean("photo_matches").notNull(),
+    checkedBy: text("checked_by").references(() => users.id, { onDelete: "set null" }),
+    checkedAt: timestamp("checked_at", { withTimezone: true }).notNull().defaultNow(),
+    note: text("note"),
+  },
+  (t) => [
+    index("identity_checks_user_idx").on(t.userId, t.checkedAt),
+    check("identity_checks_note_length", sql`length(coalesce(${t.note}, '')) <= 500`),
+  ],
+);

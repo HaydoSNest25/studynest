@@ -7,6 +7,7 @@ export const metadata: Metadata = { title: "Admin · StudyNest", robots: { index
 const NAV = [
   { href: "/admin", label: "Overview" },
   { href: "/admin/enquiries", label: "Enquiries" },
+  { href: "/admin/hosts", label: "Hosts" },
   { href: "/admin/users", label: "Users" },
   { href: "/admin/settings", label: "Fees and rates" },
   { href: "/admin/activity", label: "Activity log" },

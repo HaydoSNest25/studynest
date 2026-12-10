@@ -54,6 +54,14 @@
   never in the running site.
 - Contact form: honeypot field plus per-email and global limits stored in the database.
 
+## In place (milestone 7: host onboarding)
+- Photo ID is checked by a person on a video call or in person; the database records only that it was
+  seen (method, type, who, when). There is nowhere to store a copy or ID number, and a note that looks
+  like an ID number is refused. Staff can't check or approve themselves.
+- Answers are frozen while under review, so staff approve exactly what the host sent.
+- Every submit, ID check and decision is audited in the same transaction.
+- A host's phone number is visible only to staff; the street address is not collected yet.
+
 ## Planned
 - Launch: database encryption at rest (RDS), automated backups with a tested restore, TLS everywhere,
   least-privilege AWS IAM, uptime monitoring.

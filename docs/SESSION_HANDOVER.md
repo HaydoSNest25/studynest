@@ -18,6 +18,11 @@
 - Publishing the fee publicly (pricing approval) at launch.
 - Website wording review.
 
+## Phase 2 (host side), agreed with Hayden 10 Dec 2026
+Milestones 7 to 11 in docs/ROADMAP.md. Milestone 7 (host onboarding) code: `src/modules/hosts/`,
+`src/app/host/`, `src/app/admin/hosts/`. Shared e2e helpers in `tests/e2e/helpers.ts`.
+Email helpers that never throw: `src/modules/email/server.ts`. Decisions D-009 (photos) and
+D-010 (Stripe Connect direct charges, test mode only).
+
 ## Next
-Phase 2: host acquisition (plan it with Hayden first). AWS launch follows docs/DEPLOYMENT.md
-when Hayden approves.
+Milestone 8: room listings. AWS launch follows docs/DEPLOYMENT.md when Hayden approves.

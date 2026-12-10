@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { verificationEmail } from "./templates";
+import { hostDecisionEmail, hostSubmittedEmail, verificationEmail } from "./templates";
 
 describe("email templates", () => {
   it("escapes names and links in the HTML version", () => {
@@ -8,5 +8,25 @@ describe("email templates", () => {
     expect(email.html).toContain("&lt;script&gt;");
     expect(email.html).toContain("a=1&amp;b=2");
     expect(email.text).toContain("https://x.au/v?a=1&b=2");
+  });
+
+  it("includes the reviewer's note in host decision emails, escaped", () => {
+    const email = hostDecisionEmail("h@b.co", "Jo", "changes_requested", "Add a <b>photo</b>\nThanks", "https://x.au/host");
+    expect(email.subject).toMatch(/changes/);
+    expect(email.text).toContain("Note from our team:\nAdd a <b>photo</b>");
+    expect(email.html).toContain("Add a &lt;b&gt;photo&lt;/b&gt;<br>Thanks");
+    expect(email.html).toContain('href="https://x.au/host"');
+  });
+
+  it("leaves the note out when there is none", () => {
+    const email = hostDecisionEmail("h@b.co", "Jo", "approved", null, "https://x.au/host");
+    expect(email.text).not.toContain("Note from our team");
+    expect(email.subject).toMatch(/approved/);
+  });
+
+  it("tells the team about a new host without personal details", () => {
+    const email = hostSubmittedEmail("team@x.au", "Jo <Smith>", "Wagga Wagga", "https://x.au/admin/hosts/1");
+    expect(email.html).toContain("Jo &lt;Smith&gt;");
+    expect(email.text).not.toMatch(/@/);
   });
 });

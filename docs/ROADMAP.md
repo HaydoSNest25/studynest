@@ -22,7 +22,20 @@ Status key: done · in progress · next · later
    test), login rate limits that work behind Vercel and the AWS proxy, weekly dependency security
    checks and Dependabot updates, AWS launch runbook (docs/DEPLOYMENT.md). Phase 1 complete.
 
+## Phase 2: Host side (started 10 Dec 2026)
+7. in progress — Host onboarding: four saved sections (about you, home and household, permission to
+   host, safety), send for review, staff record a photo-ID check (never a copy) and approve, ask for
+   changes or decline; host emailed the decision; team emailed about new hosts.
+8. next — Room listings: room in host's home, granny flat or self-contained; price, bills, furnishing,
+   facilities, dates, stay length, house rules, accessibility; suburb shown, never the address;
+   admin approval; cap of 4 student rooms per host (admin setting).
+9. later — Listing photos in a private Vercel Blob store (S3 at launch) (D-009).
+10. later — Host payout setup with Stripe Connect, TEST MODE ONLY until legal advice (D-010).
+11. later — Host dashboard (status, listings, estimated earnings) and hosts/rooms-by-town report.
+Not in Phase 2: charging rent (needs bookings, Phase 3), host agreement (needs lawyer-reviewed
+wording), phone verification by SMS (paid), under-18 placements.
+
 ## Later phases (from the founder briefing, s30)
-2 Host acquisition (recommended next after Phase 1) · 3 Student acquisition ·
+3 Student acquisition ·
 4 Accommodation management incl. payments (legal structure first) · 5 Safety and operations ·
 6 Commercial diversification · 7 Institutional · 8 National expansion

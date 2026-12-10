@@ -29,6 +29,13 @@
       "when": 1796875524842,
       "tag": "0003_enquiries",
       "breakpoints": true
+    },
+    {
+      "idx": 4,
+      "version": "7",
+      "when": 1796878200604,
+      "tag": "0004_hosts",
+      "breakpoints": true
     }
   ]
 }
