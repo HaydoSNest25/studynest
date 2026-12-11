@@ -2,6 +2,20 @@
 
 Newest first. Each entry: date, decision, who approved, why, cost.
 
+## D-030 · 11 Dec 2026 · Sign-in codes by app, text or email (Hayden asked; Twilio approved)
+- People choose one or more second sign-in steps at Account > Sign-in security: an authenticator
+  app (safest, with backup codes), a text message code, or an email code. At sign-in they pick which
+  to use ("Other ways to sign in"). Codes last 5 minutes, 5 tries, stored hashed.
+- Staff and admins must use an authenticator app; text or email codes don't count for them.
+- Text messages go through Twilio (about US$0.05 per text to Australian mobiles, sender name free).
+  Optional env `TWILIO_ACCOUNT_SID`, `TWILIO_AUTH_TOKEN`, `TWILIO_FROM`; without them the text option
+  says it isn't available yet. Swappable sender in `src/modules/sms` (Mobile Message is a cheaper
+  Australian option if volume grows). Texts limited to 5 an hour per person.
+- Adding a mobile needs a texted code first (10 minutes, 5 tries). Every change needs the password.
+  Turning text codes off removes the number. Migration 0028 (users.mfa_email, mfa_sms, phone_number,
+  phone_verified_at; table phone_verifications).
+- "Trust this device" was left out on purpose: every sign-in asks for the second step.
+
 ## D-029 · 11 Dec 2026 · Rate limits and access safety net (Hayden asked for a security pass)
 - Everyday actions are rate-limited per person (or per address for the contact form), counted in
   the database (`action_limits`, migration 0025): enquiries to hosts, applications, offers, problem

@@ -1,7 +1,8 @@
 import "server-only";
 import { betterAuth } from "better-auth";
 import { drizzleAdapter } from "better-auth/adapters/drizzle";
-import { APIError } from "better-auth/api";
+import { APIError, createAuthEndpoint } from "better-auth/api";
+import type { BetterAuthPlugin } from "better-auth";
 import { nextCookies } from "better-auth/next-js";
 import { twoFactor } from "better-auth/plugins/two-factor";
 import { eq } from "drizzle-orm";
@@ -9,14 +10,41 @@ import type { Database } from "@/db/client";
 import * as schema from "@/db/schema";
 import type { AuthEnv } from "@/lib/env";
 import type { SendEmail } from "@/modules/email/send-email";
-import { existingAccountEmail, passwordResetEmail, verificationEmail } from "@/modules/email/templates";
+import { existingAccountEmail, passwordResetEmail, signInCodeEmail, verificationEmail } from "@/modules/email/templates";
+import type { SendSms } from "@/modules/sms/sms";
+import { CODE_CHANNEL_HEADER, codeDestination, methodsFor } from "./second-step";
 import { accountType, grantRole } from "./roles";
 
 export type AuthDeps = {
   db: Database;
   config: Pick<AuthEnv, "secret" | "baseUrl"> & Partial<Pick<AuthEnv, "ipAddress">>;
   sendEmail: SendEmail;
+  /** Text messages for sign-in codes; leave out when Twilio isn't set up. */
+  sendSms?: SendSms;
 };
+
+/**
+ * GET /api/auth/two-factor/methods: during sign-in (after the password, before the
+ * second step) tells the page which ways this person can finish, with masked
+ * destinations. Uses the same signed cookie Better Auth's two-factor step uses.
+ */
+function signInMethods(db: Database, smsReady: boolean): BetterAuthPlugin {
+  return {
+    id: "studynest-sign-in-methods",
+    endpoints: {
+      signInMethods: createAuthEndpoint("/two-factor/methods", { method: "GET" }, async (ctx) => {
+        const cookie = ctx.context.createAuthCookie("two_factor");
+        const identifier = await ctx.getSignedCookie(cookie.name, ctx.context.secret);
+        const pending = identifier ? await ctx.context.internalAdapter.findVerificationValue(identifier) : null;
+        if (!pending || new Date(pending.expiresAt).getTime() <= Date.now()) {
+          throw new APIError("UNAUTHORIZED", { message: "Your sign-in took too long. Please sign in again." });
+        }
+        const m = await methodsFor(db, pending.value);
+        return ctx.json({ app: m.app, email: m.email, sms: smsReady ? m.sms : null });
+      }),
+    },
+  };
+}
 
 const MINUTE = 60;
 const DAY = 24 * 60 * MINUTE;
@@ -27,7 +55,7 @@ async function audit(db: Database, action: string, userId: string, details?: Rec
 
 // Every login setting in one place. Better Auth handles password hashing (scrypt),
 // sessions, email links and authenticator codes; this file decides the rules.
-export function createAuth({ db, config, sendEmail }: AuthDeps) {
+export function createAuth({ db, config, sendEmail, sendSms }: AuthDeps) {
   return betterAuth({
     appName: "StudyNest",
     secret: config.secret,
@@ -139,7 +167,27 @@ export function createAuth({ db, config, sendEmail }: AuthDeps) {
         issuer: "StudyNest",
         // Backup codes are shown once and stored encrypted.
         backupCodeOptions: { amount: 10, storeBackupCodes: "encrypted" },
+        // Codes by email or text (D-030). Sent only to a way the person turned on;
+        // anything else is refused, so these never weaken an authenticator app.
+        otpOptions: {
+          period: 5, // minutes
+          storeOTP: "hashed",
+          allowedAttempts: 5,
+          sendOTP: async ({ user, otp }, ctx) => {
+            const wanted = ctx?.headers?.get(CODE_CHANNEL_HEADER) ?? null;
+            const to = await codeDestination(db, user.id, wanted);
+            if (!to) throw new Error("No code sent: that way of signing in isn't turned on");
+            if (to.channel === "sms") {
+              if (!sendSms) throw new Error("No code sent: text messages aren't set up");
+              await sendSms(to.to, `StudyNest sign-in code: ${otp}. It expires in 5 minutes. Never share it with anyone, including our team.`);
+            } else {
+              await sendEmail(signInCodeEmail(to.to, user.name, otp));
+            }
+            await audit(db, "auth.code_sent", user.id, { channel: to.channel });
+          },
+        },
       }),
+      signInMethods(db, Boolean(sendSms)),
       nextCookies(), // must stay last
     ],
   });

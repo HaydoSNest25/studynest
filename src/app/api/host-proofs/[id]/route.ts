@@ -11,7 +11,7 @@ export async function GET(_request: Request, ctx: RouteContext<"/api/host-proofs
   const user = await getCurrentUser();
   if (!user || !Number.isSafeInteger(id) || id <= 0) return new Response("Not found", { status: 404 });
   // Staff powers count only once their authenticator app is on, as everywhere else.
-  const roles = user.twoFactorEnabled ? user.roles : user.roles.filter((r) => r !== "staff" && r !== "admin");
+  const roles = user.hasAuthenticator ? user.roles : user.roles.filter((r) => r !== "staff" && r !== "admin");
   const proof = await proofFileForStaff(getDb(), { id: user.id, roles }, id);
   const store = photoStore();
   if (!proof || !store) return new Response("Not found", { status: 404 });

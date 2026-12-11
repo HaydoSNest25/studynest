@@ -38,6 +38,15 @@ export function passwordResetEmail(to: string, name: string, url: string): Email
   );
 }
 
+export function signInCodeEmail(to: string, name: string, code: string): Email {
+  return {
+    to,
+    subject: `${code} is your StudyNest sign-in code`,
+    text: `Hi ${name},\n\nYour StudyNest sign-in code is ${code}. It expires in 5 minutes.\n\nNever share this code with anyone, including our team. If you didn't just try to sign in, change your password straight away.\n\nStudyNest`,
+    html: `<p>Hi ${escapeHtml(name)},</p><p>Your StudyNest sign-in code is</p><p style="font-size:28px;font-weight:700;letter-spacing:6px">${escapeHtml(code)}</p><p>It expires in 5 minutes. Never share this code with anyone, including our team. If you didn't just try to sign in, change your password straight away.</p><p>StudyNest</p>`,
+  };
+}
+
 // Sent instead of a second account when someone signs up with an email that is
 // already registered, so the sign-up form never reveals who has an account.
 export function existingAccountEmail(to: string, name: string, signInUrl: string): Email {

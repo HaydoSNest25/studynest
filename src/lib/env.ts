@@ -65,6 +65,16 @@ const envSchema = z.object({
   // printed on each invoice, e.g. "StudyNest Pty Ltd, BSB 062-000, account 1234 5678".
   // Not secret. Without it, invoices say our team will send payment details.
   FEE_INVOICE_PAY_TO: z.string().trim().min(10).max(200).optional(),
+  // Text-message sign-in codes through Twilio (approved by Hayden 11 Dec 2026). All three
+  // or none. TWILIO_FROM is a Twilio number (+61...) or a registered sender name such as
+  // "StudyNest" (letters and digits, up to 11). Without them, text codes are simply not offered.
+  TWILIO_ACCOUNT_SID: z.string().regex(/^AC[0-9a-f]{32}$/, "must look like AC followed by 32 hex characters").optional(),
+  TWILIO_AUTH_TOKEN: z.string().min(16).optional(),
+  TWILIO_FROM: z
+    .string()
+    .trim()
+    .regex(/^(\+[1-9]\d{6,14}|[A-Za-z0-9 ]{1,11})$/, "must be a +61 number or a sender name of up to 11 letters")
+    .optional(),
   // Which request header holds the visitor's real IP address, for login rate
   // limits. Only name a header that your own proxy sets and overwrites.
   // Vercel and most proxies: x-forwarded-for (the default).

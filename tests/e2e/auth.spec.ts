@@ -61,13 +61,13 @@ test("host signs up, confirms email, turns on an authenticator app and signs in 
   await expect(page.getByText("Host", { exact: true })).toBeVisible();
 
   await page.getByRole("link", { name: "Set up" }).click();
-  await page.getByLabel("Your password").fill(password);
+  await page.getByRole("region", { name: "Authenticator app (safest)" }).getByLabel("Your password").fill(password);
   await page.getByRole("button", { name: "Set up authenticator app" }).click();
   const key = (await page.locator("code").textContent())!.trim();
   await page.getByLabel("6-digit code").fill(await codeFor(key));
-  await page.getByRole("button", { name: "Turn on" }).click();
+  await page.getByRole("button", { name: "Turn on", exact: true }).click();
   await expect(page).toHaveURL(/\/account$/);
-  await expect(page.getByText("A code from your phone is needed to sign in.")).toBeVisible();
+  await expect(page.getByText("A code from your authenticator app, a text or an email is needed to sign in.")).toBeVisible();
 
   await page.getByRole("button", { name: "Sign out", exact: true }).click();
   await expect(page).toHaveURL(/\/sign-in$/);
@@ -77,6 +77,29 @@ test("host signs up, confirms email, turns on an authenticator app and signs in 
   await page.getByLabel("6-digit code").fill(await codeFor(key));
   await page.getByRole("button", { name: "Continue" }).click();
   await expect(page).toHaveURL(/\/account$/);
+});
+
+test("a student turns on email codes and is asked for one at sign-in (D-030)", async ({ page }) => {
+  const email = uniqueEmail("student-codes");
+  await signUp(page, email, "a student");
+  await confirmEmail(email);
+  await signIn(page, email);
+  await expect(page).toHaveURL(/\/account$/);
+
+  await page.goto("/account/security");
+  const panel = page.getByRole("region", { name: "Email codes" });
+  await panel.getByLabel("Your password").fill(password);
+  await panel.getByRole("button", { name: "Turn on email codes" }).click();
+  await expect(panel.getByRole("button", { name: "Turn off email codes" })).toBeVisible();
+
+  await page.goto("/account");
+  await page.getByRole("button", { name: "Sign out", exact: true }).click();
+  await signIn(page, email);
+  await expect(page).toHaveURL(/\/sign-in\/two-factor$/);
+  await page.getByRole("button", { name: "Email me a code" }).click();
+  await expect(page.getByText(/We emailed a code to/)).toBeVisible();
+  // The code itself is checked in the database tests; emails aren't readable here.
+  await expect(page.getByLabel("6-digit code")).toBeVisible();
 });
 
 test("staff without an authenticator app must set one up first", async ({ page }) => {

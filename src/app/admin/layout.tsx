@@ -15,7 +15,7 @@ export const metadata: Metadata = { title: "Admin · StudyNest", robots: { index
 // Counts only for signed-in staff with an authenticator app (the same rule as the pages).
 async function NavWithCounts() {
   const me = await getCurrentUser();
-  const staff = me && (me.roles.includes("staff") || me.roles.includes("admin")) && me.twoFactorEnabled;
+  const staff = me && (me.roles.includes("staff") || me.roles.includes("admin")) && me.hasAuthenticator;
   const counts = staff ? navCounts(await attention(getDb()).catch(() => [])) : {};
   return <AdminNav counts={counts} />;
 }

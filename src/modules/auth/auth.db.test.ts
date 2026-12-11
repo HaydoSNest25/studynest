@@ -11,6 +11,7 @@ let db: Database;
 let close: () => Promise<void>;
 let auth: Auth;
 const outbox: Email[] = [];
+const texts: { to: string; body: string }[] = [];
 const password = "correct horse battery staple";
 
 beforeAll(async () => {
@@ -20,6 +21,9 @@ beforeAll(async () => {
     config: { secret: "test-secret-at-least-32-characters-long!!", baseUrl: "http://localhost:3000" },
     sendEmail: async (email) => {
       outbox.push(email);
+    },
+    sendSms: async (to, body) => {
+      texts.push({ to, body });
     },
   });
 });
@@ -152,6 +156,64 @@ describe("two-factor sign-in", () => {
     expect(next).toMatchObject({ twoFactorRedirect: true });
     const actions = await db.select({ action: auditLog.action }).from(auditLog).where(eq(auditLog.entityId, await userId(email)));
     expect(actions.map((a) => a.action)).toContain("auth.two_factor_enabled");
+  });
+});
+
+describe("codes by email or text (D-030)", () => {
+  const email = "codes@example.com";
+  const cookieOf = (h: Headers) => h.getSetCookie().map((c) => c.split(";")[0]).join("; ");
+
+  async function pendingSignIn(extra: Record<string, string> = {}) {
+    const res = await auth.api.signInEmail({ body: { email, password }, returnHeaders: true });
+    expect(res.response).toMatchObject({ twoFactorRedirect: true });
+    return new Headers({ cookie: cookieOf(res.headers), ...extra });
+  }
+
+  it("signs in with a texted code, and only to a way the person turned on", async () => {
+    await signUp(email, "student");
+    await auth.api.verifyEmail({ query: { token: linkFrom(outbox.at(-1)).searchParams.get("token")! } });
+    const id = await userId(email);
+    const first = await auth.api.signInEmail({ body: { email, password }, returnHeaders: true });
+    await auth.api.enableTwoFactor({ body: { password, method: "otp" }, headers: new Headers({ cookie: cookieOf(first.headers) }) });
+    await db.update(users).set({ mfaSms: true, phoneNumber: "+61412345678", phoneVerifiedAt: new Date() }).where(eq(users.id, id));
+
+    // The sign-in page asks which ways are available.
+    const headers = await pendingSignIn();
+    const res = await auth.handler(new Request("http://localhost:3000/api/auth/two-factor/methods", { headers }));
+    expect(await res.json()).toEqual({ app: false, email: null, sms: "04•• ••• 678" });
+
+    // Email wasn't turned on, so asking for an email code sends nothing.
+    outbox.length = 0;
+    await auth.api.sendTwoFactorOTP({ body: {}, headers: new Headers({ cookie: headers.get("cookie")!, "x-studynest-code-channel": "email" }) });
+    expect(outbox).toHaveLength(0);
+
+    texts.length = 0;
+    await auth.api.sendTwoFactorOTP({ body: {}, headers: new Headers({ cookie: headers.get("cookie")!, "x-studynest-code-channel": "sms" }) });
+    expect(texts).toHaveLength(1);
+    expect(texts[0]!.to).toBe("+61412345678");
+    const code = /(\d{6})/.exec(texts[0]!.body)![1]!;
+    expect(await errorCode(auth.api.verifyTwoFactorOTP({ body: { code: code === "000000" ? "111111" : "000000" }, headers }))).toMatch(/INVALID|code/i);
+    const ok = await auth.api.verifyTwoFactorOTP({ body: { code }, headers });
+    expect(ok.token).toBeTruthy();
+  });
+
+  it("emails a code once email codes are on", async () => {
+    await db.update(users).set({ mfaEmail: true }).where(eq(users.id, await userId(email)));
+    const headers = await pendingSignIn();
+    outbox.length = 0;
+    await auth.api.sendTwoFactorOTP({ body: {}, headers: new Headers({ cookie: headers.get("cookie")!, "x-studynest-code-channel": "email" }) });
+    expect(outbox).toHaveLength(1);
+    expect(outbox[0]!.subject).toMatch(/^\d{6} is your StudyNest sign-in code$/);
+  });
+
+  it("never sends codes to someone who only uses an authenticator app", async () => {
+    const res = await auth.api.signInEmail({ body: { email: "verify@example.com", password: "a brand new long password" }, returnHeaders: true });
+    const cookie = cookieOf(res.headers);
+    outbox.length = 0;
+    texts.length = 0;
+    await auth.api.sendTwoFactorOTP({ body: {}, headers: new Headers({ cookie, "x-studynest-code-channel": "email" }) });
+    expect(outbox).toHaveLength(0);
+    expect(texts).toHaveLength(0);
   });
 });
 
