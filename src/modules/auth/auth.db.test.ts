@@ -255,3 +255,42 @@ describe("CAPTCHA when switched on (D-031)", () => {
     expect(await signInRes.text()).not.toContain("MISSING_RESPONSE");
   });
 });
+
+describe("your account details (D-032)", () => {
+  it("browsers can't call the raw account-change endpoints", async () => {
+    for (const path of ["/update-user", "/change-email", "/change-password"]) {
+      const res = await auth.handler(
+        new Request(`http://localhost:3000/api/auth${path}`, { method: "POST", headers: { "content-type": "application/json", origin: "http://localhost:3000" }, body: "{}" }),
+      );
+      expect(res.status).toBe(404);
+    }
+  });
+
+  it("an email change is approved from the current inbox first", async () => {
+    const email = "mover@example.com";
+    await signUp(email, "student");
+    await db.update(users).set({ emailVerified: true }).where(eq(users.email, email));
+    const signIn = await auth.api.signInEmail({ body: { email, password }, returnHeaders: true });
+    const headers = new Headers({ cookie: signIn.headers.getSetCookie().map((c) => c.split(";")[0]).join("; ") });
+    outbox.length = 0;
+    await auth.api.changeEmail({ body: { newEmail: "moved@example.com", callbackURL: "/account" }, headers });
+    expect(outbox).toHaveLength(1);
+    expect(outbox[0]!.to).toBe(email);
+    expect(outbox[0]!.subject).toMatch(/Confirm your new StudyNest email/);
+    expect(outbox[0]!.text).toContain("moved@example.com");
+    const [row] = await db.select({ email: users.email }).from(users).where(eq(users.email, email));
+    expect(row).toBeDefined(); // unchanged until confirmed
+  });
+
+  it("names can change, except once matched to ID", async () => {
+    const { changeName, nameLocked } = await import("./account");
+    const { hostProfiles } = await import("@/db/schema");
+    const id = await userId("mover@example.com");
+    expect(await changeName(db, id, "  Robin   Mover ")).toBe("Robin Mover");
+    await expect(changeName(db, id, "visit www.scam.example")).rejects.toThrow(/only use letters/);
+    await expect(changeName(db, id, "R")).rejects.toThrow(/full name/);
+    await db.insert(hostProfiles).values({ userId: id, status: "approved" });
+    expect(await nameLocked(db, id)).toBe(true);
+    await expect(changeName(db, id, "Someone Else")).rejects.toThrow(/checked against your ID/);
+  });
+});

@@ -1,4 +1,6 @@
 import Link from "next/link";
+import { hasStudentPhoto } from "@/modules/students/student-photo";
+import { Icon } from "@/components/app/icons";
 import { notFound } from "next/navigation";
 import { Suspense } from "react";
 import { PageHeader } from "@/components/app/app-shell";
@@ -57,6 +59,7 @@ async function BookingView({ params, searchParams }: PageProps<"/bookings/[id]">
   const offline = b.paymentMethod !== "card";
   const changes = await changesForBooking(getDb(), b.id);
   const pendingChanges = changes.filter((c) => c.status === "proposed");
+  const studentPhoto = role !== "student" && b.status !== "cancelled" && (await hasStudentPhoto(getDb(), b.studentId));
   const back = role === "host" ? "/host/bookings" : role === "student" ? "/student/bookings" : "/admin/bookings";
 
   return (
@@ -80,6 +83,21 @@ async function BookingView({ params, searchParams }: PageProps<"/bookings/[id]">
         {q.reviewed && <Alert tone="info">Thanks for your review. It will show once the other person has reviewed too, or 14 days after the stay.</Alert>}
         {q.problem && <Alert tone="info">Thanks for telling us. Our team will be in touch. If anyone is in danger, call 000.</Alert>}
       </div>
+
+      {role !== "student" && (
+        <div className="mb-6 flex items-center gap-4 rounded-2xl border border-zinc-200 bg-surface p-4 shadow-sm">
+          {studentPhoto ? (
+            // eslint-disable-next-line @next/next/no-img-element
+            <img src={`/api/student-photos/${encodeURIComponent(b.studentId)}`} alt={`Photo of ${data.studentName}`} className="size-14 shrink-0 rounded-full object-cover" />
+          ) : (
+            <span className="flex size-14 shrink-0 items-center justify-center rounded-full bg-brand-50 text-brand-700" aria-hidden><Icon name="user" className="size-7" /></span>
+          )}
+          <div>
+            <p className="text-sm text-zinc-500">Student</p>
+            <p className="font-semibold text-zinc-900">{data.studentName}</p>
+          </div>
+        </div>
+      )}
 
       <p role="note" className="mb-6 rounded-xl border-2 border-amber-400 bg-amber-50 p-4 text-amber-950">
         <strong>Test mode.</strong> Payments use Stripe&apos;s test system, so no real money moves. Use Stripe&apos;s test card 4242 4242 4242 4242.

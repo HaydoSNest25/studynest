@@ -133,3 +133,21 @@ describe("bookings", () => {
     expect((await db.select().from(bookings).where(eq(bookings.id, id)))[0]!.payerName).toBeNull();
   });
 });
+
+describe("student photo (D-032)", () => {
+  it("hosts see it only once they have a booking with the student; staff and the student always", async () => {
+    const { studentPhotoForViewer } = await import("@/modules/students/student-photo");
+    const { studentProfiles } = await import("@/db/schema");
+    await db.insert(studentProfiles).values({ userId: "stu" }).onConflictDoNothing();
+    await db.update(studentProfiles).set({ photoKey: "students/x.jpg" }).where(eq(studentProfiles.userId, "stu"));
+    await db.update(bookings).set({ status: "cancelled" }).where(eq(bookings.studentId, "stu"));
+    const hostView = () => studentPhotoForViewer(db, "stu", { id: "host1", roles: ["host"] });
+    expect(await hostView()).toBeNull();
+    expect(await studentPhotoForViewer(db, "stu", { id: "stu", roles: ["student"] })).toBe("students/x.jpg");
+    expect(await studentPhotoForViewer(db, "stu", { id: "staff", roles: ["staff"] })).toBe("students/x.jpg");
+    expect(await studentPhotoForViewer(db, "stu", { id: "other", roles: ["student"] })).toBeNull();
+    expect(await studentPhotoForViewer(db, "stu", null)).toBeNull();
+    await book(20);
+    expect(await hostView()).toBe("students/x.jpg");
+  });
+});

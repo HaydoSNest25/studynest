@@ -14,6 +14,9 @@ import { agreementForApplication } from "@/modules/agreements/agreements";
 import { listBookingsForStudent } from "@/modules/bookings/bookings";
 import { finishStays } from "@/modules/stays/stays";
 import { STUDENT_SECTION_INFO, STUDY_TYPES } from "./labels";
+import { ProfilePhotoUploader } from "@/components/photos/profile-photo-uploader";
+import { photoStore } from "@/modules/photos/store";
+import { deleteStudentPhoto, uploadStudentPhoto } from "./actions";
 
 const longDate = (iso: string) => new Intl.DateTimeFormat("en-AU", { day: "numeric", month: "long", year: "numeric", timeZone: "UTC" }).format(new Date(`${iso}T00:00:00Z`));
 
@@ -48,6 +51,8 @@ async function Overview({ searchParams }: PageProps<"/student">) {
   const done = STUDENT_SECTIONS.filter((s) => state.sections[s]).length;
   const first = (state.personal.givenName ?? me.name).split(" ")[0];
   const s = state.student;
+  const photoKey = s?.photoKey ?? null;
+  const photosOn = Boolean(photoStore());
   return (
     <>
       <PageHeader
@@ -147,6 +152,36 @@ async function Overview({ searchParams }: PageProps<"/student">) {
           })}
         </ol>
       </Panel>
+
+      {s && (
+        <Panel className="mb-6" title="Your photo" icon="user" id="your-photo">
+          <div className="flex flex-col gap-5 sm:flex-row sm:items-center">
+            {photoKey ? (
+              // eslint-disable-next-line @next/next/no-img-element
+              <img src={`/api/student-photos/${encodeURIComponent(me.id)}?v=${encodeURIComponent(photoKey.slice(-12))}`} alt="Your profile photo" className="size-20 shrink-0 rounded-full object-cover" />
+            ) : (
+              <span className="flex size-20 shrink-0 items-center justify-center rounded-full bg-brand-50 text-brand-700"><Icon name="user" className="size-9" /></span>
+            )}
+            <div className="min-w-0 flex-1">
+              <p className="mb-3 text-sm text-zinc-600">
+                Optional. Hosts see your photo only after you both sign an agreement, so it never affects who gets offered a room. Our team can see it too.
+              </p>
+              {photosOn ? (
+                <div className="flex flex-wrap items-center gap-3">
+                  <ProfilePhotoUploader hasPhoto={Boolean(photoKey)} upload={uploadStudentPhoto} />
+                  {photoKey && (
+                    <form action={deleteStudentPhoto}>
+                      <button type="submit" className="text-sm font-medium text-red-700 hover:underline">Remove photo</button>
+                    </form>
+                  )}
+                </div>
+              ) : (
+                <p className="text-sm text-zinc-500">Photo uploads aren&apos;t switched on yet.</p>
+              )}
+            </div>
+          </div>
+        </Panel>
+      )}
 
       {s && (state.sections.study || state.sections.needs) && (
         <Panel title="What we'll match you on" icon="sparkle" className="mb-6">

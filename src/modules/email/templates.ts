@@ -38,6 +38,31 @@ export function passwordResetEmail(to: string, name: string, url: string): Email
   );
 }
 
+export function changeEmailConfirmationEmail(to: string, name: string, newEmail: string, url: string): Email {
+  return linkEmail(
+    to,
+    name,
+    "Confirm your new StudyNest email address",
+    `Someone asked to change the email address on your StudyNest account to ${newEmail}.`,
+    "Yes, change my email",
+    url,
+    "This link expires in 1 hour. After you confirm, we'll send a link to the new address to finish. If it wasn't you, ignore this email, change your password and contact us.",
+  );
+}
+
+/** A heads-up after account changes, so a person learns quickly if it wasn't them. */
+export function accountChangedEmail(to: string, name: string, what: string, accountUrl: string): Email {
+  return linkEmail(
+    to,
+    name,
+    `Your StudyNest ${what} was changed`,
+    `Your StudyNest ${what} was just changed.`,
+    "Review your account",
+    accountUrl,
+    "If this was you, there's nothing to do. If it wasn't, reset your password straight away and contact us.",
+  );
+}
+
 export function signInCodeEmail(to: string, name: string, code: string): Email {
   return {
     to,
