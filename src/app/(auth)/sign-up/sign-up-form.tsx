@@ -45,14 +45,22 @@ export function SignUpForm() {
   return (
     <form onSubmit={onSubmit} noValidate={false}>
       {error && <Alert>{error}</Alert>}
-      <fieldset className="mb-4">
-        <legend className="mb-1 text-sm font-medium">I am</legend>
-        <label className="mr-6 text-base">
-          <input type="radio" name="accountType" value="student" defaultChecked className="mr-2" />a student
-        </label>
-        <label className="text-base">
-          <input type="radio" name="accountType" value="host" className="mr-2" />a host with a room
-        </label>
+      <fieldset className="mb-5">
+        <legend className="mb-2 text-sm font-medium">I am</legend>
+        <div className="grid grid-cols-2 gap-3">
+          {[
+            { value: "student", label: "a student", hint: "Looking for a room" },
+            { value: "host", label: "a host with a room", hint: "Sharing my home" },
+          ].map((o) => (
+            <label key={o.value} className="flex cursor-pointer items-start gap-2 rounded-2xl border border-zinc-200 p-3 transition hover:border-brand-300 has-[:checked]:border-brand-600 has-[:checked]:bg-brand-50 has-[:focus-visible]:ring-2 has-[:focus-visible]:ring-brand-600">
+              <input type="radio" name="accountType" value={o.value} defaultChecked={o.value === "student"} className="mt-1 accent-brand-600" />
+              <span>
+                <span className="block font-semibold leading-snug">{o.label}</span>
+                <span className="text-xs text-zinc-600">{o.hint}</span>
+              </span>
+            </label>
+          ))}
+        </div>
       </fieldset>
       <Field label="Full name" name="name" autoComplete="name" required maxLength={100} />
       <Field label="Email" name="email" type="email" autoComplete="email" required />

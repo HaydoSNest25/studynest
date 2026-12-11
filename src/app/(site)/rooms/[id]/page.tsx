@@ -5,6 +5,7 @@ import { PhotoGallery } from "@/components/rooms/photo-gallery";
 import { PriceCheckPanel } from "@/components/rooms/price-check";
 import { priceCheck, pricePool } from "@/modules/pricing/price-check";
 import { houseRuleLines } from "@/modules/listings/house-rules";
+import { getGender, householdBlocker, HOUSEHOLD_LABEL } from "@/modules/accounts/gender";
 import { TravelPanel } from "@/components/rooms/travel-panel";
 import { BackToResults } from "@/components/rooms/search-memory";
 import { notFound } from "next/navigation";
@@ -63,7 +64,8 @@ async function Room({ params, searchParams }: PageProps<"/rooms/[id]">) {
   const l = room.listing;
   const [reviews, pool] = await Promise.all([reviewsForListing(db, l.id), pricePool(db)]);
   const price = priceCheck(l, pool);
-  const rules = houseRuleLines(l);
+  const rules = room.household !== "anyone" ? [HOUSEHOLD_LABEL[room.household], ...houseRuleLines(l)] : houseRuleLines(l);
+  const householdNo = isStudent ? householdBlocker(room.household, (await getGender(db, user!.id)).gender) : null;
   const sp = await searchParams;
   const one = (v: string | string[] | undefined) => (typeof v === "string" ? v : undefined);
   const distance = profile?.campus ? campusDistanceKm(l, profile.campus) : null;
@@ -230,7 +232,10 @@ async function Room({ params, searchParams }: PageProps<"/rooms/[id]">) {
                 <span className="flex size-14 items-center justify-center rounded-full bg-brand-50 text-brand-700"><Icon name="user" /></span>
               )}
               <div>
-                <p className="font-semibold">Hosted by {room.host.firstName ?? "a StudyNest host"}</p>
+                <p className="font-semibold">
+                  Hosted by {room.host.firstName ?? "a StudyNest host"}
+                  {room.host.pronouns && <span className="ml-1.5 text-sm font-normal text-zinc-600">({room.host.pronouns})</span>}
+                </p>
                 {room.host.since && <p className="text-sm text-zinc-500">Host since {new Intl.DateTimeFormat("en-AU", { month: "long", year: "numeric", timeZone: "Australia/Sydney" }).format(room.host.since)}</p>}
               </div>
             </div>
@@ -249,6 +254,10 @@ async function Room({ params, searchParams }: PageProps<"/rooms/[id]">) {
                 <p className="text-sm text-zinc-700">
                   You&apos;ve applied: {STATUS_LABEL[applied.status].toLowerCase()}.{" "}
                   <Link href="/student/applications" className="font-medium text-brand-700 underline">See your applications</Link>
+                </p>
+              ) : householdNo ? (
+                <p className="text-sm text-zinc-700">{householdNo}{" "}
+                  <Link href="/account/gender" className="font-medium text-brand-700 underline">Gender and pronouns</Link>
                 </p>
               ) : blockers.length ? (
                 <>

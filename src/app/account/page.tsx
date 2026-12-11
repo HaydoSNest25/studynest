@@ -99,6 +99,16 @@ async function Details({ searchParams }: Pick<PageProps<"/account">, "searchPara
         </div>
       </Panel>
 
+      <Panel title="Gender and pronouns" icon="users" className="mb-6">
+        <div className="flex flex-wrap items-center justify-between gap-4">
+          <p className="max-w-xl text-sm text-zinc-600">
+            Optional. Pronouns show next to your name. Gender is never shown to anyone; it only decides which same-gender homes you can see.
+            {user.roles.includes("host") && " Hosts also choose who can live in their home here."}
+          </p>
+          <Link href="/account/gender" className="rounded-md px-4 py-2 text-sm font-medium text-brand-700 ring-1 ring-brand-200 hover:bg-brand-50">Edit</Link>
+        </div>
+      </Panel>
+
       <Panel title="Security" icon="shield" className="mb-6">
         <div className="flex flex-wrap items-center justify-between gap-4">
           <div>

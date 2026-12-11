@@ -17,6 +17,7 @@ import { Pagination } from "@/components/pagination";
 import { AutoSubmitSelect } from "@/components/auto-submit";
 import { MapConsent } from "@/components/maps/map-consent";
 import { getStudentProfile, listCampuses } from "@/modules/students/profile";
+import { getGender } from "@/modules/accounts/gender";
 import { pinsFor } from "@/modules/maps/maps";
 import { mapsBrowserKey } from "@/modules/maps/server";
 
@@ -107,7 +108,9 @@ async function Results({ searchParams }: PageProps<"/rooms">) {
   const filters = !searched && profile?.student ? filtersFromProfile(profile.student, profile.campus) : parseFilters(params);
   const [campusRows, towns] = await Promise.all([listCampuses(db), liveTowns(db)]);
   const campus = filters.campus ? campusRows.find((c) => c.id === filters.campus) ?? null : null;
-  const found = await searchPage(db, filters, { student: profile?.student ?? null, campus, viewerId: isStudent ? user!.id : null, page: pageFrom(params.page) });
+  // Students only see homes whose household rule includes them (D-055).
+  const viewerGender = isStudent ? (await getGender(db, user!.id)).gender : undefined;
+  const found = await searchPage(db, filters, { student: profile?.student ?? null, campus, viewerId: isStudent ? user!.id : null, viewerGender, page: pageFrom(params.page) });
   const extra: Record<string, string> = mapView ? { view: "map" } : {};
   const back = roomsHref(filters, { ...extra, ...(found.page > 1 ? { page: String(found.page) } : {}) });
   const pins = pinsFor([...found.featured, ...found.results].map((r) => r.listing));

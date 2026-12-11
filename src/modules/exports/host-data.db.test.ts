@@ -23,7 +23,7 @@ describe("download my data", () => {
     await sendMessage(db, { id: "staff1", roles: ["staff"] }, c.id, "An answer");
     const data = (await personalDataExport(db, "host1"))!;
     expect(data.account).toMatchObject({ email: "host1@example.com" });
-    expect(data.personalDetails).toEqual({ givenName: "Ann", familyName: "Host", phone: "0412345678" });
+    expect(data.personalDetails).toEqual({ givenName: "Ann", familyName: "Host", phone: "0412345678", gender: null, genderDescribed: null, pronouns: null });
     expect(data.hosting).toMatchObject({ about: "Hi", hasProfilePhoto: true, status: "approved" });
     expect(data.listings).toEqual([expect.objectContaining({ title: "Sunny room", streetAddress: "1 Main St", photos: 0 })]);
     expect(data.conversations[0]!.messages).toEqual([

@@ -285,6 +285,10 @@ function YourProfile(props: { hostId: string; firstName: string; host: HostRow; 
           )}
         </div>
       </div>
+      <p className="mt-4 text-sm text-zinc-600">
+        Want a women-only or same-gender household, or to add your pronouns?{" "}
+        <Link href="/account/gender#household" className="font-medium text-brand-700 underline">Gender, pronouns and household</Link>
+      </p>
     </Panel>
   );
 }

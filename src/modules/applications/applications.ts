@@ -4,6 +4,7 @@
 // documents, income amounts, phone, email or emergency contact. Applications open a
 // conversation with the host (contact details hidden until a stay is agreed).
 import { enforce } from "@/modules/security/limits";
+import { getGender, householdBlocker } from "@/modules/accounts/gender";
 import { and, count, desc, eq, inArray } from "drizzle-orm";
 import { z } from "zod";
 import type { Database } from "@/db/client";
@@ -64,6 +65,8 @@ export async function applyForRoom(db: Database, student: Viewer, input: ApplyIn
   if (!room) throw new ApplicationError("That room isn't available any more.");
   const l = room.listing;
   if (l.hostId === student.id) throw new ApplicationError("That's your own room.");
+  const householdNo = householdBlocker(room.household, (await getGender(db, student.id)).gender);
+  if (householdNo) throw new ApplicationError(householdNo);
   const blockers = await applyBlockers(db, student.id, now);
   if (blockers.length) throw new ApplicationError(`Before you apply: ${blockers.map((b) => b.text.toLowerCase()).join(" and ")}.`);
   if (input.moveInOn < today(now)) throw new ApplicationError("Choose a move-in date from today on.");
@@ -195,7 +198,7 @@ export async function applicationForHost(db: Database, hostId: string, id: numbe
   if (!row || row.hostId !== hostId) return null;
   const a = row.a;
   const [s] = await db
-    .select({ p: studentProfiles, givenName: profiles.givenName, campus: campuses })
+    .select({ p: studentProfiles, givenName: profiles.givenName, pronouns: profiles.pronouns, campus: campuses })
     .from(studentProfiles)
     .leftJoin(profiles, eq(profiles.userId, studentProfiles.userId))
     .leftJoin(campuses, eq(campuses.id, studentProfiles.campusId))
@@ -211,6 +214,7 @@ export async function applicationForHost(db: Database, hostId: string, id: numbe
     rent,
     student: {
       firstName: s?.givenName ?? "Student",
+      pronouns: s?.pronouns ?? null,
       about: p?.about ?? null,
       studyType: p?.studyType ?? null,
       course: p?.course ?? null,

@@ -6,6 +6,8 @@
 - Batch B: landing page redesign with Unsplash photos, photo heroes on Students/Hosts, About page,
   Careers (public list + job page + apply form, Admin > Careers, D-054, migration 0039), sitemap now
   lists About/Careers/Rooms/Support and open jobs, footer links About and Careers.
+- PR 42 (batch B) merged. Then: gender, pronouns and same-gender households (D-055, migration 0040)
+  and the sign-in/sign-up redesign (split photo layout, AuthCard in src/components/form.tsx).
 - Next: supply analytics (heat map, state/region/campus, charts, export), then batch C (staff levels,
   task assignment, de-identified export), batch D (chat, ad slots, affiliates, reviews + references),
   languages (Google Cloud Translation, free tier, Hayden approved).

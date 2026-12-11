@@ -35,7 +35,7 @@ export async function personalDataExport(db: Database, userId: string, now = new
   if (!user) return null;
   const [roles, [profile], [host], myListings, checks, [idCheck], [payout], ids, convos, money, proofs, [student]] = await Promise.all([
     db.select({ role: userRoles.role, grantedAt: userRoles.grantedAt }).from(userRoles).where(eq(userRoles.userId, userId)),
-    db.select({ givenName: profiles.givenName, familyName: profiles.familyName, phone: profiles.phone }).from(profiles).where(eq(profiles.userId, userId)),
+    db.select({ givenName: profiles.givenName, familyName: profiles.familyName, phone: profiles.phone, gender: profiles.gender, genderDescribed: profiles.genderDescribed, pronouns: profiles.pronouns }).from(profiles).where(eq(profiles.userId, userId)),
     db.select().from(hostProfiles).where(eq(hostProfiles.userId, userId)),
     db.select().from(listings).where(eq(listings.hostId, userId)).orderBy(asc(listings.id)),
     db

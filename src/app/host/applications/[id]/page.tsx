@@ -57,7 +57,7 @@ async function Application({ params, searchParams }: PageProps<"/host/applicatio
   const field = "block w-full rounded-md border border-zinc-300 bg-surface px-3 py-2";
   return (
     <>
-      <h1 className="mt-4 mb-1 font-display text-2xl font-bold tracking-tight sm:text-3xl">{s.firstName} wants to stay in {view.title}</h1>
+      <h1 className="mt-4 mb-1 font-display text-2xl font-bold tracking-tight sm:text-3xl">{s.firstName}{s.pronouns && <span className="ml-2 align-middle text-base font-normal text-zinc-600">({s.pronouns})</span>} wants to stay in {view.title}</h1>
       <p className="mb-4 text-zinc-600">{STATUS_LABEL[a.status]} · From {longDate(a.moveInOn)} for {a.weeks} weeks · {formatAud(a.weeklyPriceCents)} a week</p>
       <div className="mb-6 space-y-3">
         {typeof q.error === "string" && <Alert>{q.error}</Alert>}
