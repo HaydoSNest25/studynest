@@ -32,7 +32,8 @@ export function hostDashboard(input: { listings: ListingSummary[]; rates: FeeRat
   };
 }
 
-export type JourneyStep = { key: string; label: string; detail: string; state: "done" | "current" | "upcoming" };
+import type { JourneyStep } from "@/components/app/journey";
+export type { JourneyStep };
 
 /**
  * The host's whole path from sign-up to getting paid, as one timeline. Optional
