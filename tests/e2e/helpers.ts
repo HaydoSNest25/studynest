@@ -25,7 +25,7 @@ export async function signUpConfirmed(
 ) {
   const email = uniqueEmail(name.split(" ")[0]!.toLowerCase());
   await page.goto("/sign-up");
-  await page.getByLabel(type).check();
+  await page.getByRole("radio", { name: type === "a student" ? /^Student/ : /^Host/ }).check();
   await page.getByLabel("Full name").fill(name);
   await page.getByLabel("Email").fill(email);
   await page.getByLabel("Password").fill(password);

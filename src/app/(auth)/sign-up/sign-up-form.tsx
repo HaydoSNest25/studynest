@@ -46,17 +46,17 @@ export function SignUpForm() {
     <form onSubmit={onSubmit} noValidate={false}>
       {error && <Alert>{error}</Alert>}
       <fieldset className="mb-5">
-        <legend className="mb-2 text-sm font-medium">I am</legend>
+        <legend className="mb-2 text-sm font-medium">I&apos;m signing up as a</legend>
         <div className="grid grid-cols-2 gap-3">
           {[
-            { value: "student", label: "a student", hint: "Looking for a room" },
-            { value: "host", label: "a host with a room", hint: "Sharing my home" },
+            { value: "student", label: "Student", hint: "I'm looking for a room" },
+            { value: "host", label: "Host", hint: "I have a room to share" },
           ].map((o) => (
-            <label key={o.value} className="flex cursor-pointer items-start gap-2 rounded-2xl border border-zinc-200 p-3 transition hover:border-brand-300 has-[:checked]:border-brand-600 has-[:checked]:bg-brand-50 has-[:focus-visible]:ring-2 has-[:focus-visible]:ring-brand-600">
+            <label key={o.value} className="flex cursor-pointer items-start gap-2.5 rounded-2xl border border-zinc-200 p-3 transition hover:border-brand-300 has-[:checked]:border-brand-600 has-[:checked]:bg-brand-50 has-[:focus-visible]:ring-2 has-[:focus-visible]:ring-brand-600">
               <input type="radio" name="accountType" value={o.value} defaultChecked={o.value === "student"} className="mt-1 accent-brand-600" />
               <span>
-                <span className="block font-semibold leading-snug">{o.label}</span>
-                <span className="text-xs text-zinc-600">{o.hint}</span>
+                <span className="block font-semibold">{o.label}</span>
+                <span className="block text-sm leading-snug text-zinc-600">{o.hint}</span>
               </span>
             </label>
           ))}

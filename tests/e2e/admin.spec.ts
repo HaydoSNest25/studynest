@@ -68,6 +68,20 @@ test("an admin sets up an authenticator, then works an enquiry", async ({ page }
     const axe = await new AxeBuilder({ page }).withTags(["wcag2a", "wcag2aa", "wcag21a", "wcag21aa", "wcag22aa"]).analyze();
     expect(axe.violations.map((v) => `${scheme}: ${v.id} ${v.nodes.map((n) => n.target.join(" ")).join(", ")}`)).toEqual([]);
   }
+
+  // Supply and demand: filters, tables and exports, accessible in both modes.
+  await page.goto("/admin/supply?state=NSW");
+  await expect(page.getByRole("heading", { name: "New South Wales" })).toBeVisible();
+  await expect(page.getByRole("heading", { name: /^Towns/ })).toBeVisible();
+  const csv = await page.request.get("/admin/supply/export?view=towns");
+  expect(csv.status()).toBe(200);
+  expect(await csv.text()).toContain("Students looking");
+  for (const scheme of ["light", "dark"] as const) {
+    await page.emulateMedia({ colorScheme: scheme, reducedMotion: "reduce" });
+    const axe = await new AxeBuilder({ page }).exclude("iframe").withTags(["wcag2a", "wcag2aa", "wcag21a", "wcag21aa", "wcag22aa"]).analyze();
+    expect(axe.violations.map((v) => `supply ${scheme}: ${v.id} ${v.nodes.map((n) => n.target.join(" ")).join(", ")}`)).toEqual([]);
+  }
+  await page.goto("/admin");
   await page.emulateMedia({ colorScheme: "light" });
 
   // Quick search: suggestions as you type, then straight to the record.

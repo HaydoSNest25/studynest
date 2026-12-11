@@ -22,7 +22,7 @@ const uniqueEmail = (label: string) => `${label}-${Date.now()}-${Math.floor(Math
 
 async function signUp(page: Page, email: string, type: "a student" | "a host with a room") {
   await page.goto("/sign-up");
-  await page.getByLabel(type).check();
+  await page.getByRole("radio", { name: type === "a student" ? /^Student/ : /^Host/ }).check();
   await page.getByLabel("Full name").fill("Casey Tester");
   await page.getByLabel("Email").fill(email);
   await page.getByLabel("Password").fill(password);

@@ -2,6 +2,17 @@
 
 Newest first. Each entry: date, decision, who approved, why, cost.
 
+## D-056 · 11 Dec 2026 · Supply and demand analytics (Hayden asked)
+- Admin > Supply and demand (staff job "campuses") replaces Supply by town: filters by state, town,
+  status; KPI tiles; a Google Maps heat map (circle per town, size = activity, colour = gap) in the
+  same-origin map frame; top shortage towns; by-state table; 12-week growth charts; town and campus
+  tables; CSV export for towns and campuses (logged in the activity log).
+- "Students looking" = active student profiles naming a town with no current booking. Campus supply
+  = live places within 10 km straight line. Status: shortage (2+ students per place or none), tight,
+  balanced, surplus, no activity. State comes from postcode (towns without one show as "No postcode").
+- Only counts and town centres rounded to about 1 km; no people or homes. The heat map uses the
+  existing browser key (Dynamic Maps free tier), staff-only.
+
 ## D-055 · 11 Dec 2026 · Gender, pronouns and same-gender households (Hayden decided)
 - No law requires us to collect age or sex. Age: students tick 18+, hosts are age-checked by Stripe
   Identity; no date of birth is stored.
