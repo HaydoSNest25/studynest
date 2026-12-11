@@ -40,8 +40,9 @@ D-030 sign-in codes by app, text (Twilio) or email (migration 0028): `src/module
 `src/modules/sms`, Account > Sign-in security, sign-in screen `/sign-in/two-factor`.
 D-031 CAPTCHA (Cloudflare Turnstile, optional env).
 D-032 account management (`src/app/account/account-forms.tsx`, `src/modules/auth/account.ts`) and student photos (migration 0029).
+D-033 branded email frame (`src/modules/email/layout.ts`, logo inline via Resend content_id).
 Hayden's 11 Dec list still to build, in order:
-branded emails, data download and
+data download and
 deletion requests, email alerts, accessibility (text size, contrast) and speed, logo shimmer loading
 screen, student/host design pass, error monitoring, backup guide, draft privacy policy and terms.
 M25: student overview `/student` has a "What's next" panel (offer to sign, first rent to pay, current

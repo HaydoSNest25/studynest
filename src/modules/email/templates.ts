@@ -10,7 +10,7 @@ function linkEmail(to: string, name: string, subject: string, intro: string, act
     to,
     subject,
     text: `Hi ${name},\n\n${intro}\n\n${url}\n\n${outro}\n\nStudyNest`,
-    html: `<p>Hi ${safeName},</p><p>${intro}</p><p><a href="${safeUrl}">${action}</a></p><p>${outro}</p><p>StudyNest</p>`,
+    html: `<p>Hi ${safeName},</p><p>${escapeHtml(intro)}</p><p><a href="${safeUrl}">${escapeHtml(action)}</a></p><p>${escapeHtml(outro)}</p><p>StudyNest</p>`,
   };
 }
 
@@ -121,7 +121,7 @@ export function hostDecisionEmail(
   return {
     ...email,
     text: email.text.replace(`${content.intro}\n\n`, `${content.intro}${noteText}\n\n`),
-    html: email.html.replace(`<p>${content.intro}</p>`, `<p>${escapeHtml(content.intro)}</p>${noteHtml}`),
+    html: email.html.replace(`<p>${escapeHtml(content.intro)}</p>`, `<p>${escapeHtml(content.intro)}</p>${noteHtml}`),
   };
 }
 
