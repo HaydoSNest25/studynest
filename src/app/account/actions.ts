@@ -1,0 +1,83 @@
+"use server";
+// Changing your own name, email and password (D-032). Every change re-checks who is
+// signed in; email and password changes also need the current password.
+import { isAPIError } from "better-auth/api";
+import { revalidatePath } from "next/cache";
+import { getDb } from "@/db";
+import { siteConfig } from "@/lib/site";
+import { AccountError, changeName } from "@/modules/auth/account";
+import { authErrorMessage } from "@/modules/auth/messages";
+import { getAuthSystem, requireUser, sessionHeaders } from "@/modules/auth/server";
+import { auditLog } from "@/db/schema";
+import { emailSender } from "@/modules/email/server";
+import { accountChangedEmail } from "@/modules/email/templates";
+
+export type AccountState = { error?: string; ok?: string; attempt: number } | null;
+
+const audit = (userId: string, action: string) => getDb().insert(auditLog).values({ actorUserId: userId, action, entityType: "user", entityId: userId });
+const str = (form: FormData, key: string) => String(form.get(key) ?? "").trim();
+const next = (previous: AccountState) => (previous?.attempt ?? 0) + 1;
+
+function friendly(error: unknown): string | null {
+  if (error instanceof AccountError) return error.message;
+  if (isAPIError(error)) {
+    if (error.message === "Email is the same") return "That's already your email address.";
+    return authErrorMessage({ code: (error.body as { code?: string } | undefined)?.code, status: error.statusCode, message: error.message });
+  }
+  return null;
+}
+
+async function notify(to: string, name: string, what: string) {
+  await emailSender("Account change email not sent")?.(accountChangedEmail(to, name, what, new URL("/account", siteConfig().url).toString())).catch(() => {});
+}
+
+export async function changeNameAction(previous: AccountState, form: FormData): Promise<AccountState> {
+  const me = await requireUser({ allowMissingTwoFactor: true });
+  try {
+    await changeName(getDb(), me.id, str(form, "name"));
+  } catch (error) {
+    const message = friendly(error);
+    if (message) return { error: message, attempt: next(previous) };
+    throw error;
+  }
+  revalidatePath("/account");
+  return { ok: "Name saved.", attempt: next(previous) };
+}
+
+export async function changeEmailAction(previous: AccountState, form: FormData): Promise<AccountState> {
+  const me = await requireUser({ allowMissingTwoFactor: true });
+  const newEmail = str(form, "email").toLowerCase();
+  if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(newEmail) || newEmail.length > 254) return { error: "That doesn't look like an email address.", attempt: next(previous) };
+  try {
+    const { auth } = getAuthSystem();
+    const headers = await sessionHeaders();
+    await auth.api.verifyPassword({ body: { password: str(form, "password") }, headers });
+    await auth.api.changeEmail({ body: { newEmail, callbackURL: "/account?email=changed" }, headers });
+  } catch (error) {
+    const message = friendly(error);
+    if (message) return { error: message, attempt: next(previous) };
+    throw error;
+  }
+  await audit(me.id, "account.email_change_requested");
+  // Same message whether or not the new address is taken, so this can't find other people's accounts.
+  return { ok: `We've emailed ${me.email}. Click the link there to approve the change, then confirm from the new address.`, attempt: next(previous) };
+}
+
+export async function changePasswordAction(previous: AccountState, form: FormData): Promise<AccountState> {
+  const me = await requireUser({ allowMissingTwoFactor: true });
+  const newPassword = String(form.get("newPassword") ?? "");
+  if (newPassword !== String(form.get("confirmPassword") ?? "")) return { error: "The new passwords don't match.", attempt: next(previous) };
+  try {
+    await getAuthSystem().auth.api.changePassword({
+      body: { currentPassword: String(form.get("currentPassword") ?? ""), newPassword, revokeOtherSessions: true },
+      headers: await sessionHeaders(),
+    });
+  } catch (error) {
+    const message = friendly(error);
+    if (message) return { error: message, attempt: next(previous) };
+    throw error;
+  }
+  await audit(me.id, "account.password_changed");
+  await notify(me.email, me.name, "password");
+  return { ok: "Password changed. You've been signed out on your other devices.", attempt: next(previous) };
+}

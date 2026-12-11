@@ -9,6 +9,8 @@ import { getDb } from "@/db";
 import { accountNumberOf } from "@/modules/accounts/accounts";
 import type { Role } from "@/modules/auth/roles";
 import { SignOutButtons } from "./sign-out-buttons";
+import { EmailForm, NameForm, PasswordForm } from "./account-forms";
+import { nameLocked } from "@/modules/auth/account";
 
 export const metadata: Metadata = { title: "Your account · StudyNest" };
 
@@ -48,13 +50,15 @@ function Shortcut({ href, icon, title, text }: { href: string; icon: "home" | "g
 
 async function Details({ searchParams }: Pick<PageProps<"/account">, "searchParams">) {
   const user = await requireUser();
-  const { denied } = await searchParams;
+  const { denied, email: emailChanged } = await searchParams;
+  const locked = await nameLocked(getDb(), user.id);
   const first = user.name.split(" ")[0];
   const accountNumber = await accountNumberOf(getDb(), user.id);
   return (
     <>
       <PageHeader title={`Hi ${first}`} intro="Your account details and security." />
       {denied && <Alert>You don&apos;t have access to that page.</Alert>}
+      {emailChanged && <div className="mb-6"><Alert tone="info">Your email address is updated. Use it next time you sign in.</Alert></div>}
 
       {(user.roles.includes("host") || user.roles.includes("student") || user.roles.some((r) => r === "staff" || r === "admin")) && (
         <div className="mb-6 grid gap-4 sm:grid-cols-2">
@@ -70,13 +74,19 @@ async function Details({ searchParams }: Pick<PageProps<"/account">, "searchPara
         </div>
       )}
 
-      <Panel title="Profile" icon="user" className="mb-6">
+      <Panel title="Account" icon="grid" className="mb-6">
         <dl className="divide-y divide-zinc-100">
           <Row label="Account number">{accountNumber} <span className="text-sm text-zinc-500">(quote this when you contact StudyNest)</span></Row>
-          <Row label="Name">{user.name}</Row>
-          <Row label="Email">{user.email}</Row>
           <Row label="Account type">{user.roles.length ? user.roles.map((r) => roleNames[r]).join(", ") : "Not set yet. Contact StudyNest."}</Row>
         </dl>
+      </Panel>
+
+      <Panel title="Your details" icon="user" className="mb-6" id="your-details">
+        <div className="divide-y divide-zinc-100">
+          <NameForm name={user.name} locked={locked} />
+          <EmailForm email={user.email} />
+          <PasswordForm />
+        </div>
       </Panel>
 
       <Panel title="Security" icon="shield" className="mb-6">

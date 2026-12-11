@@ -2,6 +2,29 @@
 
 Newest first. Each entry: date, decision, who approved, why, cost.
 
+## D-033 · 11 Dec 2026 · Branded emails (Hayden asked)
+- Every email is wrapped in one branded frame (`src/modules/email/layout.ts`): teal header with the
+  white StudyNest mark, white card, the main link as a big teal button, a "Staying safe" note
+  (our links only go to our domain; we never ask for passwords, codes or payment outside StudyNest),
+  and a footer linking to the account page. Plain-text version gets the same footer.
+- The logo travels inside each email as an inline image (Resend `content_id`), so it shows while
+  the website is private. Brand colours are the current (not final) palette.
+- Typed-in text (names, addresses) is always escaped, so it can't turn into HTML in an email.
+
+## D-032 · 11 Dec 2026 · Account management and student photos (Hayden asked)
+- Account page: change name, email and password. Email changes are approved from the current
+  inbox first, then confirmed from the new one. Password changes sign out other devices and email
+  a heads-up. Email and password changes need the current password.
+- Names checked against ID (hosts sent for checking or approved, verified students) can only be
+  changed by staff, so nobody takes on another person's checked identity.
+- Better Auth's raw /update-user, /change-email and /change-password endpoints are closed to
+  browsers; changes go through our own pages and rules. (This also stops anyone setting an
+  arbitrary profile image link.)
+- Students can add an optional profile photo (migration 0029, student_profiles.photo_key; same
+  JPEG cleaning and private storage as host photos). Hosts see it only once they have a booking
+  with the student, never while choosing between applicants, to keep choices fair (NSW is moving
+  to ban photos in rental applications). Staff can always see it.
+
 ## D-031 · 11 Dec 2026 · CAPTCHA on sign-up, password reset and contact (Hayden: "if worthwhile")
 - Cloudflare Turnstile: free, no puzzles for most people, no tracking cookies. Checked on new
   accounts, password-reset requests and the contact form. Sign-in has none: it already has rate

@@ -10,7 +10,7 @@ function linkEmail(to: string, name: string, subject: string, intro: string, act
     to,
     subject,
     text: `Hi ${name},\n\n${intro}\n\n${url}\n\n${outro}\n\nStudyNest`,
-    html: `<p>Hi ${safeName},</p><p>${intro}</p><p><a href="${safeUrl}">${action}</a></p><p>${outro}</p><p>StudyNest</p>`,
+    html: `<p>Hi ${safeName},</p><p>${escapeHtml(intro)}</p><p><a href="${safeUrl}">${escapeHtml(action)}</a></p><p>${escapeHtml(outro)}</p><p>StudyNest</p>`,
   };
 }
 
@@ -35,6 +35,31 @@ export function passwordResetEmail(to: string, name: string, url: string): Email
     "Choose a new password",
     url,
     "This link expires in 1 hour. If it wasn't you, ignore this email and your password stays the same.",
+  );
+}
+
+export function changeEmailConfirmationEmail(to: string, name: string, newEmail: string, url: string): Email {
+  return linkEmail(
+    to,
+    name,
+    "Confirm your new StudyNest email address",
+    `Someone asked to change the email address on your StudyNest account to ${newEmail}.`,
+    "Yes, change my email",
+    url,
+    "This link expires in 1 hour. After you confirm, we'll send a link to the new address to finish. If it wasn't you, ignore this email, change your password and contact us.",
+  );
+}
+
+/** A heads-up after account changes, so a person learns quickly if it wasn't them. */
+export function accountChangedEmail(to: string, name: string, what: string, accountUrl: string): Email {
+  return linkEmail(
+    to,
+    name,
+    `Your StudyNest ${what} was changed`,
+    `Your StudyNest ${what} was just changed.`,
+    "Review your account",
+    accountUrl,
+    "If this was you, there's nothing to do. If it wasn't, reset your password straight away and contact us.",
   );
 }
 
@@ -96,7 +121,7 @@ export function hostDecisionEmail(
   return {
     ...email,
     text: email.text.replace(`${content.intro}\n\n`, `${content.intro}${noteText}\n\n`),
-    html: email.html.replace(`<p>${content.intro}</p>`, `<p>${escapeHtml(content.intro)}</p>${noteHtml}`),
+    html: email.html.replace(`<p>${escapeHtml(content.intro)}</p>`, `<p>${escapeHtml(content.intro)}</p>${noteHtml}`),
   };
 }
 

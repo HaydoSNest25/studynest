@@ -12,7 +12,8 @@ import type { Database } from "@/db/client";
 import * as schema from "@/db/schema";
 import type { AuthEnv } from "@/lib/env";
 import type { SendEmail } from "@/modules/email/send-email";
-import { existingAccountEmail, passwordResetEmail, signInCodeEmail, verificationEmail } from "@/modules/email/templates";
+import { existingAccountEmail, passwordResetEmail,
+  changeEmailConfirmationEmail, signInCodeEmail, verificationEmail } from "@/modules/email/templates";
 import type { SendSms } from "@/modules/sms/sms";
 import { CODE_CHANNEL_HEADER, codeDestination, methodsFor } from "./second-step";
 import { accountType, grantRole } from "./roles";
@@ -64,6 +65,9 @@ export function createAuth({ db, config, sendEmail, sendSms }: AuthDeps) {
     baseURL: config.baseUrl,
     trustedOrigins: [config.baseUrl],
     telemetry: { enabled: false },
+    // Account changes go through our own pages (D-032), which check the password and the
+    // rules (for example, a name matched to ID can't be changed). Not callable from browsers.
+    disabledPaths: ["/update-user", "/change-email", "/change-password"],
     database: drizzleAdapter(db, {
       provider: "pg",
       usePlural: true,
@@ -87,6 +91,13 @@ export function createAuth({ db, config, sendEmail, sendSms }: AuthDeps) {
       onPasswordReset: async ({ user }) => audit(db, "auth.password_reset", user.id),
       onExistingUserSignUp: async ({ user }) =>
         sendEmail(existingAccountEmail(user.email, user.name, `${config.baseUrl}/sign-in`)),
+    },
+    user: {
+      // Changing email (D-032): first confirmed from the current inbox, then from the new one.
+      changeEmail: {
+        enabled: true,
+        sendChangeEmailConfirmation: async ({ user, newEmail, url }) => sendEmail(changeEmailConfirmationEmail(user.email, user.name, newEmail, url)),
+      },
     },
     emailVerification: {
       sendOnSignUp: true,

@@ -102,6 +102,36 @@ test("a student turns on email codes and is asked for one at sign-in (D-030)", a
   await expect(page.getByLabel("6-digit code")).toBeVisible();
 });
 
+test("a person changes their name and password from their account (D-032)", async ({ page }) => {
+  const email = uniqueEmail("changer");
+  await signUp(page, email, "a student");
+  await confirmEmail(email);
+  await signIn(page, email);
+  await expect(page).toHaveURL(/\/account$/);
+
+  const details = page.getByRole("region", { name: "Your details" });
+  await details.getByText("Name", { exact: true }).click();
+  await details.getByLabel("Full name").fill("Casey Changed");
+  await details.getByRole("button", { name: "Save name" }).click();
+  await expect(details.getByText("Name saved.")).toBeVisible();
+
+  await details.getByText("Password", { exact: true }).click();
+  await details.getByLabel("Current password").fill(password);
+  await details.locator("input[name=newPassword]").fill("an even longer brand new password");
+  await details.getByLabel("New password again").fill("an even longer brand new password");
+  await details.getByRole("button", { name: "Change password" }).click();
+  await expect(details.getByText(/Password changed/)).toBeVisible();
+
+  await page.reload();
+  await expect(page.getByRole("heading", { name: "Hi Casey" })).toBeVisible();
+  await page.getByRole("button", { name: "Sign out", exact: true }).click();
+  await page.goto("/sign-in");
+  await page.getByLabel("Email").fill(email);
+  await page.getByLabel("Password").fill("an even longer brand new password");
+  await page.getByRole("button", { name: "Sign in" }).click();
+  await expect(page).toHaveURL(/\/account$/);
+});
+
 test("staff without an authenticator app must set one up first", async ({ page }) => {
   const email = uniqueEmail("staff");
   await signUp(page, email, "a student");

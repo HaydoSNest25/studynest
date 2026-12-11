@@ -848,6 +848,8 @@ export const studentProfiles = pgTable(
     emergencyName: text("emergency_name"),
     emergencyPhone: text("emergency_phone"),
     emergencyRelationship: text("emergency_relationship"),
+    // Profile photo (private storage key, D-032). Hosts see it only once a booking exists.
+    photoKey: text("photo_key"),
     createdAt: createdAt(),
     updatedAt: updatedAt(),
   },
