@@ -10,7 +10,7 @@ export const accountType = z.enum(["student", "host"]);
 export type AccountType = z.infer<typeof accountType>;
 
 // Staff and admin can reach other people's data, so they must use an authenticator app.
-export const PRIVILEGED_ROLES: readonly Role[] = ["staff", "admin"];
+export const PRIVILEGED_ROLES: readonly Role[] = ["staff", "admin", "owner"];
 
 export function needsTwoFactor(roles: readonly Role[]): boolean {
   return roles.some((r) => PRIVILEGED_ROLES.includes(r));

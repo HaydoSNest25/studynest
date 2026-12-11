@@ -21,6 +21,26 @@ export const PERMISSION_INFO: Record<Permission, { label: string; detail: string
   careers: { label: "Careers", detail: "Job posts and job applications (CVs)" },
 };
 
+// Ready-made sets of jobs for common team levels (D-057). An admin can still tick
+// individual jobs afterwards.
+export const JOB_PRESETS: Record<string, { label: string; detail: string; jobs: Permission[] }> = {
+  it: { label: "IT support", detail: "Error log and security monitor only", jobs: ["tech"] },
+  support: { label: "Support", detail: "Messages, safety, enquiries and privacy requests", jobs: ["messages", "enquiries", "privacy"] },
+  operations: { label: "Operations", detail: "Hosts, rooms, students, campuses and supply", jobs: ["hosts", "listings", "students", "campuses"] },
+  finance: { label: "Finance", detail: "Bookings and money", jobs: ["money"] },
+  hiring: { label: "Hiring", detail: "Job posts and applications", jobs: ["careers"] },
+};
+
+/** A plain-English level for the team list: Owner, Admin, a preset name, or Staff. */
+export function teamLevel(roles: readonly Role[], jobs: readonly string[]): string | null {
+  if (roles.includes("owner")) return "Owner";
+  if (roles.includes("admin")) return "Admin";
+  if (!roles.includes("staff")) return null;
+  const set = [...jobs].sort().join(",");
+  const preset = Object.values(JOB_PRESETS).find((p) => [...p.jobs].sort().join(",") === set);
+  return preset ? preset.label : "Staff";
+}
+
 type Who = { id: string; roles: readonly Role[] };
 
 export async function permissionsFor(db: Pick<Database, "select">, userId: string): Promise<Permission[]> {

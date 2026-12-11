@@ -101,6 +101,8 @@ export async function setUserStatus(
   input: { userId: string; status: (typeof userStatus.enumValues)[number]; actorId: string },
 ) {
   if (input.userId === input.actorId) throw new AdminError("You can't change the status of your own account.");
+  const [theirs, mine] = await Promise.all([getRoles(db, input.userId), getRoles(db, input.actorId)]);
+  if (theirs.includes("owner") && !mine.includes("owner")) throw new AdminError("Only an owner can change an owner's account.");
   await db.transaction(async (tx) => {
     const [row] = await tx
       .update(users)
@@ -114,19 +116,59 @@ export async function setUserStatus(
   });
 }
 
+/**
+ * Role changes from the admin area (D-057). Owners hold "admin" too. Only an owner
+ * can make or remove admins and owners; admins can't change an owner at all; there is
+ * always at least one owner (once one exists) and one admin.
+ */
 export async function changeRole(
   db: Database,
   input: { userId: string; role: Role; action: "grant" | "revoke"; actorId: string },
 ) {
+  const [theirs, mine] = await Promise.all([getRoles(db, input.userId), getRoles(db, input.actorId)]);
+  const iAmOwner = mine.includes("owner");
+  if (!mine.includes("admin")) throw new AdminError("Only an admin can change roles.");
+  if ((input.role === "admin" || input.role === "owner") && !iAmOwner) {
+    throw new AdminError("Only an owner can make or remove admins and owners.");
+  }
+  if (theirs.includes("owner") && !iAmOwner) throw new AdminError("Only an owner can change an owner's account.");
+  if (input.action === "revoke" && input.role === "owner") {
+    if (input.userId === input.actorId) throw new AdminError("You can't remove your own owner role. Ask another owner.");
+    const [row] = await db.select({ n: count() }).from(userRoles).where(eq(userRoles.role, "owner"));
+    if ((row?.n ?? 0) <= 1) throw new AdminError("StudyNest must always have at least one owner.");
+  }
   if (input.action === "revoke" && input.role === "admin") {
     if (input.userId === input.actorId) throw new AdminError("You can't remove your own administrator role.");
+    if (theirs.includes("owner")) throw new AdminError("Remove their owner role first.");
     const [row] = await db.select({ n: count() }).from(userRoles).where(eq(userRoles.role, "admin"));
     if ((row?.n ?? 0) <= 1) throw new AdminError("StudyNest must always have at least one administrator.");
   }
   const via = "admin area";
-  if (input.action === "grant") await grantRole(db, { userId: input.userId, role: input.role, grantedBy: input.actorId, via });
-  else await revokeRole(db, { userId: input.userId, role: input.role, revokedBy: input.actorId, via });
+  if (input.action === "grant") {
+    // An owner is always an admin as well.
+    if (input.role === "owner") await grantRole(db, { userId: input.userId, role: "admin", grantedBy: input.actorId, via });
+    await grantRole(db, { userId: input.userId, role: input.role, grantedBy: input.actorId, via });
+  } else await revokeRole(db, { userId: input.userId, role: input.role, revokedBy: input.actorId, via });
   return getRoles(db, input.userId);
+}
+
+/** How many owners there are. While there are none, any admin may claim it once. */
+export async function ownerCount(db: Pick<Database, "select">): Promise<number> {
+  const [row] = await db.select({ n: count() }).from(userRoles).where(eq(userRoles.role, "owner"));
+  return row?.n ?? 0;
+}
+
+/** First-time setup: the first admin to claim it becomes the owner. Refused once an owner exists. */
+export async function claimOwnership(db: Database, actorId: string) {
+  const mine = await getRoles(db, actorId);
+  if (!mine.includes("admin")) throw new AdminError("Only an admin can become the owner.");
+  await db.transaction(async (tx) => {
+    // Lock so two admins can't both claim at once.
+    await tx.execute(sql`lock table user_roles in share row exclusive mode`);
+    const [row] = await tx.select({ n: count() }).from(userRoles).where(eq(userRoles.role, "owner"));
+    if ((row?.n ?? 0) > 0) throw new AdminError("StudyNest already has an owner. Ask them to make you one.");
+    await grantRole(tx as unknown as Database, { userId: actorId, role: "owner", grantedBy: actorId, via: "first owner claim" });
+  });
 }
 
 // ---- Commercial settings ----

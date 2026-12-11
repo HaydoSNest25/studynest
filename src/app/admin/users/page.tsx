@@ -2,18 +2,18 @@ import { Pagination } from "@/components/pagination";
 import { paginate, pageHref } from "@/lib/paginate";
 import { Suspense } from "react";
 import { getDb } from "@/db";
-import { listUsers } from "@/modules/admin/admin";
+import { listUsers, ownerCount } from "@/modules/admin/admin";
 import type { Role } from "@/modules/auth/roles";
 import { requireUser } from "@/modules/auth/server";
-import { updateRole, updateStaffPermissions, updateUserStatus } from "../actions";
+import { applyJobPreset, claimOwnershipAction, updateRole, updateStaffPermissions, updateUserStatus } from "../actions";
 import { inArray } from "drizzle-orm";
 import { staffPermissions } from "@/db/schema";
-import { PERMISSION_INFO, PERMISSIONS } from "@/modules/security/permissions";
+import { JOB_PRESETS, PERMISSION_INFO, PERMISSIONS, teamLevel } from "@/modules/security/permissions";
 import { AdminPage, Badge, Notice, SmallButton, sydney } from "../ui";
 import { BrandLoader } from "@/components/brand-loader";
 
-const ROLES: Role[] = ["student", "host", "staff", "admin"];
-const ROLE_LABELS: Record<Role, string> = { student: "Student", host: "Host", staff: "Staff", admin: "Admin" };
+const ROLES: Role[] = ["student", "host", "staff", "admin", "owner"];
+const ROLE_LABELS: Record<Role, string> = { student: "Student", host: "Host", staff: "Staff", admin: "Admin", owner: "Owner" };
 
 export default function UsersPage(props: PageProps<"/admin/users">) {
   return (
@@ -30,6 +30,8 @@ async function Users({ searchParams }: PageProps<"/admin/users">) {
   const params = await searchParams;
   const q = typeof params.q === "string" ? params.q : "";
   const pg = paginate(await listUsers(getDb(), q), params.page);
+  const owners = await ownerCount(getDb());
+  const iAmOwner = me.roles.includes("owner");
   const rows = pg.rows;
   const permRows = rows.length
     ? await getDb().select().from(staffPermissions).where(inArray(staffPermissions.userId, rows.map((r) => r.id)))
@@ -39,6 +41,22 @@ async function Users({ searchParams }: PageProps<"/admin/users">) {
   return (
     <>
       <Notice searchParams={params} />
+      {owners === 0 && (
+        <div className="mb-6 rounded-xl border border-amber-300 bg-amber-50 p-4 text-sm text-amber-950">
+          <p className="font-semibold">StudyNest has no owner yet.</p>
+          <p className="mt-1">The owner is the only person who can make or remove admins, and admins can&apos;t change the owner&apos;s account. The first admin to claim it becomes the owner; after that, only an owner can add another.</p>
+          <form action={claimOwnershipAction} className="mt-3"><SmallButton>Make me the owner</SmallButton></form>
+        </div>
+      )}
+      <details className="mb-6 rounded-xl border border-zinc-200 bg-surface p-4 text-sm">
+        <summary className="cursor-pointer font-semibold">Team levels explained</summary>
+        <ul className="mt-3 space-y-1.5 text-zinc-700">
+          <li><strong>Owner:</strong> everything an admin can do, plus making or removing admins and owners. Admins can&apos;t change an owner.</li>
+          <li><strong>Admin:</strong> every staff job, plus accounts and roles, fees and rates, agreement wording and the activity log.</li>
+          {Object.values(JOB_PRESETS).map((p) => <li key={p.label}><strong>{p.label}:</strong> staff with {p.detail.toLowerCase()}.</li>)}
+          <li><strong>Staff:</strong> any other mix of jobs you tick.</li>
+        </ul>
+      </details>
       <form className="mb-6 flex max-w-md gap-2" role="search">
         <label htmlFor="user-search" className="sr-only">Search by account number, name or email</label>
         <input
@@ -58,7 +76,8 @@ async function Users({ searchParams }: PageProps<"/admin/users">) {
               <span className="font-medium">{u.name}</span>
               <span className="text-sm text-zinc-600"><span className="font-mono">{u.accountNumber}</span> · {u.email}</span>
               <span className="flex gap-1">
-                {u.roles.map((r) => <Badge key={r} tone={r === "admin" || r === "staff" ? "brand" : "grey"}>{ROLE_LABELS[r]}</Badge>)}
+                {teamLevel(u.roles, perms.get(u.id) ?? []) && <Badge tone="brand">{teamLevel(u.roles, perms.get(u.id) ?? [])}</Badge>}
+                {u.roles.filter((r) => r === "student" || r === "host").map((r) => <Badge key={r}>{ROLE_LABELS[r]}</Badge>)}
               </span>
               {u.status !== "active" && <Badge tone="red">{u.status === "suspended" ? "Suspended" : "Closed"}</Badge>}
               {!u.emailVerified && <Badge tone="amber">Email not confirmed</Badge>}
@@ -84,11 +103,27 @@ async function Users({ searchParams }: PageProps<"/admin/users">) {
                   <p className="mt-2 text-xs text-zinc-600">Users, roles, fees and rates, and the activity log are for admins only.</p>
                 </form>
               )}
+              {u.roles.includes("staff") && !u.roles.includes("admin") && u.id !== me.id && (
+                <div className="mb-4">
+                  <p className="mb-2 font-semibold">Or set a ready-made level</p>
+                  <div className="flex flex-wrap gap-2">
+                    {Object.entries(JOB_PRESETS).map(([key, p]) => (
+                      <form key={key} action={applyJobPreset}>
+                        <input type="hidden" name="userId" value={u.id} />
+                        <input type="hidden" name="preset" value={key} />
+                        <SmallButton>{p.label}</SmallButton>
+                      </form>
+                    ))}
+                  </div>
+                </div>
+              )}
               {u.id === me.id ? (
                 <p className="text-zinc-600">This is your account. Another administrator must change its roles or status.</p>
+              ) : u.roles.includes("owner") && !iAmOwner ? (
+                <p className="text-zinc-600">This is an owner&apos;s account. Only another owner can change it.</p>
               ) : (
                 <div className="flex flex-wrap gap-2">
-                  {ROLES.map((r) => {
+                  {ROLES.filter((r) => iAmOwner || (r !== "admin" && r !== "owner")).map((r) => {
                     const has = u.roles.includes(r);
                     return (
                       <form key={r} action={updateRole}>

@@ -100,6 +100,28 @@ test("an admin sets up an authenticator, then works an enquiry", async ({ page }
   const [row] = await sql`select status from enquiries where message = ${message}`;
   expect(row!.status).toBe("closed");
 
+  // Assign the enquiry as a task, find it under My tasks, and finish it.
+  const taskTitle = `Follow up ${Date.now()}`;
+  await page.getByLabel("What needs doing").fill(taskTitle);
+  await page.getByRole("button", { name: "Assign task" }).click();
+  await expect(page.getByRole("status")).toContainText("Task assigned.");
+  await page.getByRole("navigation", { name: "Admin" }).getByRole("link", { name: /My tasks/ }).click();
+  const task = page.getByRole("listitem").filter({ hasText: taskTitle });
+  await expect(task.getByRole("link", { name: "Open enquiry" })).toBeVisible();
+  for (const scheme of ["light", "dark"] as const) {
+    await page.emulateMedia({ colorScheme: scheme, reducedMotion: "reduce" });
+    const axe = await new AxeBuilder({ page }).withTags(["wcag2a", "wcag2aa", "wcag21a", "wcag21aa", "wcag22aa"]).analyze();
+    expect(axe.violations.map((v) => `tasks ${scheme}: ${v.id} ${v.nodes.map((n) => n.target.join(" ")).join(", ")}`)).toEqual([]);
+  }
+  await page.emulateMedia({ colorScheme: "light" });
+  await task.getByRole("button", { name: "Mark done" }).click();
+  await expect(page.getByRole("status")).toContainText("Task done.");
+
+  // De-identified security export.
+  const sec = await page.request.get("/admin/security/export?days=7");
+  expect(sec.status()).toBe(200);
+  expect(await sec.text()).toContain("Address (pseudonym)");
+
   await page.getByRole("navigation", { name: "Admin" }).getByRole("link", { name: "Fees and rates" }).click();
   await expect(page.getByRole("link", { name: /^Service fee/ })).toContainText("13%");
   await page.getByRole("navigation", { name: "Admin" }).getByRole("link", { name: "Activity log" }).click();

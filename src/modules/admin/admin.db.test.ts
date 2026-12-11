@@ -9,6 +9,8 @@ import { resetAndMigrate } from "../../../tests/db-setup";
 import {
   AdminError,
   changeRole,
+  claimOwnership,
+  ownerCount,
   dashboardCounts,
   listActivity,
   listEnquiries,
@@ -66,12 +68,29 @@ describe("users", () => {
 
   it("stops admins locking themselves out", async () => {
     await expect(setUserStatus(db, { userId: "boss", status: "suspended", actorId: "boss" })).rejects.toThrow(AdminError);
-    await expect(changeRole(db, { userId: "boss", role: "admin", action: "revoke", actorId: "boss" })).rejects.toThrow(
-      /your own/,
-    );
-    await expect(changeRole(db, { userId: "boss", role: "admin", action: "revoke", actorId: "host1" })).rejects.toThrow(
-      /at least one administrator/,
-    );
+    await expect(changeRole(db, { userId: "boss", role: "admin", action: "revoke", actorId: "host1" })).rejects.toThrow(/Only an admin/);
+  });
+
+  it("owner levels: claim once, only owners manage admins, owners are protected", async () => {
+    // Before anyone claims it, admins can't make other admins.
+    await expect(changeRole(db, { userId: "host1", role: "admin", action: "grant", actorId: "boss" })).rejects.toThrow(/Only an owner/);
+    expect(await ownerCount(db)).toBe(0);
+    await claimOwnership(db, "boss");
+    expect(await ownerCount(db)).toBe(1);
+    await expect(claimOwnership(db, "boss")).rejects.toThrow(/already has an owner/);
+    await expect(changeRole(db, { userId: "boss", role: "admin", action: "revoke", actorId: "boss" })).rejects.toThrow(/your own/);
+    await expect(changeRole(db, { userId: "boss", role: "owner", action: "revoke", actorId: "boss" })).rejects.toThrow(/your own owner/);
+    // The owner makes host1 an admin; that admin can't touch the owner or make admins.
+    expect(await changeRole(db, { userId: "host1", role: "admin", action: "grant", actorId: "boss" })).toEqual(["admin", "host"]);
+    await expect(changeRole(db, { userId: "boss", role: "staff", action: "grant", actorId: "host1" })).rejects.toThrow(/owner's account/);
+    await expect(setUserStatus(db, { userId: "boss", status: "suspended", actorId: "host1" })).rejects.toThrow(/owner's account/);
+    await expect(changeRole(db, { userId: "host1", role: "owner", action: "grant", actorId: "host1" })).rejects.toThrow(/Only an owner/);
+    // Granting owner also grants admin; the last owner can't be removed.
+    expect(await changeRole(db, { userId: "host1", role: "owner", action: "grant", actorId: "boss" })).toEqual(["admin", "host", "owner"]);
+    await expect(changeRole(db, { userId: "host1", role: "admin", action: "revoke", actorId: "boss" })).rejects.toThrow(/owner role first/);
+    expect(await changeRole(db, { userId: "host1", role: "owner", action: "revoke", actorId: "boss" })).toEqual(["admin", "host"]);
+    expect(await changeRole(db, { userId: "host1", role: "admin", action: "revoke", actorId: "boss" })).toEqual(["host"]);
+    await expect(changeRole(db, { userId: "boss", role: "owner", action: "revoke", actorId: "boss" })).rejects.toThrow(/your own owner/);
   });
 
   it("grants and revokes roles, recording who did it", async () => {

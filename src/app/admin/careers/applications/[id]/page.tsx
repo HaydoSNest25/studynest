@@ -1,4 +1,5 @@
 import Link from "next/link";
+import { AssignBox } from "../../../tasks/task-ui";
 import { notFound } from "next/navigation";
 import { Suspense } from "react";
 import { getDb } from "@/db";
@@ -21,7 +22,7 @@ export default function ApplicationPage(props: PageProps<"/admin/careers/applica
 }
 
 async function Detail({ params, searchParams }: PageProps<"/admin/careers/applications/[id]">) {
-  await requireStaff("careers");
+  const me = await requireStaff("careers");
   const id = Number((await params).id);
   if (!Number.isSafeInteger(id) || id <= 0) notFound();
   const found = await getApplication(getDb(), id);
@@ -81,6 +82,7 @@ async function Detail({ params, searchParams }: PageProps<"/admin/careers/applic
           <button type="submit" className="rounded-full bg-brand-600 px-5 py-2.5 font-semibold text-white hover:bg-brand-hover">Save</button>
         </form>
       </div>
+      <AssignBox kind="job_application" refId={String(a.id)} me={me} title={`Application: ${a.name}`} />
     </>
   );
 }

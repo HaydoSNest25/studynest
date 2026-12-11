@@ -151,7 +151,8 @@ export const rateLimits = pgTable("rate_limits", {
   lastRequest: bigint("last_request", { mode: "number" }).notNull(),
 });
 
-export const role = pgEnum("role", ["student", "host", "staff", "admin"]);
+// "owner" (D-057) always comes with "admin": the owner alone can make or remove admins and owners.
+export const role = pgEnum("role", ["student", "host", "staff", "admin", "owner"]);
 
 // A person can hold several roles (e.g. a staff member who is also a host).
 export const userRoles = pgTable(
@@ -1793,4 +1794,29 @@ export const jobApplications = pgTable(
     updatedAt: timestamp("updated_at", { withTimezone: true }).notNull().defaultNow(),
   },
   (t) => [index("job_applications_job_idx").on(t.jobId, t.status)],
+);
+
+// Staff tasks (D-057): work assigned to a team member, either linked to a record
+// (an enquiry, a host, a room...) or written by hand. The assignee must be able to
+// open the linked record.
+export const staffTaskKind = pgEnum("staff_task_kind", ["manual", "enquiry", "host", "listing", "student", "message", "job_application"]);
+export const staffTaskStatus = pgEnum("staff_task_status", ["open", "done"]);
+export const staffTasks = pgTable(
+  "staff_tasks",
+  {
+    id: bigserial("id", { mode: "number" }).primaryKey(),
+    kind: staffTaskKind("kind").notNull(),
+    refId: text("ref_id"),
+    title: text("title").notNull(),
+    note: text("note"),
+    assigneeId: text("assignee_id").references(() => users.id, { onDelete: "set null" }),
+    createdBy: text("created_by").references(() => users.id, { onDelete: "set null" }),
+    dueOn: date("due_on", { mode: "string" }),
+    status: staffTaskStatus("status").notNull().default("open"),
+    doneBy: text("done_by").references(() => users.id, { onDelete: "set null" }),
+    doneAt: timestamp("done_at", { withTimezone: true }),
+    createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
+    updatedAt: timestamp("updated_at", { withTimezone: true }).notNull().defaultNow(),
+  },
+  (t) => [index("staff_tasks_assignee_idx").on(t.assigneeId, t.status), index("staff_tasks_ref_idx").on(t.kind, t.refId)],
 );

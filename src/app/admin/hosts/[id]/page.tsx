@@ -1,4 +1,5 @@
 import Link from "next/link";
+import { AssignBox } from "../../tasks/task-ui";
 import { DateInput } from "@/components/date-input";
 import { notFound } from "next/navigation";
 import { Suspense, type ReactNode } from "react";
@@ -348,6 +349,7 @@ async function Detail({ params, searchParams }: PageProps<"/admin/hosts/[id]">) 
           {!docsOk && <p className="mt-2 text-sm text-zinc-500">Accept the host&apos;s documents before approving.</p>}
         </form>
       )}
+      <AssignBox kind="host" refId={userId} me={me} title={`Host: ${h.name}`} />
     </div>
   );
 }

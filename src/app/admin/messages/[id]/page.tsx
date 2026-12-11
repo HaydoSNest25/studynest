@@ -1,4 +1,5 @@
 import Link from "next/link";
+import { AssignBox } from "../../tasks/task-ui";
 import { notFound } from "next/navigation";
 import { Suspense } from "react";
 import { ComposeForm } from "@/components/messages/compose-form";
@@ -64,6 +65,7 @@ async function Conversation({ params, searchParams }: PageProps<"/admin/messages
           note={c.status === "closed" ? "Replying reopens the conversation. They'll get an email saying there's a new message." : "They'll get an email saying there's a new message (not the message itself)."}
         />
       </div>
+      <AssignBox kind="message" refId={String(c.id)} me={me} title={`Reply: ${c.subject}`} />
     </>
   );
 }

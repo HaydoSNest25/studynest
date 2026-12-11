@@ -1,4 +1,5 @@
 import Link from "next/link";
+import { AssignBox } from "../../tasks/task-ui";
 import { notFound } from "next/navigation";
 import { Suspense } from "react";
 import { eq } from "drizzle-orm";
@@ -130,6 +131,7 @@ async function Student({ params, searchParams }: PageProps<"/admin/students/[id]
           </ul>
         )}
       </section>
+      <AssignBox kind="student" refId={u.id} me={me} title={`Student: ${u.name}`} />
     </>
   );
 }
