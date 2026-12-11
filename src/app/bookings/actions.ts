@@ -12,6 +12,7 @@ import { answerChange, feeChangeSchema, proposeFee, proposeRent, rentChangeSchem
 import { siteConfig } from "@/lib/site";
 import { emailSender, teamNotifier } from "@/modules/email/server";
 import { escapeHtml } from "@/modules/email/templates";
+import { declineReference, referenceSchema, requestReference, writeReference } from "@/modules/stays/references";
 import { cancelUnpaid, giveNotice, issueSchema, ISSUE_LABEL, noticeSchema, raiseIssue, reviewSchema, StayError, writeReview } from "@/modules/stays/stays";
 
 export async function setPayerAction(form: FormData) {
@@ -98,8 +99,39 @@ export async function reviewAction(form: FormData) {
   await stayAction(form, "review", async (userId) => {
     const p = reviewSchema.safeParse(Object.fromEntries(form));
     if (!p.success) return fail(p.error.issues[0]!.message);
-    await writeReview(getDb(), userId, p.data);
+    const raw = Object.fromEntries([...form.entries()].filter(([k]) => k.startsWith("aspect_")));
+    await writeReview(getDb(), userId, p.data, new Date(), raw);
     return "reviewed=1";
+  });
+}
+
+// ---- Reference letters (D-059) ----
+
+export async function requestReferenceAction(form: FormData) {
+  await stayAction(form, "reference", async (userId) => {
+    const { hostId, reference } = await requestReference(getDb(), userId, Number(form.get("bookingId")));
+    const url = new URL(`/bookings/${reference.bookingId}#reference`, siteConfig().url).toString();
+    await tell(hostId, "A student asked you for a reference", `A student you hosted has asked for a reference letter. You can write it (or say no) here: ${url}`);
+    return "referenceAsked=1";
+  });
+}
+
+export async function writeReferenceAction(form: FormData) {
+  await stayAction(form, "reference", async (userId) => {
+    const p = referenceSchema.safeParse(Object.fromEntries(form));
+    if (!p.success) return fail(p.error.issues[0]!.message);
+    const r = await writeReference(getDb(), userId, p.data);
+    const url = new URL("/student/references", siteConfig().url).toString();
+    await tell(r.studentId, "Your host wrote you a reference", `Your host has written you a reference letter. See it, print it or share it here: ${url}`);
+    return "referenceSent=1";
+  });
+}
+
+export async function declineReferenceAction(form: FormData) {
+  await stayAction(form, "reference", async (userId) => {
+    const r = await declineReference(getDb(), userId, Number(form.get("bookingId")));
+    await tell(r.studentId, "About your reference request", "Your host has chosen not to write a reference for this stay. Reviews from your stay still count.");
+    return "referenceDeclined=1";
   });
 }
 

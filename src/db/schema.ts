@@ -1320,6 +1320,8 @@ export const reviews = pgTable(
       .notNull()
       .references(() => listings.id, { onDelete: "restrict" }),
     rating: integer("rating").notNull(),
+    // Detailed ratings, 1-5 each (D-059): keys depend on who wrote it, see stays/review-aspects.ts.
+    aspects: jsonb("aspects").$type<Record<string, number>>(),
     body: text("body").notNull(),
     publishAfter: timestamp("publish_after", { withTimezone: true }).notNull(),
     hiddenAt: timestamp("hidden_at", { withTimezone: true }),
@@ -1641,7 +1643,7 @@ export const listingReports = pgTable(
 
 // ---- Staff permissions (D-047) ----
 // Admins can do everything. Staff only do the jobs an admin has ticked for them.
-export const staffPermission = pgEnum("staff_permission", ["hosts", "listings", "students", "money", "messages", "enquiries", "privacy", "campuses", "tech", "careers"]);
+export const staffPermission = pgEnum("staff_permission", ["hosts", "listings", "students", "money", "messages", "enquiries", "privacy", "campuses", "tech", "careers", "marketing"]);
 
 export const staffPermissions = pgTable(
   "staff_permissions",
@@ -1819,4 +1821,111 @@ export const staffTasks = pgTable(
     updatedAt: timestamp("updated_at", { withTimezone: true }).notNull().defaultNow(),
   },
   (t) => [index("staff_tasks_assignee_idx").on(t.assigneeId, t.status), index("staff_tasks_ref_idx").on(t.kind, t.refId)],
+);
+
+// Reference letters (D-059): after a stay, the student asks the host for one; the host
+// writes it (or declines). The student can share it with a private link, and hosts the
+// student applies to see it. Staff can hide one.
+export const referenceStatus = pgEnum("reference_status", ["requested", "written", "declined"]);
+export const stayReferences = pgTable(
+  "stay_references",
+  {
+    id: bigserial("id", { mode: "number" }).primaryKey(),
+    bookingId: bigint("booking_id", { mode: "number" }).notNull().references(() => bookings.id, { onDelete: "restrict" }),
+    studentId: text("student_id").notNull().references(() => users.id, { onDelete: "restrict" }),
+    hostId: text("host_id").notNull().references(() => users.id, { onDelete: "restrict" }),
+    status: referenceStatus("status").notNull().default("requested"),
+    wouldHostAgain: boolean("would_host_again"),
+    letter: text("letter"),
+    shareCode: text("share_code"),
+    requestedAt: timestamp("requested_at", { withTimezone: true }).notNull().defaultNow(),
+    answeredAt: timestamp("answered_at", { withTimezone: true }),
+    hiddenAt: timestamp("hidden_at", { withTimezone: true }),
+    hiddenBy: text("hidden_by").references(() => users.id, { onDelete: "set null" }),
+  },
+  (t) => [uniqueIndex("stay_references_booking_uq").on(t.bookingId), uniqueIndex("stay_references_share_uq").on(t.shareCode), index("stay_references_student_idx").on(t.studentId)],
+);
+
+// Ads and partner links (D-060). Ads are sold directly by StudyNest and typed in by staff:
+// no ad network, no tracking scripts, no personal data. Each ad space is OFF until staff
+// switch it on. Counts are daily totals only (views and clicks), never per person.
+export const adSlot = pgEnum("ad_slot", ["home", "search", "student_home"]);
+export const adStatus = pgEnum("ad_status", ["draft", "live", "paused", "ended"]);
+
+export const adSlots = pgTable("ad_slots", {
+  slot: adSlot("slot").primaryKey(),
+  enabled: boolean("enabled").notNull().default(false),
+  updatedBy: text("updated_by").references(() => users.id, { onDelete: "set null" }),
+  updatedAt: timestamp("updated_at", { withTimezone: true }).notNull().defaultNow(),
+});
+
+export const adCampaigns = pgTable(
+  "ad_campaigns",
+  {
+    id: bigserial("id", { mode: "number" }).primaryKey(),
+    slot: adSlot("slot").notNull(),
+    advertiser: text("advertiser").notNull(),
+    headline: text("headline").notNull(),
+    body: text("body").notNull(),
+    cta: text("cta").notNull(),
+    url: text("url").notNull(),
+    status: adStatus("status").notNull().default("draft"),
+    startsOn: date("starts_on").notNull(),
+    endsOn: date("ends_on").notNull(),
+    // What the advertiser agreed to pay, in cents (recorded by staff; invoiced outside the app).
+    priceCents: integer("price_cents"),
+    notes: text("notes"),
+    createdBy: text("created_by").references(() => users.id, { onDelete: "set null" }),
+    createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
+    updatedAt: timestamp("updated_at", { withTimezone: true }).notNull().defaultNow(),
+  },
+  (t) => [
+    index("ad_campaigns_slot_idx").on(t.slot, t.status),
+    check("ad_campaigns_dates", sql`${t.endsOn} >= ${t.startsOn}`),
+    check("ad_campaigns_https", sql`${t.url} like 'https://%'`),
+    check("ad_campaigns_price", sql`${t.priceCents} is null or ${t.priceCents} >= 0`),
+  ],
+);
+
+export const adDailyStats = pgTable(
+  "ad_daily_stats",
+  {
+    campaignId: bigint("campaign_id", { mode: "number" }).notNull().references(() => adCampaigns.id, { onDelete: "cascade" }),
+    day: date("day").notNull(),
+    views: integer("views").notNull().default(0),
+    clicks: integer("clicks").notNull().default(0),
+  },
+  (t) => [uniqueIndex("ad_daily_stats_uq").on(t.campaignId, t.day)],
+);
+
+export const partnerCategory = pgEnum("partner_category", ["moving", "insurance", "internet", "furniture", "banking", "travel", "study", "other"]);
+export const partnerStatus = pgEnum("partner_status", ["proposed", "active", "paused"]);
+
+export const partnerLinks = pgTable(
+  "partner_links",
+  {
+    id: bigserial("id", { mode: "number" }).primaryKey(),
+    slug: text("slug").notNull().unique(),
+    partner: text("partner").notNull(),
+    category: partnerCategory("category").notNull(),
+    blurb: text("blurb").notNull(),
+    url: text("url").notNull(),
+    // Staff-only note on the deal (commission rate, contact, contract end). Never shown publicly.
+    dealNote: text("deal_note"),
+    status: partnerStatus("status").notNull().default("proposed"),
+    createdBy: text("created_by").references(() => users.id, { onDelete: "set null" }),
+    createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
+    updatedAt: timestamp("updated_at", { withTimezone: true }).notNull().defaultNow(),
+  },
+  (t) => [index("partner_links_status_idx").on(t.status), check("partner_links_https", sql`${t.url} like 'https://%'`)],
+);
+
+export const partnerDailyClicks = pgTable(
+  "partner_daily_clicks",
+  {
+    partnerId: bigint("partner_id", { mode: "number" }).notNull().references(() => partnerLinks.id, { onDelete: "cascade" }),
+    day: date("day").notNull(),
+    clicks: integer("clicks").notNull().default(0),
+  },
+  (t) => [uniqueIndex("partner_daily_clicks_uq").on(t.partnerId, t.day)],
 );

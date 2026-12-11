@@ -30,7 +30,7 @@ async function audit(page: Page, path: string) {
 for (const scheme of ["light", "dark"] as const) {
   test(`public and host pages pass automated accessibility checks (${scheme})`, async ({ page }) => {
     test.setTimeout(120_000);
-    await page.emulateMedia({ colorScheme: scheme });
+    await page.emulateMedia({ colorScheme: scheme, reducedMotion: "reduce" });
 
     const found = [];
     for (const path of ["/", "/hosts", "/students", "/how-it-works", "/faq", "/contact", "/about", "/careers", "/sign-in", "/sign-up", "/rooms"]) {

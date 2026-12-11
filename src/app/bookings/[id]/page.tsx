@@ -21,7 +21,10 @@ import { answerer, changesForBooking } from "@/modules/bookings/rates";
 import { answerChangeAction, confirmReceivedAction, proposeFeeAction, proposeRentAction, saysPaidAction, setMethodAction, withdrawChangeAction } from "../actions";
 import { logRepairAction, updateRepairAction } from "../maintenance-actions";
 import { CATEGORY_LABEL, requestsForBooking, responseTimes, STATUS_LABEL as REPAIR_STATUS, URGENCY_HINT, URGENCY_LABEL } from "@/modules/maintenance/maintenance";
-import { cancelBookingAction, checkPaymentAction, giveNoticeAction, raiseIssueAction, reviewAction, setPayerAction } from "../actions";
+import { cancelBookingAction, checkPaymentAction, declineReferenceAction, giveNoticeAction, raiseIssueAction, requestReferenceAction, reviewAction, setPayerAction, writeReferenceAction } from "../actions";
+import { referenceForBooking, stayEnded } from "@/modules/stays/references";
+import { aspectsFor } from "@/modules/stays/review-aspects";
+import { RatingInput } from "@/components/rating-input";
 
 const field = "block w-full max-w-sm rounded-md border border-zinc-300 bg-surface px-3 py-2";
 
@@ -49,9 +52,10 @@ async function BookingView({ params, searchParams }: PageProps<"/bookings/[id]">
   const payLink = new URL(`/pay/${b.payToken}`, siteConfig().url).toString();
   const today = sydneyToday();
   const [{ noticeWeeks } = { noticeWeeks: 2 }] = await getDb().select({ noticeWeeks: agreements.noticeWeeks }).from(agreements).where(eq(agreements.id, b.agreementId));
-  const side = role === "staff" ? null : role;
+  const side = role === "host" || role === "student" ? role : null;
   const myReviews = await reviewsForBooking(getDb(), b.id);
   const mine = myReviews.find((r) => r.authorRole === side);
+  const reference = await referenceForBooking(getDb(), b.id);
   const theirs = myReviews.find((r) => r.authorRole !== side && r.publishAfter <= new Date() && !r.hiddenAt);
   const issues = await issuesForBooking(getDb(), me, b.id);
   const repairs = await requestsForBooking(getDb(), me, b.id);
@@ -84,6 +88,9 @@ async function BookingView({ params, searchParams }: PageProps<"/bookings/[id]">
         {q.withdrawn && <Alert tone="info">Withdrawn.</Alert>}
         {q.notice && <Alert tone="info">Notice given. The stay now ends on {longDate(b.endsOn)}, and later rent has been cancelled. We&apos;ve emailed the other person.</Alert>}
         {q.cancelled && <Alert tone="info">Booking cancelled. Nothing was charged.</Alert>}
+        {q.referenceAsked && <Alert tone="info">We&apos;ve asked your host for a reference. We&apos;ll email you when it&apos;s ready.</Alert>}
+        {q.referenceSent && <Alert tone="info">Thanks. Your reference has been sent to the student.</Alert>}
+        {q.referenceDeclined && <Alert tone="info">Okay. We&apos;ve let the student know you won&apos;t be writing one.</Alert>}
         {q.reviewed && <Alert tone="info">Thanks for your review. It will show once the other person has reviewed too, or 14 days after the stay.</Alert>}
         {q.repair && <Alert tone="info">Repair logged and sent to your host. They arrange and pay for repairs. If anyone is in danger, call 000.</Alert>}
         {q.repaired && <Alert tone="info">Status updated. We&apos;ve let the student know.</Alert>}
@@ -319,27 +326,85 @@ async function BookingView({ params, searchParams }: PageProps<"/bookings/[id]">
         <section id="review" aria-labelledby="review-title" className="mt-6 rounded-2xl border border-zinc-200 bg-surface p-6 shadow-sm">
           <h2 id="review-title" className="mb-1 text-lg font-semibold">{side === "student" ? "Review your stay" : "Review your student"}</h2>
           {mine ? (
-            <p className="text-sm text-zinc-700">You gave {mine.rating} out of 5: &ldquo;{mine.body}&rdquo;</p>
+            <div className="text-sm text-zinc-700">
+              <p>You gave {mine.rating} out of 5: &ldquo;{mine.body}&rdquo;</p>
+              {mine.aspects && (
+                <p className="mt-1 text-zinc-600">
+                  {Object.entries(aspectsFor(side)).filter(([k]) => mine.aspects?.[k]).map(([k, label]) => `${label} ${mine.aspects![k]}/5`).join(" · ")}
+                </p>
+              )}
+            </div>
           ) : (
-            <form action={reviewAction} className="space-y-3">
+            <form action={reviewAction} className="space-y-4">
               <input type="hidden" name="bookingId" value={b.id} />
-              <p className="text-sm text-zinc-600">{side === "student" ? "Other students will see your first name, rating and words on the room's page." : "Only hosts this student applies to in future will see this."} Reviews show once you&apos;ve both written one, or 14 days after the stay.</p>
-              <fieldset>
-                <legend className="mb-1 text-sm font-medium">Rating</legend>
-                <div className="flex gap-4">
-                  {[1, 2, 3, 4, 5].map((n) => (
-                    <label key={n} className="flex items-center gap-1"><input type="radio" name="rating" value={n} required /> {n}<span className="sr-only"> out of 5</span></label>
-                  ))}
-                </div>
-              </fieldset>
+              <p className="text-sm text-zinc-600">{side === "student" ? "Other students will see your first name, ratings and words on the room's page." : "Only hosts this student applies to in future will see this."} Reviews show once you&apos;ve both written one, or 14 days after the stay.</p>
+              <div className="divide-y divide-zinc-100 rounded-xl border border-zinc-200 px-4 py-2">
+                <RatingInput name="rating" label="Overall" />
+                {Object.entries(aspectsFor(side)).map(([key, label]) => <RatingInput key={key} name={`aspect_${key}`} label={label} />)}
+              </div>
               <label className="block">
                 <span className="mb-1 block text-sm font-medium">Your review</span>
-                <textarea name="body" required minLength={20} maxLength={1000} rows={4} className="block w-full rounded-md border border-zinc-300 bg-surface px-3 py-2" />
+                <textarea name="body" required minLength={20} maxLength={1000} rows={4} className="block w-full rounded-xl border border-zinc-300 bg-surface px-3 py-2" />
               </label>
-              <button type="submit" className="rounded-md bg-brand-600 px-4 py-2 font-semibold text-white hover:bg-brand-hover">Post review</button>
+              <button type="submit" className="rounded-full bg-brand-600 px-5 py-2.5 font-semibold text-white hover:bg-brand-hover">Post review</button>
             </form>
           )}
           {theirs && <p className="mt-3 text-sm text-zinc-700">Their review of you: {theirs.rating} out of 5, &ldquo;{theirs.body}&rdquo;</p>}
+        </section>
+      )}
+
+      {side && stayEnded(b, today) && (
+        <section id="reference" aria-labelledby="reference-title" className="mt-6 rounded-2xl border border-zinc-200 bg-surface p-6 shadow-sm">
+          <h2 id="reference-title" className="mb-1 text-lg font-semibold">Reference letter</h2>
+          {side === "student" ? (
+            !reference ? (
+              <form action={requestReferenceAction} className="space-y-3">
+                <input type="hidden" name="bookingId" value={b.id} />
+                <p className="text-sm text-zinc-600">Ask your host for a reference. Future hosts see it when you apply, and you can share a private link with anyone else, like a landlord or agent.</p>
+                <button type="submit" className="rounded-full bg-brand-600 px-5 py-2.5 font-semibold text-white hover:bg-brand-hover">Ask for a reference</button>
+              </form>
+            ) : reference.status === "requested" ? (
+              <p className="text-sm text-zinc-700">You asked your host for a reference. We&apos;ll email you when they&apos;ve written it.</p>
+            ) : reference.status === "declined" ? (
+              <p className="text-sm text-zinc-700">Your host chose not to write a reference for this stay.</p>
+            ) : (
+              <p className="text-sm text-zinc-700">
+                Your host wrote you a reference. <Link href="/student/references" className="font-semibold text-brand-700 underline">See and share it</Link>
+              </p>
+            )
+          ) : !reference ? (
+            <p className="text-sm text-zinc-600">If your student asks for a reference letter, you can write it here.</p>
+          ) : reference.status === "requested" ? (
+            <div className="space-y-4">
+              <p className="text-sm text-zinc-700">Your student asked for a reference letter. Future hosts they apply to will see it, and they can share it with landlords or agents. Keep it factual and fair.</p>
+              <form action={writeReferenceAction} className="space-y-4">
+                <input type="hidden" name="bookingId" value={b.id} />
+                <fieldset>
+                  <legend className="mb-2 text-sm font-medium">Would you have them stay again?</legend>
+                  <div className="flex gap-2">
+                    {[["yes", "Yes"], ["no", "No"]].map(([v, t]) => (
+                      <label key={v} className="flex cursor-pointer items-center gap-2 rounded-xl border border-zinc-200 px-4 py-2 has-[:checked]:border-brand-600 has-[:checked]:bg-brand-50">
+                        <input type="radio" name="wouldHostAgain" value={v} required className="accent-brand-600" /> {t}
+                      </label>
+                    ))}
+                  </div>
+                </fieldset>
+                <label className="block">
+                  <span className="mb-1 block text-sm font-medium">Your letter</span>
+                  <textarea name="letter" required minLength={50} maxLength={2000} rows={6} placeholder="How long they stayed, what they were like to live with, how they kept the room, whether rent was on time…" className="block w-full rounded-xl border border-zinc-300 bg-surface px-3 py-2" />
+                </label>
+                <div className="flex flex-wrap gap-2">
+                  <button type="submit" className="rounded-full bg-brand-600 px-5 py-2.5 font-semibold text-white hover:bg-brand-hover">Send reference</button>
+                </div>
+              </form>
+              <form action={declineReferenceAction}>
+                <input type="hidden" name="bookingId" value={b.id} />
+                <button type="submit" className="text-sm font-medium text-zinc-600 underline hover:text-zinc-900">I&apos;d rather not write one</button>
+              </form>
+            </div>
+          ) : (
+            <p className="text-sm text-zinc-700">{reference.status === "written" ? "You wrote a reference for this student. Thank you." : "You chose not to write a reference."}</p>
+          )}
         </section>
       )}
 

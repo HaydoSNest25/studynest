@@ -22,6 +22,7 @@ import { getCurrentUser } from "@/modules/auth/server";
 import { mapsBrowserKey } from "@/modules/maps/server";
 import { campusDistanceKm, getLiveListing, listSaved, matchListing } from "@/modules/search/search";
 import { reviewsForListing } from "@/modules/stays/stays";
+import { AspectBars } from "@/components/rating-input";
 import { getStudentProfile } from "@/modules/students/profile";
 import { applyBlockers, openApplicationFor, STATUS_LABEL } from "@/modules/applications/applications";
 import { ApplyForm } from "@/components/rooms/apply-form";
@@ -171,6 +172,8 @@ async function Room({ params, searchParams }: PageProps<"/rooms/[id]">) {
             {reviews.count === 0 ? (
               <p className="text-zinc-600">No reviews yet. Students can review a room after their stay.</p>
             ) : (
+              <>
+              {reviews.aspects.length > 0 && <div className="mb-4 rounded-lg p-4 ring-1 ring-zinc-200"><AspectBars aspects={reviews.aspects} /></div>}
               <ul className="space-y-3">
                 {reviews.rows.map((r) => (
                   <li key={r.id} className="rounded-lg bg-zinc-50 p-4 ring-1 ring-zinc-200">
@@ -179,6 +182,7 @@ async function Room({ params, searchParams }: PageProps<"/rooms/[id]">) {
                   </li>
                 ))}
               </ul>
+              </>
             )}
           </section>
 

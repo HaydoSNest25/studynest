@@ -1,5 +1,7 @@
 import type { Metadata } from "next";
 import Link from "next/link";
+import { Suspense } from "react";
+import { AdSpot } from "@/components/ads/ad-spot";
 import { COMPANY, SOCIAL } from "@/lib/company";
 import { PHOTOS } from "@/lib/photos";
 import { Icon, type IconName } from "@/components/app/icons";
@@ -192,6 +194,9 @@ export default function Home() {
         <p className="mt-10 text-center">
           <ButtonLink href="/how-it-works" variant="secondary">Read the details</ButtonLink>
         </p>
+        <Suspense fallback={null}>
+          <AdSpot slot="home" className="mx-auto mt-12 max-w-3xl" />
+        </Suspense>
       </Section>
 
       {/* Photo band */}

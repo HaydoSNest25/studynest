@@ -1,4 +1,5 @@
 import type { Metadata } from "next";
+import { AdSpot } from "@/components/ads/ad-spot";
 import { CollapsibleSearch } from "@/components/rooms/collapsible-search";
 import { RememberSearch } from "@/components/rooms/search-memory";
 import { DateInput } from "@/components/date-input";
@@ -314,9 +315,19 @@ async function Results({ searchParams }: PageProps<"/rooms">) {
           </div>
         ) : (
           found.results.length > 0 && (
-            <ul className="mt-6 grid gap-5 sm:grid-cols-2 xl:grid-cols-3">
-              {found.results.map((r) => <RoomCard key={r.listing.id} r={r} canSave={isStudent} back={back} />)}
-            </ul>
+            <>
+              <ul className="mt-6 grid gap-5 sm:grid-cols-2 xl:grid-cols-3">
+                {found.results.slice(0, 6).map((r) => <RoomCard key={r.listing.id} r={r} canSave={isStudent} back={back} />)}
+              </ul>
+              <Suspense fallback={null}>
+                <AdSpot slot="search" className="mt-6" />
+              </Suspense>
+              {found.results.length > 6 && (
+                <ul className="mt-6 grid gap-5 sm:grid-cols-2 xl:grid-cols-3">
+                  {found.results.slice(6).map((r) => <RoomCard key={r.listing.id} r={r} canSave={isStudent} back={back} />)}
+                </ul>
+              )}
+            </>
           )
         )}
         <Pagination page={found.page} pages={found.pages} href={(p) => roomsHref(filters, { ...extra, ...(p > 1 ? { page: String(p) } : {}) })} label="Search result pages" />

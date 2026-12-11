@@ -38,6 +38,7 @@ export const ADMIN_NAV: { heading: string; items: Item[] }[] = [
       { href: "/admin/listings", label: "Listings", icon: "bed", need: "listings" },
       { href: "/admin/supply", label: "Supply and demand", icon: "map", need: "campuses" },
       { href: "/admin/campuses", label: "Campuses", icon: "pin", need: "campuses" },
+      { href: "/admin/marketing", label: "Ads and partners", icon: "sparkle", need: "marketing" },
     ],
   },
   {

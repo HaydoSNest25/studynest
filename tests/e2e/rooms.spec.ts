@@ -77,7 +77,7 @@ test("a student finds a live room, saves it and asks the host a question", async
   await expect(host).toHaveURL(/\/account$/);
   await host.goto("/host/messages");
   await host.getByRole("link", { name: new RegExp(`Question about: ${title}`) }).click();
-  await expect(host.getByText("is the room still free in February?")).toBeVisible();
+  await expect(host.getByRole("log", { name: "Messages" }).getByText("is the room still free in February?")).toBeVisible();
   await hostContext.close();
 });
 

@@ -31,6 +31,7 @@ import {
   profiles,
   propertyProofs,
   savedListings,
+  stayReferences,
   sessions,
   studentProfiles,
   studentVerifications,
@@ -146,6 +147,9 @@ export async function completeDeletion(
     const kept = tx.select({ id: listings.id }).from(listings).where(eq(listings.hostId, userId));
     await tx.delete(listingPhotos).where(inArray(listingPhotos.listingId, kept));
     await tx.update(listings).set({ status: "archived", streetAddress: null, updatedAt: now }).where(eq(listings.hostId, userId));
+
+    // Reference letters stay as records, but their share links stop working (D-059).
+    await tx.update(stayReferences).set({ shareCode: null }).where(eq(stayReferences.studentId, userId));
 
     // Personal details, checks, documents and sign-in methods.
     for (const [table, column] of [

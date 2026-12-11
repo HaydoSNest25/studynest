@@ -1,3 +1,4 @@
+import { referencesForStudent } from "@/modules/stays/references";
 import Link from "next/link";
 import { Suspense } from "react";
 import { PageHeader, Panel } from "@/components/app/app-shell";
@@ -23,6 +24,8 @@ import { ProfilePhotoUploader } from "@/components/photos/profile-photo-uploader
 import { photoStore } from "@/modules/photos/store";
 import { deleteStudentPhoto, uploadStudentPhoto } from "./actions";
 import { BrandLoader } from "@/components/brand-loader";
+import { AdSpot } from "@/components/ads/ad-spot";
+import { activePartners } from "@/modules/marketing/marketing";
 
 const longDate = (iso: string) => new Intl.DateTimeFormat("en-AU", { day: "numeric", month: "long", year: "numeric", timeZone: "UTC" }).format(new Date(`${iso}T00:00:00Z`));
 
@@ -40,7 +43,7 @@ async function Overview({ searchParams }: PageProps<"/student">) {
   const params = await searchParams;
   const [state, verifications, assessment] = await Promise.all([getStudentProfile(getDb(), me.id), listVerifications(getDb(), me.id), currentAssessment(getDb(), me.id)]);
   await finishStays(getDb());
-  const [apps, stays] = await Promise.all([listForStudent(getDb(), me.id), listBookingsForStudent(getDb(), me.id)]);
+  const [apps, stays, refs] = await Promise.all([listForStudent(getDb(), me.id), listBookingsForStudent(getDb(), me.id), referencesForStudent(getDb(), me.id)]);
   const offered = apps.find((r) => r.a.status === "offered");
   const offer = offered ? await agreementForApplication(getDb(), offered.a.id) : null;
   const toPay = stays.find((r) => r.b.status === "awaiting_payment");
@@ -161,6 +164,19 @@ async function Overview({ searchParams }: PageProps<"/student">) {
         </ol>
       </Panel>
 
+      {(refs.length > 0 || stays.some((x) => x.b.status === "completed")) && (
+        <Panel className="mb-6" title="Reference letters" icon="file">
+          <div className="flex flex-wrap items-center justify-between gap-3">
+            <p className="text-zinc-700">
+              {refs.length > 0 ? `You have ${refs.length} reference letter${refs.length === 1 ? "" : "s"} from past hosts. Hosts you apply to see them automatically.` : "After a stay ends, ask your host for a reference from the booking page."}
+            </p>
+            <Link href="/student/references" className="rounded-full px-4 py-2 text-sm font-semibold text-brand-700 ring-1 ring-brand-200 hover:bg-brand-50">
+              {refs.length > 0 ? "See and share" : "About references"}
+            </Link>
+          </div>
+        </Panel>
+      )}
+
       {s && (
         <Panel className="mb-6" title="Your photo" icon="user" id="your-photo">
           <div className="flex flex-col gap-5 sm:flex-row sm:items-center">
@@ -213,6 +229,25 @@ async function Overview({ searchParams }: PageProps<"/student">) {
           </dl>
         </Panel>
       )}
+      <StudentDeals />
+      <Suspense fallback={null}>
+        <AdSpot slot="student_home" className="mb-6" />
+      </Suspense>
     </>
+  );
+}
+
+async function StudentDeals() {
+  const deals = await activePartners(getDb());
+  if (deals.length === 0) return null;
+  return (
+    <Panel className="mb-6" title="Student deals" icon="sparkle">
+      <div className="flex flex-wrap items-center justify-between gap-3">
+        <p className="text-zinc-700">
+          {deals.length} offer{deals.length === 1 ? "" : "s"} from partners for moving, insurance, internet and more. Some are affiliate links, so StudyNest may be paid if you sign up.
+        </p>
+        <Link href="/deals" className="rounded-full px-4 py-2 text-sm font-semibold text-brand-700 ring-1 ring-brand-200 hover:bg-brand-50">See deals</Link>
+      </div>
+    </Panel>
   );
 }

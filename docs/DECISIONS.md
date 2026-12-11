@@ -2,6 +2,40 @@
 
 Newest first. Each entry: date, decision, who approved, why, cost.
 
+## D-060 · 11 Dec 2026 · Ad spaces and partner links (batch D3)
+- Direct-sold ads only for now: staff type in each ad (advertiser, headline, one line, button words, https link,
+  dates, agreed price in cents for the record; invoiced outside the app). Three spaces: home page, room search
+  (after the first six rooms) and student home. Every space is OFF until staff switch it on; an ad shows only
+  while live, within its dates, in a space that is on. Several live ads in one space rotate at random.
+- Always labelled "Ad" with the advertiser's name; links use rel="sponsored". Ad text is screened for contact
+  details and swearing. No ad network, no third-party scripts, no cookies.
+- Counting: daily totals only. A view counts once half the ad is on screen for a second (browser beacon to
+  /api/ads/[id]/view, public on purpose); a click counts at /go/ad/[id] before redirecting. Nothing about the
+  visitor is stored. Counts are indicative (not audited against bots).
+- Partner (affiliate) links: proposed -> active -> paused. Active ones show on the public /deals page ("Student
+  deals"), grouped by category, with a disclosure that StudyNest may be paid and that partners can't affect
+  which rooms students see. Clicks go through /go/[slug] (daily totals). Staff deal notes are never shown.
+  /deals is in the sitemap and on the student home only while at least one partner is active.
+- New staff job "Ads and partners" (permission `marketing`, migration 0043) and a "Marketing" job preset.
+- Google AdSense NOT built: it shares visitor data with Google and needs a consent banner and privacy policy
+  changes. Asked Hayden; build only if he approves.
+
+## D-059 · 11 Dec 2026 · Detailed reviews and reference letters (batch D2)
+- Reviews keep the overall 1-5 stars and add detailed 1-5 ratings. Students rate the room on: room as
+  described, cleanliness, host communication, good for studying, value for money. Hosts rate the student on:
+  tidy and clean, communication, respected house rules, paid rent on time. Stored in `reviews.aspects`
+  (jsonb, migration 0042). Room pages show the averages; hosts see the averages about an applicant.
+  Older reviews without detail still count toward stars. Same blind 14-day rule and screening.
+- Reference letters (`stay_references`): once a stay has ended, the student can ask their host for one.
+  The host writes it ("would you host them again?" + a 50-2,000 character letter, screened for contact
+  details and swearing) or declines; one request per stay, and no re-asking after a decline.
+- The student sees their letters at /student/references, can print them, and can turn on a private share
+  link (/references/[code], 16-character random code, noindex). Turning the link off and on again makes a
+  new code, so old links stop working. Hosts the student applies to see written letters automatically.
+- Staff can hide or show a letter in Admin > Reviews (audited). A hidden letter disappears everywhere,
+  including its share link. Account deletion removes the share code.
+- StudyNest does not vouch for a letter: it is the host's own words. Letters never include contact details.
+
 ## D-058 · 11 Dec 2026 · Chat upgrade (Hayden asked for "world-class" chat)
 - Open conversations update live: the page checks `/api/messages/[id]?after=` every 4 seconds while the
   tab is visible, every 20 seconds after two quiet minutes, and stops while the tab is hidden. No new
