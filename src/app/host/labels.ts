@@ -50,7 +50,7 @@ export const ID_METHODS = { video_call: "Video call", in_person: "In person" } a
 export const ID_DOCUMENTS = {
   driver_licence: "Driver licence",
   passport: "Passport",
-  photo_card: "NSW Photo Card",
+  photo_card: "State photo card",
   other_photo_id: "Other government photo ID",
 } as const;
 

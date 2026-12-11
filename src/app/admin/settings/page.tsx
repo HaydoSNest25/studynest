@@ -112,7 +112,7 @@ async function Settings({ searchParams }: PageProps<"/admin/settings">) {
         <h2 className="mb-1 font-semibold">Student places per host</h2>
         <p className="mb-4 text-sm text-zinc-600">
           Now: <strong>{roomLimit}</strong>. The most students one host can offer places to, across all their listings.
-          Five or more unrelated residents can make a home a registrable boarding house in NSW. Takes effect straight away
+          Five or more unrelated residents can make a home a registrable boarding house in NSW (other states have similar thresholds). Takes effect straight away
           for new and changed listings.
         </p>
         <form action={updateRoomLimit} className="grid gap-4 sm:grid-cols-[8rem_1fr]">

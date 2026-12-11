@@ -89,7 +89,7 @@ describe("business details and keys", () => {
     expect(isValidAbn("123")).toBe(false);
     expect(parseEnv({ BUSINESS_ABN: "51 824 753 556" }).BUSINESS_ABN).toBe("51824753556");
     expect(() => parseEnv({ BUSINESS_ABN: "12 345 678 901" })).toThrow(/BUSINESS_ABN/);
-    expect(parseEnv({}).BUSINESS_LEGAL_NAME).toBe("StudyNest");
+    expect(parseEnv({}).BUSINESS_LEGAL_NAME).toBe("StudyNest Pty Ltd");
   });
 
   it("forgives spaces pasted around keys but still refuses live Stripe keys", () => {

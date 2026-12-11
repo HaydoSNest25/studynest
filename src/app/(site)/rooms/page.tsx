@@ -14,7 +14,7 @@ import { mapsBrowserKey } from "@/modules/maps/server";
 
 export const metadata: Metadata = {
   title: "Find a room · StudyNest",
-  description: "Rooms in checked, welcoming homes near regional NSW campuses and hospitals.",
+  description: "Rooms in checked, welcoming homes near campuses and hospitals across Australia.",
 };
 
 const field = "block w-full rounded-md border border-zinc-300 bg-surface px-3 py-2 text-base outline-none focus:border-brand-600 focus:ring-1 focus:ring-brand-600";
@@ -189,7 +189,7 @@ async function Results({ searchParams }: PageProps<"/rooms">) {
           <div className="rounded-2xl border border-dashed border-zinc-300 bg-surface p-8 text-center">
             <p className="font-medium text-zinc-900">Nothing fits those filters right now.</p>
             <p className="mt-1 text-sm text-zinc-600">
-              We&apos;re signing up hosts across regional NSW. Try fewer filters{towns.length ? `, or look in ${towns.slice(0, 3).join(", ")}` : ""}.
+              We&apos;re signing up hosts across Australia. Try fewer filters{towns.length ? `, or look in ${towns.slice(0, 3).join(", ")}` : ""}.
             </p>
           </div>
         ) : (

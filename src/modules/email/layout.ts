@@ -1,3 +1,4 @@
+import { companyLine } from "@/lib/company";
 // The branded frame around every email (D-033): teal header with the StudyNest mark,
 // a white card, a big button for the main link, and a footer with safety advice.
 // Table layout and inline styles, because many email apps ignore modern CSS.
@@ -52,10 +53,11 @@ export function brandEmail(email: Email, siteUrl: string): Email {
 <strong style="color:${BRAND.ink}">Staying safe:</strong> our links only ever go to ${escape(host)}. We'll never ask for your password or a sign-in code, and we never ask you to pay outside StudyNest.
 </td></tr></table></td></tr>
 <tr><td align="center" style="padding:20px 24px;font-family:${FONT};font-size:12px;line-height:1.6;color:${BRAND.muted}">
-StudyNest · Student accommodation in regional NSW<br>
+${escape(companyLine())}<br>
+Student accommodation across Australia<br>
 You're getting this because of your StudyNest account. <a href="${account}" style="color:${BRAND.muted}">Manage your account</a>
 </td></tr>
 </table></td></tr></table></body></html>`;
-  const text = `${email.text}\n\n--\nStudyNest · Student accommodation in regional NSW\nOur links only ever go to ${host}. We'll never ask for your password or a sign-in code.\nManage your account: ${account}`;
+  const text = `${email.text}\n\n--\n${companyLine()}\nStudent accommodation across Australia\nOur links only ever go to ${host}. We'll never ask for your password or a sign-in code.\nManage your account: ${account}`;
   return { ...email, html, text };
 }

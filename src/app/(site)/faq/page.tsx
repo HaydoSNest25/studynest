@@ -3,7 +3,7 @@ import { ButtonLink, Eyebrow, Heading, Lead, Section } from "@/components/ui";
 
 export const metadata: Metadata = {
   title: "Frequently asked questions | StudyNest",
-  description: "Answers for hosts and students about StudyNest's managed student accommodation in regional NSW.",
+  description: "Answers for hosts and students about StudyNest's managed student accommodation across Australia.",
   alternates: { canonical: "/faq" },
 };
 
@@ -21,7 +21,7 @@ const groups: { title: string; items: { q: string; a: string }[] }[] = [
   {
     title: "For students",
     items: [
-      { q: "Where is StudyNest available?", a: "We're launching across regional NSW in 2027, starting in towns with universities, TAFE campuses and placement providers." },
+      { q: "Where is StudyNest available?", a: "We're launching across Australia in 2027, starting in towns with universities, TAFE campuses and placement providers." },
       { q: "Do I need a rental history?", a: "No. Many students are renting for the first time. We look at the whole picture, not just past rentals." },
       { q: "How do I pay rent?", a: "Through StudyNest, on the schedule in your agreement. You'll always know what you're paying and when." },
       { q: "Who do I talk to if I have a problem?", a: "StudyNest. Supporting students during their stay is a core part of what we do." },

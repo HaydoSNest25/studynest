@@ -2,6 +2,7 @@
 // A room sent for review goes live by itself only when every check below passes.
 // Anything unusual stays with staff, and staff spot-check a share of automatic approvals.
 // New hosts are never approved automatically: a person always checks them first.
+import { needsNswStra } from "@/lib/au-states";
 import { and, count, eq, inArray, sql } from "drizzle-orm";
 import { z } from "zod";
 import type { Database } from "@/db/client";
@@ -103,7 +104,7 @@ export async function autoApprovalChecks(db: Database, listingId: number): Promi
   if (Number(reused?.n ?? 0) > 0) reasons.push("A photo is the same as one on another host's listing.");
 
   // Stays of 3 months or less need the NSW short-term rental number (D-022).
-  if ((l.minWeeks === null || l.minWeeks <= 13) && !l.straNumber) reasons.push("Short stays are possible but there's no NSW short-term rental number.");
+  if ((l.minWeeks === null || l.minWeeks <= 13) && !l.straNumber && needsNswStra(l.postcode)) reasons.push("Short stays are possible but there's no NSW short-term rental number.");
 
   return { passed: reasons.length === 0, reasons };
 }

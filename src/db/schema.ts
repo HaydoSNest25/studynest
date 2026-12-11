@@ -1237,7 +1237,6 @@ export const bookings = pgTable(
     check("bookings_rent_positive", sql`${t.weeklyRentCents} > 0`),
     check("bookings_payer_name", sql`(${t.payer} = 'organisation') = (${t.payerName} is not null)`),
     check("bookings_fee_range", sql`${t.feeBps} is null or ${t.feeBps} between 0 and 10000`),
-    check("bookings_short_stay_registered", sql`${t.plan} = 'weekly' or ${t.straNumber} is not null`),
   ],
 );
 

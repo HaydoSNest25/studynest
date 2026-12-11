@@ -6,6 +6,7 @@
 // (for example a university placement), pays by card through Stripe Checkout on the
 // host's own Stripe account. StudyNest's fee comes from the versioned settings at the
 // moment of payment. TEST MODE ONLY until a lawyer confirms the licence position.
+import { needsNswStra } from "@/lib/au-states";
 import { randomBytes } from "node:crypto";
 import { and, asc, desc, eq, inArray } from "drizzle-orm";
 import { z } from "zod";
@@ -66,8 +67,8 @@ export function schedule(input: { startsOn: string; weeks: number; weeklyRentCen
 export async function createBooking(tx: Tx, ag: typeof agreements.$inferSelect, now: Date) {
   const weeks = Math.round((Date.parse(`${ag.endsOn}T00:00:00Z`) - Date.parse(`${ag.startsOn}T00:00:00Z`)) / (7 * 86_400_000));
   const plan = planFor(weeks);
-  const [l] = await tx.select({ straNumber: listings.straNumber }).from(listings).where(eq(listings.id, ag.listingId));
-  if (plan === "upfront" && !l?.straNumber) {
+  const [l] = await tx.select({ straNumber: listings.straNumber, postcode: listings.postcode }).from(listings).where(eq(listings.id, ag.listingId));
+  if (plan === "upfront" && !l?.straNumber && needsNswStra(l?.postcode)) {
     throw new BookingError("This short stay needs the host's NSW short-term rental registration number, which has been removed from the listing. Message the host.");
   }
   const [b] = await tx
@@ -82,7 +83,7 @@ export async function createBooking(tx: Tx, ag: typeof agreements.$inferSelect, 
       weeks,
       weeklyRentCents: ag.weeklyRentCents,
       plan,
-      straNumber: plan === "upfront" ? l!.straNumber : null,
+      straNumber: plan === "upfront" ? (l?.straNumber ?? null) : null,
       payToken: randomBytes(24).toString("base64url"),
       createdAt: now,
       updatedAt: now,
