@@ -2,6 +2,20 @@
 
 Newest first. Each entry: date, decision, who approved, why, cost.
 
+## D-055 · 11 Dec 2026 · Gender, pronouns and same-gender households (Hayden decided)
+- No law requires us to collect age or sex. Age: students tick 18+, hosts are age-checked by Stripe
+  Identity; no date of birth is stored.
+- Optional, self-declared gender (woman, man, non-binary, self-described, prefer not to say) and
+  pronouns, in Account > Gender and pronouns. Gender is NEVER shown to anyone; pronouns are shown
+  next to a name (room page host card, host's view of an application).
+- Hosts choose a household: open to anyone, women only, women and non-binary, or men only. A host may
+  only choose one that includes their own gender (so a man can't list a women-only home); checked on
+  the server. If a host's gender changes, the household resets to anyone.
+- Students only see homes they fit when signed in, and can't apply otherwise. The household is shown
+  on the room (card and house rules). Gender changes are kept in the activity log for staff.
+- Gender is self-declared (Stripe Identity doesn't give it to us). Confirm state anti-discrimination
+  exemptions for shared homes with the lawyer.
+
 ## D-054 · 11 Dec 2026 · Photos, About and Careers (Hayden asked; free Unsplash photos approved)
 - Public pages use free-licence Unsplash photos, hotlinked from images.unsplash.com as Unsplash's
   terms require, with photographer credits on each page (`src/lib/photos.ts`). CSP img-src allows

@@ -281,6 +281,13 @@
       "when": 1796977045422,
       "tag": "0039_careers",
       "breakpoints": true
+    },
+    {
+      "idx": 40,
+      "version": "7",
+      "when": 1796978472803,
+      "tag": "0040_gender_households",
+      "breakpoints": true
     }
   ]
 }

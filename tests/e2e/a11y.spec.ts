@@ -41,7 +41,7 @@ for (const scheme of ["light", "dark"] as const) {
     const draftEmail = await signUpConfirmed(page, sql, "Dana Draft", "a host with a room");
     await signIn(page, draftEmail);
     await expect(page).toHaveURL(/\/account$/);
-    for (const path of ["/account", "/account/security", "/host", "/host/about", "/host/home", "/host/permission", "/host/safety", "/host/messages"]) {
+    for (const path of ["/account", "/account/security", "/account/gender", "/host", "/host/about", "/host/home", "/host/permission", "/host/safety", "/host/messages"]) {
       found.push(...(await audit(page, path)));
     }
     // A renter who has said how they're allowed to host, with one document sent and one sent back.

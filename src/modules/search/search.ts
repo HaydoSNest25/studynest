@@ -24,6 +24,8 @@ import { summariseChecks } from "@/modules/background-checks/background-checks";
 import { ACCESS_OFFER, accessListSchema, unmetNeeds } from "@/modules/access/access";
 import { approximateArea, type LatLng } from "@/modules/maps/maps";
 
+import { fitsHousehold, type Gender, type Household } from "@/modules/accounts/gender-rules";
+
 export type Listing = typeof listings.$inferSelect;
 export type StudentProfile = typeof studentProfiles.$inferSelect;
 export type Campus = typeof campuses.$inferSelect;
@@ -231,12 +233,21 @@ export type SearchResult = {
   distanceKm: number | null;
   match: MatchResult | null;
   saved: boolean;
+  /** The host's household rule (D-055). Gender itself is never returned. */
+  household: Household;
 };
 
 export async function searchListings(
   db: Database,
   f: Filters,
-  opts: { student?: StudentProfile | null; campus?: Campus | null; viewerId?: string | null; limit?: number } = {},
+  opts: {
+    student?: StudentProfile | null;
+    campus?: Campus | null;
+    viewerId?: string | null;
+    limit?: number;
+    /** A signed-in student's gender (D-055): homes they can't apply for are left out. Undefined = show all. */
+    viewerGender?: Gender | null;
+  } = {},
 ): Promise<SearchResult[]> {
   const conditions = [liveWhere];
   if (f.town) conditions.push(sql`lower(${listings.town}) = lower(${f.town})`);
@@ -259,7 +270,7 @@ export async function searchListings(
   if (f.access?.length) conditions.push(sql`${listings.accessFeatures} @> array[${sql.join(f.access.map((a) => sql`${a}`), sql`, `)}]::access_feature[]`);
 
   const rows = await db
-    .select({ listing: listings, adults: hostProfiles.adultsInHome, hostFirstName: profiles.givenName })
+    .select({ listing: listings, adults: hostProfiles.adultsInHome, household: hostProfiles.householdGender, hostFirstName: profiles.givenName })
     .from(listings)
     .innerJoin(hostProfiles, eq(hostProfiles.userId, listings.hostId))
     .leftJoin(profiles, eq(profiles.userId, listings.hostId))
@@ -268,7 +279,7 @@ export async function searchListings(
     .limit(500);
 
   const clear = await hostsWithClearChecks(db, [...new Map(rows.map((r) => [r.listing.hostId, { id: r.listing.hostId, adults: r.adults }])).values()]);
-  const live = rows.filter((r) => clear.has(r.listing.hostId));
+  const live = rows.filter((r) => clear.has(r.listing.hostId) && (opts.viewerGender === undefined || fitsHousehold(r.household, opts.viewerGender)));
   const ids = live.map((r) => r.listing.id);
   const photos = ids.length
     ? await db
@@ -297,6 +308,7 @@ export async function searchListings(
       distanceKm: distance,
       match: matchListing(opts.student ?? null, r.listing, distance),
       saved: savedIds.has(r.listing.id),
+      household: r.household,
     };
   });
 
@@ -317,6 +329,8 @@ export async function getLiveListing(db: Database, id: number) {
     .select({
       listing: listings,
       adults: hostProfiles.adultsInHome,
+      household: hostProfiles.householdGender,
+      hostPronouns: profiles.pronouns,
       hostAbout: hostProfiles.about,
       hostPhotoApproved: hostProfiles.photoApprovedAt,
       hostPhotoKey: hostProfiles.photoKey,
@@ -339,11 +353,13 @@ export async function getLiveListing(db: Database, id: number) {
   const l = row.listing;
   return {
     listing: l,
+    household: row.household,
     photos,
     area: l.latitude != null && l.longitude != null ? approximateArea({ lat: l.latitude, lng: l.longitude }) : null,
     host: {
       id: l.hostId,
       firstName: row.hostFirstName,
+      pronouns: row.hostPronouns,
       about: row.hostAbout,
       hasPhoto: !!(row.hostPhotoKey && row.hostPhotoApproved),
       idChecked: !!(stripeId || staffId),

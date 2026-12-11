@@ -6,6 +6,7 @@ import { aud, BATHROOM, FURNISHING, PARKING, STAY_TYPE } from "./labels";
 import { toggleSavedRoom } from "./save-actions";
 import { CardPhotos } from "./card-photos";
 import { BAND_LABEL } from "@/modules/pricing/price-check";
+import { HOUSEHOLD_LABEL } from "@/modules/accounts/gender-rules";
 
 export function SaveButton({ listingId, saved, back, title }: { listingId: number; saved: boolean; back: string; title: string }) {
   return (
@@ -76,6 +77,7 @@ export function RoomCard({ r, canSave, back, featuredUntil }: { r: SearchResult;
           {l.billsIncluded ? " · Bills included" : ""}
         </p>
         {facts.length > 0 && <p className="mt-1 text-sm text-zinc-600">{facts.join(" · ")}</p>}
+        {r.household !== "anyone" && <p className="mt-1 text-sm font-medium text-zinc-700"><Icon name="users" className="mr-1 inline size-4 align-[-3px]" />{HOUSEHOLD_LABEL[r.household]}</p>}
         {r.distanceKm !== null && <p className="mt-1 text-sm text-zinc-600">About {r.distanceKm} km from campus (straight line)</p>}
         {r.priceBand && (
           <p className={`mt-2 inline-flex w-fit items-center gap-1 rounded-full px-2 py-0.5 text-xs font-bold ring-1 ${r.priceBand === "good" ? "bg-emerald-50 text-emerald-900 ring-emerald-200" : r.priceBand === "fair" ? "bg-brand-50 text-brand-900 ring-brand-200" : "bg-amber-50 text-amber-900 ring-amber-200"}`}>

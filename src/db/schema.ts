@@ -169,6 +169,11 @@ export const userRoles = pgTable(
 
 // Minimal personal details. Sensitive records (identity documents, wellbeing,
 // incidents) go in separate, access-controlled tables in later phases.
+// Optional, self-declared (D-055). Gender is never shown to anyone; it is only used to
+// match people to homes that have chosen a same-gender household. Pronouns are shown.
+export const genderIdentity = pgEnum("gender_identity", ["woman", "man", "non_binary", "self_described", "prefer_not"]);
+export const householdGender = pgEnum("household_gender", ["anyone", "women", "women_non_binary", "men"]);
+
 export const profiles = pgTable("profiles", {
   userId: text("user_id")
     .primaryKey()
@@ -176,6 +181,9 @@ export const profiles = pgTable("profiles", {
   givenName: text("given_name"),
   familyName: text("family_name"),
   phone: text("phone"),
+  gender: genderIdentity("gender"),
+  genderDescribed: text("gender_described"),
+  pronouns: text("pronouns"),
   createdAt: createdAt(),
   updatedAt: updatedAt(),
 });
@@ -279,6 +287,7 @@ export const hostProfiles = pgTable(
     // Your home and household
     propertyType: propertyType("property_type"),
     adultsInHome: integer("adults_in_home"),
+    householdGender: householdGender("household_gender").notNull().default("anyone"),
     childrenInHome: integer("children_in_home"),
     petsInHome: text("pets_in_home"),
     smokingInHome: boolean("smoking_in_home"),
