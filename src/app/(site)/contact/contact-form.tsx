@@ -1,6 +1,7 @@
 "use client";
 import { useActionState } from "react";
 import { Alert, Button } from "@/components/form";
+import { Captcha } from "@/components/captcha";
 import { sendEnquiry } from "./actions";
 
 const input =
@@ -83,6 +84,7 @@ export function ContactForm() {
       <p className="mb-6 text-sm text-zinc-600">
         We use these details only to reply to your message. We never sell them or share them for marketing.
       </p>
+      <Captcha action="contact" attempt={state} />
       <Button type="submit" disabled={pending}>
         {pending ? "Sending…" : "Send message"}
       </Button>

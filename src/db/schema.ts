@@ -38,6 +38,12 @@ export const users = pgTable(
     status: userStatus("status").notNull().default("active"),
     // Set by Better Auth's two-factor plugin once an authenticator app is confirmed.
     twoFactorEnabled: boolean("two_factor_enabled").notNull().default(false),
+    // Which extra sign-in steps the person turned on besides an authenticator app (D-030).
+    mfaEmail: boolean("mfa_email").notNull().default(false),
+    mfaSms: boolean("mfa_sms").notNull().default(false),
+    // Australian mobile in +61 form, set only after the person typed back a code we texted.
+    phoneNumber: text("phone_number"),
+    phoneVerifiedAt: timestamp("phone_verified_at", { withTimezone: true }),
     // One account number per person (D-026), the same on their student and host sides,
     // used on receipts, invoices and by staff instead of email. "AC-" and 7 digits,
     // made by the database from a sequence scrambled so numbers don't reveal how
@@ -1448,4 +1454,15 @@ export const actionLimits = pgTable("action_limits", {
   key: text("key").primaryKey(),
   windowStart: timestamp("window_start", { withTimezone: true }).notNull(),
   count: integer("count").notNull(),
+});
+
+// A code texted to confirm a new mobile number (D-030). One open check per person.
+export const phoneVerifications = pgTable("phone_verifications", {
+  userId: text("user_id")
+    .primaryKey()
+    .references(() => users.id, { onDelete: "cascade" }),
+  phoneNumber: text("phone_number").notNull(),
+  codeHash: text("code_hash").notNull(),
+  attempts: integer("attempts").notNull().default(0),
+  expiresAt: timestamp("expires_at", { withTimezone: true }).notNull(),
 });

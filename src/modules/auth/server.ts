@@ -1,12 +1,13 @@
 import "server-only";
-import { eq } from "drizzle-orm";
-import { headers } from "next/headers";
+import { and, eq } from "drizzle-orm";
+import { cookies, headers } from "next/headers";
 import { redirect } from "next/navigation";
 import type { Database } from "@/db/client";
 import { getDb } from "@/db";
-import { users } from "@/db/schema";
+import { twoFactors, users } from "@/db/schema";
 import { authEnv, parseEnv } from "@/lib/env";
 import { createEmailSender } from "@/modules/email/send-email";
+import { smsSender } from "@/modules/sms/server";
 import { createAuth, type Auth } from "./auth";
 import { getRoles, needsTwoFactor, type Role } from "./roles";
 
@@ -17,9 +18,22 @@ export function getAuthSystem() {
   if (!instance) {
     const config = authEnv(parseEnv(process.env));
     const db = getDb();
-    instance = { db, auth: createAuth({ db, config, sendEmail: createEmailSender(config) }) };
+    instance = { db, auth: createAuth({ db, config, sendEmail: createEmailSender(config), sendSms: smsSender() }) };
   }
   return instance;
+}
+
+/**
+ * The request headers, with the cookies as they stand now. Some account changes (turning a
+ * sign-in step on or off) swap the session for a fresh one inside a server action; the page
+ * re-rendered after that action must read the new session cookie, not the one the browser sent.
+ */
+export async function sessionHeaders(): Promise<Headers> {
+  const current = new Headers(await headers());
+  const jar = (await cookies()).toString();
+  if (jar) current.set("cookie", jar);
+  else current.delete("cookie");
+  return current;
 }
 
 export type CurrentUser = {
@@ -28,13 +42,15 @@ export type CurrentUser = {
   email: string;
   roles: Role[];
   twoFactorEnabled: boolean;
+  /** Has a confirmed authenticator app. Staff and admins must (D-030): email or text codes aren't enough for them. */
+  hasAuthenticator: boolean;
 };
 
 /** The signed-in user for this request, re-checked against the database, or null. */
 export async function getCurrentUser(): Promise<CurrentUser | null> {
   // Read the request first: this marks the page as per-request, so the build
   // never tries to pre-render it (and never needs login secrets).
-  const requestHeaders = await headers();
+  const requestHeaders = await sessionHeaders();
   const { auth, db } = getAuthSystem();
   const session = await auth.api.getSession({ headers: requestHeaders });
   if (!session) return null;
@@ -49,11 +65,17 @@ export async function getCurrentUser(): Promise<CurrentUser | null> {
     .from(users)
     .where(eq(users.id, session.user.id));
   if (!user || user.status !== "active") return null;
+  const [app] = await db
+    .select({ id: twoFactors.id })
+    .from(twoFactors)
+    .where(and(eq(twoFactors.userId, user.id), eq(twoFactors.verified, true)))
+    .limit(1);
   return {
     id: user.id,
     name: user.name,
     email: user.email,
     twoFactorEnabled: user.twoFactorEnabled,
+    hasAuthenticator: user.twoFactorEnabled && Boolean(app),
     roles: await getRoles(db, user.id),
   };
 }
@@ -67,7 +89,7 @@ export async function requireUser(options: { roles?: Role[]; allowMissingTwoFact
   const user = await getCurrentUser();
   if (!user) redirect("/sign-in");
   if (options.roles && !options.roles.some((r) => user.roles.includes(r))) redirect("/account?denied=1");
-  if (needsTwoFactor(user.roles) && !user.twoFactorEnabled && !options.allowMissingTwoFactor) {
+  if (needsTwoFactor(user.roles) && !user.hasAuthenticator && !options.allowMissingTwoFactor) {
     redirect("/account/security?required=1");
   }
   return user;

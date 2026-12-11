@@ -65,6 +65,21 @@ const envSchema = z.object({
   // printed on each invoice, e.g. "StudyNest Pty Ltd, BSB 062-000, account 1234 5678".
   // Not secret. Without it, invoices say our team will send payment details.
   FEE_INVOICE_PAY_TO: z.string().trim().min(10).max(200).optional(),
+  // Text-message sign-in codes through Twilio (approved by Hayden 11 Dec 2026). All three
+  // or none. TWILIO_FROM is a Twilio number (+61...) or a registered sender name such as
+  // "StudyNest" (letters and digits, up to 11). Without them, text codes are simply not offered.
+  TWILIO_ACCOUNT_SID: z.string().regex(/^AC[0-9a-f]{32}$/, "must look like AC followed by 32 hex characters").optional(),
+  TWILIO_AUTH_TOKEN: z.string().min(16).optional(),
+  TWILIO_FROM: z
+    .string()
+    .trim()
+    .regex(/^(\+[1-9]\d{6,14}|[A-Za-z0-9 ]{1,11})$/, "must be a +61 number or a sender name of up to 11 letters")
+    .optional(),
+  // Cloudflare Turnstile CAPTCHA (free) on sign-up, password reset and the contact form.
+  // Both or neither. Without them those forms rely on rate limits and the hidden-field trap.
+  // The site key is public (shown in the page); the secret key stays on the server.
+  NEXT_PUBLIC_TURNSTILE_SITE_KEY: z.string().trim().regex(/^[0-9a-zA-Z_-]{10,}$/, "must be a Turnstile site key").optional(),
+  TURNSTILE_SECRET_KEY: z.string().trim().min(10).optional(),
   // Which request header holds the visitor's real IP address, for login rate
   // limits. Only name a header that your own proxy sets and overwrites.
   // Vercel and most proxies: x-forwarded-for (the default).
@@ -107,11 +122,18 @@ export type AuthEnv = {
   emailFrom: string;
   email: { transport: "resend"; apiKey: string } | { transport: "console" };
   ipAddress: { headers: string[]; trustedProxies?: string[] };
+  /** Turnstile secret, when CAPTCHA is switched on. */
+  captchaSecret?: string;
 };
 
 function isLocalhost(url: string): boolean {
   const host = new URL(url).hostname;
   return host === "localhost" || host === "127.0.0.1";
+}
+
+/** The Turnstile secret, only when both keys are set (one without the other would lock people out). */
+export function captchaSecret(env: Env): string | undefined {
+  return env.NEXT_PUBLIC_TURNSTILE_SITE_KEY && env.TURNSTILE_SECRET_KEY ? env.TURNSTILE_SECRET_KEY : undefined;
 }
 
 // Everything logins need, checked together. Called the first time a page or
@@ -138,6 +160,7 @@ export function authEnv(env: Env): AuthEnv {
     baseUrl,
     emailFrom: env.EMAIL_FROM!,
     email: env.RESEND_API_KEY ? { transport: "resend", apiKey: env.RESEND_API_KEY } : { transport: "console" },
+    ...(captchaSecret(env) ? { captchaSecret: captchaSecret(env) } : {}),
     ipAddress: {
       headers: [env.AUTH_IP_HEADER],
       ...(env.AUTH_TRUSTED_PROXIES?.length ? { trustedProxies: env.AUTH_TRUSTED_PROXIES } : {}),

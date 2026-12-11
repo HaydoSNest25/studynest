@@ -36,7 +36,10 @@ D-027 admin console redesign (no migration): grouped sidebar with work counts, q
 suggestions (`src/modules/admin/search.ts`, `/admin/search`), overview with attention queue, key
 numbers and weekly charts (`src/modules/admin/analytics.ts`, `src/app/admin/bar-chart.tsx`).
 D-028 auto-approval of rooms (migrations 0026-0027) and D-029 rate limits (migration 0025).
-Hayden's 11 Dec list still to build, in order: sign-in codes by email/SMS (Twilio approved) + CAPTCHA,
+D-030 sign-in codes by app, text (Twilio) or email (migration 0028): `src/modules/auth/second-step.ts`,
+`src/modules/sms`, Account > Sign-in security, sign-in screen `/sign-in/two-factor`.
+D-031 CAPTCHA (Cloudflare Turnstile, optional env).
+Hayden's 11 Dec list still to build, in order:
 account management (password, email, phone, student photo), branded emails, data download and
 deletion requests, email alerts, accessibility (text size, contrast) and speed, logo shimmer loading
 screen, student/host design pass, error monitoring, backup guide, draft privacy policy and terms.

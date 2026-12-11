@@ -83,13 +83,15 @@ async function Details({ searchParams }: Pick<PageProps<"/account">, "searchPara
         <div className="flex flex-wrap items-center justify-between gap-4">
           <div>
             <p className="font-medium text-zinc-900">
-              Authenticator app{" "}
+              Second sign-in step{" "}
               <span className={`ml-1 rounded-full px-2.5 py-0.5 text-xs font-semibold ${user.twoFactorEnabled ? "bg-brand-100 text-brand-800" : "bg-amber-100 text-amber-900"}`}>
                 {user.twoFactorEnabled ? "On" : "Off"}
               </span>
             </p>
             <p className="mt-1 text-sm text-zinc-600">
-              {user.twoFactorEnabled ? "A code from your phone is needed to sign in." : "Recommended: stops anyone who learns your password from signing in."}
+              {user.twoFactorEnabled
+                ? "A code from your authenticator app, a text or an email is needed to sign in."
+                : "Recommended: stops anyone who learns your password from signing in. Use an app, text messages or email."}
             </p>
           </div>
           <Link href="/account/security" className="rounded-md px-4 py-2 text-sm font-medium text-brand-700 ring-1 ring-brand-200 hover:bg-brand-50">

@@ -10,7 +10,7 @@ export async function GET(request: Request, ctx: RouteContext<"/api/listing-phot
   const user = await getCurrentUser();
   if (!Number.isSafeInteger(id) || id <= 0) return new Response("Not found", { status: 404 });
   // Staff powers count only once their authenticator app is on, as everywhere else.
-  const roles = user ? (user.twoFactorEnabled ? user.roles : user.roles.filter((r) => r !== "staff" && r !== "admin")) : [];
+  const roles = user ? (user.hasAuthenticator ? user.roles : user.roles.filter((r) => r !== "staff" && r !== "admin")) : [];
   // Signed-out visitors may see photos of live rooms only (checked inside photoForViewer).
   const photo = await photoForViewer(getDb(), id, { id: user?.id ?? "", roles });
   const store = photoStore();

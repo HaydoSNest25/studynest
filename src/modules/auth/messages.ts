@@ -10,6 +10,8 @@ const messages: Record<string, string> = {
   INVALID_CODE: "That code didn't work. Check your authenticator app and try again.",
   INVALID_PASSWORD: "That password isn't right.",
   TOO_MANY_ATTEMPTS: "Too many attempts. Please wait a few minutes and try again.",
+  VERIFICATION_FAILED: "We couldn't confirm you're a person. Please tick the check box again.",
+  MISSING_RESPONSE: "Please wait for the \"I'm a person\" check to finish, then try again.",
 };
 
 export function authErrorMessage(error: { code?: string; status?: number; message?: string } | null | undefined): string {

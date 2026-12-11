@@ -52,11 +52,11 @@ test("an admin sets up an authenticator, then works an enquiry", async ({ page }
   await page.goto("/admin"); // still blocked until the authenticator is on
   await expect(page).toHaveURL(/\/account\/security\?required=1$/);
 
-  await page.getByLabel("Your password").fill(password);
+  await page.getByRole("region", { name: "Authenticator app (safest)" }).getByLabel("Your password").fill(password);
   await page.getByRole("button", { name: "Set up authenticator app" }).click();
   const key = (await page.locator("code").textContent())!.trim();
   await page.getByLabel("6-digit code").fill(await createOTP(new TextDecoder().decode(base32.decode(key))).totp());
-  await page.getByRole("button", { name: "Turn on" }).click();
+  await page.getByRole("button", { name: "Turn on", exact: true }).click();
   await expect(page).toHaveURL(/\/account$/);
 
   await page.getByRole("link", { name: /Admin area/ }).click();

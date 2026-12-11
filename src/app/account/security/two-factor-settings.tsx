@@ -5,6 +5,7 @@ import { useState, type FormEvent } from "react";
 import { Alert, Button, Field } from "@/components/form";
 import { authClient } from "@/modules/auth/client";
 import { authErrorMessage } from "@/modules/auth/messages";
+import { RemoveApp } from "./other-steps";
 
 type Setup = { qrSvg: string; key: string; backupCodes: string[] };
 
@@ -41,31 +42,11 @@ export function TwoFactorSettings({ enabled, required }: { enabled: boolean; req
     router.refresh();
   }
 
-  async function turnOff(event: FormEvent<HTMLFormElement>) {
-    event.preventDefault();
-    setPending(true);
-    setError("");
-    const { error } = await authClient.twoFactor.disable({
-      password: String(new FormData(event.currentTarget).get("password")),
-    });
-    setPending(false);
-    if (error) return setError(authErrorMessage(error));
-    router.refresh();
-  }
-
   if (enabled) {
     return (
       <>
         <Alert tone="info">Your authenticator app is on.</Alert>
-        {!required && (
-          <form onSubmit={turnOff}>
-            {error && <Alert>{error}</Alert>}
-            <Field label="Password (to turn it off)" name="password" type="password" autoComplete="current-password" required />
-            <Button type="submit" disabled={pending}>
-              Turn off authenticator app
-            </Button>
-          </form>
-        )}
+        {!required && <RemoveApp />}
       </>
     );
   }

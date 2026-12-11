@@ -14,13 +14,17 @@ const isDev = process.env.NODE_ENV === "development";
 // user-written HTML (React escapes it), which is what makes inline scripts risky.
 // Revisit if Next.js adds hash support for its inline scripts (D-008).
 const SCRIPT_POLICY = "script-src 'self' 'unsafe-inline'";
+// The "I'm a person" check (Cloudflare Turnstile, D-031) loads a script and a small frame from
+// Cloudflare, allowed only when its key is set at build time.
+const CAPTCHA_ORIGIN = process.env.NEXT_PUBLIC_TURNSTILE_SITE_KEY ? " https://challenges.cloudflare.com" : "";
 const contentSecurityPolicy = [
   "default-src 'self'",
-  `${SCRIPT_POLICY}${isDev ? " 'unsafe-eval'" : ""}`,
+  `${SCRIPT_POLICY}${CAPTCHA_ORIGIN}${isDev ? " 'unsafe-eval'" : ""}`,
   "style-src 'self' 'unsafe-inline'",
   "img-src 'self' blob: data:",
   "font-src 'self'",
   "connect-src 'self'",
+  `frame-src 'self'${CAPTCHA_ORIGIN}`,
   "object-src 'none'",
   "base-uri 'self'",
   "form-action 'self'",

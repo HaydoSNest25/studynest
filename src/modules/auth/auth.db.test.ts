@@ -11,6 +11,7 @@ let db: Database;
 let close: () => Promise<void>;
 let auth: Auth;
 const outbox: Email[] = [];
+const texts: { to: string; body: string }[] = [];
 const password = "correct horse battery staple";
 
 beforeAll(async () => {
@@ -20,6 +21,9 @@ beforeAll(async () => {
     config: { secret: "test-secret-at-least-32-characters-long!!", baseUrl: "http://localhost:3000" },
     sendEmail: async (email) => {
       outbox.push(email);
+    },
+    sendSms: async (to, body) => {
+      texts.push({ to, body });
     },
   });
 });
@@ -155,6 +159,64 @@ describe("two-factor sign-in", () => {
   });
 });
 
+describe("codes by email or text (D-030)", () => {
+  const email = "codes@example.com";
+  const cookieOf = (h: Headers) => h.getSetCookie().map((c) => c.split(";")[0]).join("; ");
+
+  async function pendingSignIn(extra: Record<string, string> = {}) {
+    const res = await auth.api.signInEmail({ body: { email, password }, returnHeaders: true });
+    expect(res.response).toMatchObject({ twoFactorRedirect: true });
+    return new Headers({ cookie: cookieOf(res.headers), ...extra });
+  }
+
+  it("signs in with a texted code, and only to a way the person turned on", async () => {
+    await signUp(email, "student");
+    await auth.api.verifyEmail({ query: { token: linkFrom(outbox.at(-1)).searchParams.get("token")! } });
+    const id = await userId(email);
+    const first = await auth.api.signInEmail({ body: { email, password }, returnHeaders: true });
+    await auth.api.enableTwoFactor({ body: { password, method: "otp" }, headers: new Headers({ cookie: cookieOf(first.headers) }) });
+    await db.update(users).set({ mfaSms: true, phoneNumber: "+61412345678", phoneVerifiedAt: new Date() }).where(eq(users.id, id));
+
+    // The sign-in page asks which ways are available.
+    const headers = await pendingSignIn();
+    const res = await auth.handler(new Request("http://localhost:3000/api/auth/two-factor/methods", { headers }));
+    expect(await res.json()).toEqual({ app: false, email: null, sms: "04•• ••• 678" });
+
+    // Email wasn't turned on, so asking for an email code sends nothing.
+    outbox.length = 0;
+    await auth.api.sendTwoFactorOTP({ body: {}, headers: new Headers({ cookie: headers.get("cookie")!, "x-studynest-code-channel": "email" }) });
+    expect(outbox).toHaveLength(0);
+
+    texts.length = 0;
+    await auth.api.sendTwoFactorOTP({ body: {}, headers: new Headers({ cookie: headers.get("cookie")!, "x-studynest-code-channel": "sms" }) });
+    expect(texts).toHaveLength(1);
+    expect(texts[0]!.to).toBe("+61412345678");
+    const code = /(\d{6})/.exec(texts[0]!.body)![1]!;
+    expect(await errorCode(auth.api.verifyTwoFactorOTP({ body: { code: code === "000000" ? "111111" : "000000" }, headers }))).toMatch(/INVALID|code/i);
+    const ok = await auth.api.verifyTwoFactorOTP({ body: { code }, headers });
+    expect(ok.token).toBeTruthy();
+  });
+
+  it("emails a code once email codes are on", async () => {
+    await db.update(users).set({ mfaEmail: true }).where(eq(users.id, await userId(email)));
+    const headers = await pendingSignIn();
+    outbox.length = 0;
+    await auth.api.sendTwoFactorOTP({ body: {}, headers: new Headers({ cookie: headers.get("cookie")!, "x-studynest-code-channel": "email" }) });
+    expect(outbox).toHaveLength(1);
+    expect(outbox[0]!.subject).toMatch(/^\d{6} is your StudyNest sign-in code$/);
+  });
+
+  it("never sends codes to someone who only uses an authenticator app", async () => {
+    const res = await auth.api.signInEmail({ body: { email: "verify@example.com", password: "a brand new long password" }, returnHeaders: true });
+    const cookie = cookieOf(res.headers);
+    outbox.length = 0;
+    texts.length = 0;
+    await auth.api.sendTwoFactorOTP({ body: {}, headers: new Headers({ cookie, "x-studynest-code-channel": "email" }) });
+    expect(outbox).toHaveLength(0);
+    expect(texts).toHaveLength(0);
+  });
+});
+
 describe("roles", () => {
   it("records who granted a role and ignores duplicates", async () => {
     const id = await userId("host1@example.com");
@@ -166,5 +228,30 @@ describe("roles", () => {
       .from(auditLog)
       .where(sql`${auditLog.entityId} = ${id} and ${auditLog.action} = 'role.granted'`);
     expect(grants).toHaveLength(2); // host at sign-up + staff once
+  });
+});
+
+describe("CAPTCHA when switched on (D-031)", () => {
+  it("refuses new accounts and password resets without an answer, and leaves sign-in alone", async () => {
+    const guarded = createAuth({
+      db,
+      config: { secret: "test-secret-at-least-32-characters-long!!", baseUrl: "http://localhost:3000", captchaSecret: "test-captcha-secret" },
+      sendEmail: async () => {},
+    });
+    const post = (path: string, body: unknown) =>
+      guarded.handler(
+        new Request(`http://localhost:3000/api/auth${path}`, {
+          method: "POST",
+          headers: { "content-type": "application/json", origin: "http://localhost:3000" },
+          body: JSON.stringify(body),
+        }),
+      );
+    const signUpRes = await post("/sign-up/email", { name: "Bot", email: "bot@example.com", password, accountType: "student" });
+    expect(signUpRes.status).toBeGreaterThanOrEqual(400);
+    expect(await signUpRes.text()).toContain("MISSING_RESPONSE");
+    const resetRes = await post("/request-password-reset", { email: "bot@example.com" });
+    expect(await resetRes.text()).toContain("MISSING_RESPONSE");
+    const signInRes = await post("/sign-in/email", { email: "nobody@example.com", password });
+    expect(await signInRes.text()).not.toContain("MISSING_RESPONSE");
   });
 });
