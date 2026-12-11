@@ -2,7 +2,7 @@
 // Name, email and password forms on the account page (D-032).
 import { useActionState } from "react";
 import { Alert, Button, Field } from "@/components/form";
-import { changeEmailAction, changeNameAction, changePasswordAction, type AccountState } from "./actions";
+import { cancelDeletionAction, changeEmailAction, changeNameAction, changePasswordAction, requestDeletionAction, type AccountState } from "./actions";
 
 function Outcome({ state }: { state: AccountState }) {
   if (state?.error) return <Alert>{state.error}</Alert>;
@@ -78,5 +78,49 @@ export function PasswordForm() {
         <Button type="submit" disabled={pending}>{pending ? "Changing…" : "Change password"}</Button>
       </form>
     </Section>
+  );
+}
+
+export function DeleteAccount({ requestedOn }: { requestedOn: string | null }) {
+  const [asked, ask, asking] = useActionState(requestDeletionAction, null);
+  const [cancelled, cancel, cancelling] = useActionState(cancelDeletionAction, null);
+  if (requestedOn) {
+    return (
+      <form action={cancel}>
+        <Outcome state={asked ?? cancelled} />
+        <p className="mb-3 text-sm text-zinc-600">You asked for your account to be deleted on {requestedOn}. Our team will do it within 30 days of that date and email you.</p>
+        <button type="submit" disabled={cancelling} className="rounded-full px-5 py-2.5 text-sm font-semibold text-brand-700 ring-1 ring-brand-200 hover:bg-brand-50 disabled:opacity-50">
+          {cancelling ? "Cancelling…" : "Cancel and keep my account"}
+        </button>
+      </form>
+    );
+  }
+  return (
+    <>
+      <Outcome state={cancelled} />
+      <details className="group" open={Boolean(asked?.error)}>
+        <summary className="cursor-pointer list-none text-sm font-semibold text-red-700 hover:underline">Delete my account…</summary>
+        <form action={ask} key={asked?.attempt} className="mt-4 max-w-md">
+          <Outcome state={asked} />
+          <div className="mb-4 space-y-2 text-sm text-zinc-700">
+            <p><strong>What we delete:</strong> your name, email, phone, password and sign-in methods, profiles, photos, documents and check results, saved rooms, bank and payout details, and rooms or applications that never became a booking.</p>
+            <p><strong>What we keep, with your name removed:</strong> bookings, payments, receipts, signed agreements, reviews and messages, for 7 years. The law needs these for tax, and the other person needs their records.</p>
+            <p>Open bookings need to finish or be cancelled first. Our team does it within 30 days.</p>
+          </div>
+          <label className="mb-4 block">
+            <span className="mb-1 block text-sm font-medium">Why are you leaving? (optional)</span>
+            <textarea name="reason" maxLength={1000} rows={2} className="block w-full rounded-md border border-zinc-300 bg-surface px-3 py-2 text-base" />
+          </label>
+          <Field label="Your password" name="password" type="password" autoComplete="current-password" required />
+          <label className="mb-4 flex items-start gap-2 text-sm">
+            <input type="checkbox" name="understand" required className="mt-0.5 size-4" />
+            <span>I understand my account can&apos;t be brought back once it&apos;s deleted.</span>
+          </label>
+          <button type="submit" disabled={asking} className="rounded-full bg-red-700 px-5 py-2.5 text-sm font-semibold text-white hover:bg-red-800 disabled:opacity-50">
+            {asking ? "Sending…" : "Ask to delete my account"}
+          </button>
+        </form>
+      </details>
+    </>
   );
 }

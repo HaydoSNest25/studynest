@@ -64,7 +64,7 @@ export async function marketplace(db: Database) {
 }
 
 export type AttentionItem = { key: AttentionKey; label: string; count: number; href: string; urgent?: boolean };
-export type AttentionKey = "safety" | "problems" | "watch" | "hosts" | "photos" | "listings" | "spotChecks" | "studentDocs" | "income" | "support" | "reports" | "enquiries";
+export type AttentionKey = "safety" | "problems" | "watch" | "hosts" | "photos" | "listings" | "spotChecks" | "studentDocs" | "income" | "support" | "reports" | "enquiries" | "deletions";
 
 /**
  * Everything waiting on staff, most urgent first. Feeds the dashboard queue and
@@ -78,9 +78,10 @@ export async function attention(db: Database, now = new Date()): Promise<Attenti
     pendingStudentDocuments(db),
     studentsWithIncomeWaiting(db),
     paymentWatch(db, now),
-    db.execute<{ open: number; safety: number; spot: number }>(sql`
+    db.execute<{ open: number; safety: number; spot: number; deletions: number }>(sql`
       select count(*)::int as open, (count(*) filter (where category = 'safety'))::int as safety,
-        (select count(*)::int from listings where spot_check_pending) as spot
+        (select count(*)::int from listings where spot_check_pending) as spot,
+        (select count(*)::int from deletion_requests where status = 'requested') as deletions
       from booking_issues where status = 'open'`),
   ]);
   const i = [...issues][0];
@@ -98,6 +99,7 @@ export async function attention(db: Database, now = new Date()): Promise<Attenti
     { key: "support", label: "Messages to answer", count: m.unreadSupport, href: "/admin/messages?show=unread" },
     { key: "reports", label: "Reported messages", count: m.openReports, href: "/admin/messages/reports" },
     { key: "enquiries", label: "New website enquiries", count: c.newEnquiries, href: "/admin/enquiries?status=new" },
+    { key: "deletions", label: "Account deletion requests", count: Number(i?.deletions ?? 0), href: "/admin/deletions" },
   ];
   return items;
 }
@@ -113,5 +115,6 @@ export function navCounts(items: AttentionItem[]): Record<string, number> {
     "/admin/students": sum("studentDocs", "income"),
     "/admin/messages": sum("support", "reports"),
     "/admin/enquiries": sum("enquiries"),
+    "/admin/deletions": sum("deletions"),
   };
 }

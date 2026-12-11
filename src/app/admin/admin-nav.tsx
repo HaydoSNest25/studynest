@@ -17,6 +17,7 @@ export const ADMIN_NAV: { heading: string; items: Item[] }[] = [
       { href: "/admin/payment-watch", label: "Payment watch", icon: "eye" },
       { href: "/admin/messages", label: "Messages", icon: "message" },
       { href: "/admin/enquiries", label: "Enquiries", icon: "inbox" },
+      { href: "/admin/deletions", label: "Deletion requests", icon: "trash" },
     ],
   },
   {

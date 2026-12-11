@@ -151,3 +151,43 @@ describe("student photo (D-032)", () => {
     expect(await hostView()).toBe("students/x.jpg");
   });
 });
+
+describe("reminder emails (D-035)", () => {
+  it("rent due in 3 days and 2 days overdue are emailed once, to people who want reminders", async () => {
+    const { sendReminders, plannedReminders } = await import("@/modules/reminders/reminders");
+    const { users: usersTable } = await import("@/db/schema");
+    await db.update(bookings).set({ status: "cancelled" });
+    const id = await book(20);
+    await db.update(bookings).set({ status: "confirmed" }).where(eq(bookings.id, id));
+    const charges = (await db.select().from(rentCharges).where(eq(rentCharges.bookingId, id))).sort((a, b) => a.seq - b.seq);
+    const due = charges[2]!;
+    const threeBefore = new Date(Date.parse(`${due.dueOn}T02:00:00Z`) - 3 * 86_400_000); // 1pm in Sydney
+    const outbox: { to: string; subject: string }[] = [];
+    const send = async (e: { to: string; subject: string }) => void outbox.push(e);
+    expect(await sendReminders(db, send, "https://studynest.au", threeBefore)).toEqual({ sent: 1, failed: 0 });
+    expect(outbox[0]).toMatchObject({ to: "stu@example.com", subject: expect.stringMatching(/^Rent of \$\d.* is due/) });
+    expect(await sendReminders(db, send, "https://studynest.au", threeBefore)).toEqual({ sent: 0, failed: 0 });
+
+    const twoAfter = new Date(Date.parse(`${due.dueOn}T02:00:00Z`) + 2 * 86_400_000);
+    const planned = await plannedReminders(db, "https://studynest.au", twoAfter);
+    expect(planned.map((p) => p.kind)).toContain("rent_overdue");
+    await db.update(usersTable).set({ emailReminders: false }).where(eq(usersTable.id, "stu"));
+    expect(await plannedReminders(db, "https://studynest.au", twoAfter)).toEqual([]);
+    await db.update(usersTable).set({ emailReminders: true }).where(eq(usersTable.id, "stu"));
+  });
+
+  it("an offer about to expire gets one nudge", async () => {
+    const { plannedReminders } = await import("@/modules/reminders/reminders");
+    const { agreements } = await import("@/db/schema");
+    await db.update(applications).set({ status: "withdrawn" }).where(eq(applications.studentId, "stu"));
+    const [a] = await db
+      .insert(applications)
+      .values({ listingId: room, studentId: "stu", moveInOn: "2027-03-01", weeks: 20, message: "I would love to stay in this room please.", weeklyPriceCents: 20000, status: "shortlisted" })
+      .returning({ id: applications.id });
+    const { agreement } = await makeOffer(db, "host1", { applicationId: a!.id, startsOn: "2027-03-01", weeks: 20, noticeWeeks: 2, typedName: "Harper Host", consent: "on" }, meta, now);
+    const [row] = await db.select({ expiresAt: agreements.expiresAt }).from(agreements).where(eq(agreements.id, agreement.id));
+    const dayBefore = new Date(row!.expiresAt.getTime() - 86_400_000);
+    expect((await plannedReminders(db, "https://studynest.au", dayBefore)).filter((p) => p.kind === "offer_expiring").map((p) => p.refId)).toEqual([agreement.id]);
+    expect((await plannedReminders(db, "https://studynest.au", now)).filter((p) => p.kind === "offer_expiring")).toEqual([]);
+  });
+});

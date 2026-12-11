@@ -132,6 +132,23 @@ test("a person changes their name and password from their account (D-032)", asyn
   await expect(page).toHaveURL(/\/account$/);
 });
 
+test("a person asks to delete their account and can cancel (D-034)", async ({ page }) => {
+  const email = uniqueEmail("leaver");
+  await signUp(page, email, "a student");
+  await confirmEmail(email);
+  await signIn(page, email);
+  await expect(page).toHaveURL(/\/account$/);
+
+  const panel = page.getByRole("region", { name: "Delete your account" });
+  await panel.getByText("Delete my account…").click();
+  await panel.getByLabel("Your password").fill(password);
+  await panel.getByLabel(/I understand my account/).check();
+  await panel.getByRole("button", { name: "Ask to delete my account" }).click();
+  await expect(panel.getByText(/You asked for your account to be deleted/)).toBeVisible();
+  await panel.getByRole("button", { name: "Cancel and keep my account" }).click();
+  await expect(panel.getByText("Delete my account…")).toBeVisible();
+});
+
 test("staff without an authenticator app must set one up first", async ({ page }) => {
   const email = uniqueEmail("staff");
   await signUp(page, email, "a student");
