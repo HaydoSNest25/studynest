@@ -2,6 +2,20 @@
 
 Newest first. Each entry: date, decision, who approved, why, cost.
 
+## D-034 · 11 Dec 2026 · Account deletion requests (Hayden asked for data ownership)
+- People ask from Account > Delete your account (password plus a tick box). They get a
+  confirmation email and can cancel until staff act. The team inbox gets the account number only.
+- Staff action requests at Admin > Deletion requests within 30 days (counter shown, also in the
+  overview queue). Open bookings and staff roles block deletion; staff can close a request with a
+  reason, which is emailed to the person.
+- Deleting removes: name, email, phone, password and sign-in methods, profiles, photos, uploaded
+  documents and check records, saved rooms, bank and payout details, rooms and applications that
+  never became a booking. Stored files are deleted.
+- Kept for 7 years, linked to a closed "Deleted user" account: bookings, rent and fee records,
+  receipts, signed agreements, reviews, problem reports, messages and the audit log. The users row
+  is never hard-deleted because the audit log and money records are append-only.
+- Migration 0030 (deletion_requests). Code: `src/modules/accounts/deletion.ts`.
+
 ## D-033 · 11 Dec 2026 · Branded emails (Hayden asked)
 - Every email is wrapped in one branded frame (`src/modules/email/layout.ts`): teal header with the
   white StudyNest mark, white card, the main link as a big teal button, a "Staying safe" note

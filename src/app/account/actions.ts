@@ -9,8 +9,9 @@ import { AccountError, changeName } from "@/modules/auth/account";
 import { authErrorMessage } from "@/modules/auth/messages";
 import { getAuthSystem, requireUser, sessionHeaders } from "@/modules/auth/server";
 import { auditLog } from "@/db/schema";
-import { emailSender } from "@/modules/email/server";
-import { accountChangedEmail } from "@/modules/email/templates";
+import { emailSender, teamNotifier } from "@/modules/email/server";
+import { cancelDeletion, DeletionError, requestDeletion } from "@/modules/accounts/deletion";
+import { accountChangedEmail, deletionRequestedEmail, teamDeletionEmail } from "@/modules/email/templates";
 
 export type AccountState = { error?: string; ok?: string; attempt: number } | null;
 
@@ -80,4 +81,39 @@ export async function changePasswordAction(previous: AccountState, form: FormDat
   await audit(me.id, "account.password_changed");
   await notify(me.email, me.name, "password");
   return { ok: "Password changed. You've been signed out on your other devices.", attempt: next(previous) };
+}
+
+// ---- Deleting your account (D-034) ----
+export async function requestDeletionAction(previous: AccountState, form: FormData): Promise<AccountState> {
+  const me = await requireUser({ allowMissingTwoFactor: true });
+  if (form.get("understand") !== "on") return { error: "Tick the box to show you understand what happens.", attempt: next(previous) };
+  let request;
+  try {
+    await getAuthSystem().auth.api.verifyPassword({ body: { password: str(form, "password") }, headers: await sessionHeaders() });
+    request = await requestDeletion(getDb(), me.id, str(form, "reason"));
+  } catch (error) {
+    if (error instanceof DeletionError) return { error: error.message, attempt: next(previous) };
+    const message = friendly(error);
+    if (message) return { error: message, attempt: next(previous) };
+    throw error;
+  }
+  const site = siteConfig().url;
+  const send = emailSender("Deletion email not sent");
+  await send?.(deletionRequestedEmail(me.email, me.name, new URL("/account#delete", site).toString())).catch(() => {});
+  const team = teamNotifier("Deletion team email not sent");
+  if (team && request.accountNumber) await team.send(teamDeletionEmail(team.to, request.accountNumber, new URL("/admin/deletions", site).toString())).catch(() => {});
+  revalidatePath("/account");
+  return { ok: "Request sent. We'll delete your account within 30 days and email you when it's done.", attempt: next(previous) };
+}
+
+export async function cancelDeletionAction(previous: AccountState): Promise<AccountState> {
+  const me = await requireUser({ allowMissingTwoFactor: true });
+  try {
+    await cancelDeletion(getDb(), me.id);
+  } catch (error) {
+    if (error instanceof DeletionError) return { error: error.message, attempt: next(previous) };
+    throw error;
+  }
+  revalidatePath("/account");
+  return { ok: "Cancelled. Your account stays open.", attempt: next(previous) };
 }

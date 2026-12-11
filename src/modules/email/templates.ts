@@ -269,3 +269,52 @@ export function rentPaidEmail(to: string, name: string, title: string, amount: s
     html: `<p>Hi ${escapeHtml(name)},</p><p>${escapeHtml(amount)} rent for &ldquo;${escapeHtml(title)}&rdquo; has been paid into your Stripe account, less StudyNest's fee. Your receipts are in Payments.</p><p><a href="${escapeHtml(url)}">Open the booking</a></p><p>StudyNest</p>`,
   };
 }
+
+// ---- Account deletion (D-034) ----
+export function deletionRequestedEmail(to: string, name: string, accountUrl: string): Email {
+  return linkEmail(
+    to,
+    name,
+    "We've received your request to delete your StudyNest account",
+    "We've received your request to delete your StudyNest account. Our team will do it within 30 days, and we'll email you when it's done.",
+    "Changed your mind? Cancel it here",
+    accountUrl,
+    "We keep some records the law requires, such as bookings, payments and signed agreements, for 7 years, with your name removed. If you didn't ask for this, cancel it and change your password.",
+  );
+}
+
+export function accountDeletedEmail(to: string, name: string): Email {
+  return {
+    to,
+    subject: "Your StudyNest account has been deleted",
+    text: `Hi ${name},\n\nYour StudyNest account has been deleted, as you asked. Your details, photos, documents and sign-in methods are gone.\n\nWe keep records the law requires (bookings, payments, receipts and signed agreements) for 7 years, linked to a closed account with your name removed.\n\nThanks for using StudyNest.\n\nStudyNest`,
+    html: `<p>Hi ${escapeHtml(name)},</p><p>Your StudyNest account has been deleted, as you asked. Your details, photos, documents and sign-in methods are gone.</p><p>We keep records the law requires (bookings, payments, receipts and signed agreements) for 7 years, linked to a closed account with your name removed.</p><p>Thanks for using StudyNest.</p><p>StudyNest</p>`,
+  };
+}
+
+export function deletionRefusedEmail(to: string, name: string, note: string, accountUrl: string): Email {
+  const email = linkEmail(
+    to,
+    name,
+    "About your request to delete your StudyNest account",
+    "We can't delete your StudyNest account just yet.",
+    "Open your account",
+    accountUrl,
+    "Once that's sorted, you can ask again from your account page.",
+  );
+  return {
+    ...email,
+    text: email.text.replace("just yet.\n\n", `just yet.\n\n${note}\n\n`),
+    html: email.html.replace("just yet.</p>", `just yet.</p><p>${escapeHtml(note).replace(/\n/g, "<br>")}</p>`),
+  };
+}
+
+// To the team inbox: account number only, no personal details.
+export function teamDeletionEmail(to: string, accountNumber: string, url: string): Email {
+  return {
+    to,
+    subject: `Account deletion requested: ${accountNumber}`,
+    text: `Account ${accountNumber} has asked to be deleted. Please action it within 30 days.\n\n${url}\n\nStudyNest`,
+    html: `<p>Account ${escapeHtml(accountNumber)} has asked to be deleted. Please action it within 30 days.</p><p><a href="${escapeHtml(url)}">Open deletion requests</a></p>`,
+  };
+}
