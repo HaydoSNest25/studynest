@@ -4,6 +4,7 @@ import type { Database } from "@/db/client";
 import { applications, bookings, hostBackgroundChecks, hostPayoutAccounts, hostProfiles, listings, profiles, rentCharges, userRoles, users } from "@/db/schema";
 import { resetAndMigrate } from "../../../tests/db-setup";
 import { makeOffer, signAsStudent } from "@/modules/agreements/agreements";
+import { declineReference, referenceByShareCode, referencesForStudent, requestReference, setReferenceHidden, setReferenceSharing, writeReference } from "./references";
 import { cancelUnpaid, earliestNoticeEnd, finishStays, giveNotice, hideReview, issuesForBooking, raiseIssue, resolveIssue, reviewsAboutStudent, reviewsForListing, writeReview } from "./stays";
 
 let db: Database;
@@ -125,5 +126,58 @@ describe("messages between host and student", () => {
     await confirm(id);
     const after = await sendMessage(db, { id: "host1", roles: ["host"] }, conversationId, "See you at 7 Hidden Lane, call 0498 111 222", at("2027-02-15"));
     expect(after.message).toMatchObject({ masked: false, body: "See you at 7 Hidden Lane, call 0498 111 222" });
+  });
+});
+
+describe("detailed ratings and reference letters", () => {
+  it("keeps aspect ratings per side and averages them on the listing", async () => {
+    const id = await book(6, "2027-05-03");
+    await confirm(id);
+    await finishStays(db, at("2027-06-15"));
+    const review = { bookingId: id, rating: 4, body: "Warm, quiet room and a helpful host overall." };
+    const good = { aspect_accuracy: "5", aspect_cleanliness: "4", aspect_communication: "5", aspect_study: "4", aspect_value: "3" };
+    await expect(writeReview(db, "stu", review, at("2027-06-15"), { ...good, aspect_value: "0" })).rejects.toThrow(/Value for money/);
+    await writeReview(db, "stu", review, at("2027-06-15"), good);
+    const listing = await reviewsForListing(db, room, at("2027-07-01"));
+    expect(listing.aspects.find((a) => a.key === "accuracy")).toMatchObject({ average: 5, count: 1 });
+  });
+
+  it("student asks after the stay, host writes or declines, sharing and hiding work", async () => {
+    const id = await book(6, "2027-08-02");
+    await confirm(id);
+    await expect(requestReference(db, "stu", id, at("2027-08-10"))).rejects.toThrow(/once your stay has ended/);
+    await expect(requestReference(db, "other", id, at("2027-10-01"))).rejects.toThrow(/isn't there/);
+    await requestReference(db, "stu", id, at("2027-10-01"));
+    await expect(requestReference(db, "stu", id, at("2027-10-01"))).rejects.toThrow(/already asked/);
+    const letter = "Jordan was a considerate, tidy lodger who paid on time and kept to the house rules.";
+    await expect(writeReference(db, "stu", { bookingId: id, wouldHostAgain: "yes", letter })).rejects.toThrow(/no reference request/);
+    await expect(writeReference(db, "host1", { bookingId: id, wouldHostAgain: "yes", letter: `${letter} Ring 0412 345 678.` })).rejects.toThrow(/phone numbers/);
+    const done = await writeReference(db, "host1", { bookingId: id, wouldHostAgain: "yes", letter });
+    expect(done.shareCode).toMatch(/^[A-Za-z0-9_-]{16}$/);
+    await expect(declineReference(db, "host1", id)).rejects.toThrow(/already answered/);
+    expect(await referencesForStudent(db, "stu")).toMatchObject([{ wouldHostAgain: true, town: "Wagga Wagga", hostFirstName: null }]);
+    expect(await referenceByShareCode(db, done.shareCode!)).toMatchObject({ studentName: "Jordan Student", letter });
+    expect(await referenceByShareCode(db, "not-a-real-code!")).toBeNull();
+
+    await setReferenceSharing(db, "stu", done.id, false);
+    expect(await referenceByShareCode(db, done.shareCode!)).toBeNull();
+    await expect(setReferenceSharing(db, "other", done.id, true)).rejects.toThrow(/isn't there/);
+    await setReferenceSharing(db, "stu", done.id, true);
+    const [again] = await referencesForStudent(db, "stu");
+    expect(again!.shareCode).not.toBe(done.shareCode);
+
+    await setReferenceHidden(db, "staff1", done.id, true);
+    expect(await referencesForStudent(db, "stu")).toHaveLength(0);
+    expect(await referenceByShareCode(db, again!.shareCode!)).toBeNull();
+    await setReferenceHidden(db, "staff1", done.id, false);
+    expect(await referencesForStudent(db, "stu")).toHaveLength(1);
+  });
+
+  it("a host can decline", async () => {
+    const id = await book(6, "2027-11-01");
+    await confirm(id);
+    await requestReference(db, "stu", id, at("2027-12-20"));
+    await declineReference(db, "host1", id, at("2027-12-21"));
+    await expect(requestReference(db, "stu", id, at("2027-12-22"))).rejects.toThrow(/chose not to/);
   });
 });

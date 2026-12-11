@@ -16,6 +16,9 @@ import { RHYTHMS, STUDY_TYPES, VIBES } from "@/app/student/labels";
 import { decideApplicationAction } from "../actions";
 import { StudentBadges } from "../badges";
 import { reviewsAboutStudent } from "@/modules/stays/stays";
+import { referencesForStudent } from "@/modules/stays/references";
+import { averageAspects } from "@/modules/stays/review-aspects";
+import { AspectBars } from "@/components/rating-input";
 
 const longDate = (iso: string) => new Intl.DateTimeFormat("en-AU", { day: "numeric", month: "long", year: "numeric", timeZone: "UTC" }).format(new Date(`${iso}T00:00:00Z`));
 
@@ -52,7 +55,8 @@ async function Application({ params, searchParams }: PageProps<"/host/applicatio
   const a = view.application;
   const s = view.student;
   const agreement = await agreementForApplication(getDb(), a.id);
-  const pastReviews = await reviewsAboutStudent(getDb(), a.studentId);
+  const [pastReviews, references] = await Promise.all([reviewsAboutStudent(getDb(), a.studentId), referencesForStudent(getDb(), a.studentId)]);
+  const reviewAspects = averageAspects(pastReviews, "host");
   const today = new Intl.DateTimeFormat("en-CA", { timeZone: "Australia/Sydney" }).format(new Date());
   const field = "block w-full rounded-md border border-zinc-300 bg-surface px-3 py-2";
   return (
@@ -95,11 +99,30 @@ async function Application({ params, searchParams }: PageProps<"/host/applicatio
             {pastReviews.length === 0 ? (
               <p className="text-zinc-600">No reviews yet. Most students are new to StudyNest.</p>
             ) : (
+              <>
+              {reviewAspects.length > 0 && <div className="mb-4"><AspectBars aspects={reviewAspects} /></div>}
               <ul className="space-y-3">
                 {pastReviews.map((r) => (
                   <li key={r.id}>
                     <p className="text-sm text-zinc-600">{r.rating} out of 5 · {new Intl.DateTimeFormat("en-AU", { month: "long", year: "numeric", timeZone: "Australia/Sydney" }).format(r.at)}</p>
                     <p className="whitespace-pre-wrap text-zinc-800">{r.body}</p>
+                  </li>
+                ))}
+              </ul>
+              </>
+            )}
+          </Panel>
+          <Panel title="Reference letters" icon="file">
+            {references.length === 0 ? (
+              <p className="text-zinc-600">No reference letters yet.</p>
+            ) : (
+              <ul className="space-y-4">
+                {references.map((r) => (
+                  <li key={r.id} className="rounded-lg bg-zinc-50 p-4 ring-1 ring-zinc-200">
+                    <p className="text-sm text-zinc-600">
+                      From {r.hostFirstName ?? "a host"}{r.town ? ` in ${r.town}` : ""} · {r.wouldHostAgain ? "Would host again" : "Wouldn't host again"}
+                    </p>
+                    <p className="mt-1 whitespace-pre-wrap text-zinc-800">{r.letter}</p>
                   </li>
                 ))}
               </ul>

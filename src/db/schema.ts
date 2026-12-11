@@ -1320,6 +1320,8 @@ export const reviews = pgTable(
       .notNull()
       .references(() => listings.id, { onDelete: "restrict" }),
     rating: integer("rating").notNull(),
+    // Detailed ratings, 1-5 each (D-059): keys depend on who wrote it, see stays/review-aspects.ts.
+    aspects: jsonb("aspects").$type<Record<string, number>>(),
     body: text("body").notNull(),
     publishAfter: timestamp("publish_after", { withTimezone: true }).notNull(),
     hiddenAt: timestamp("hidden_at", { withTimezone: true }),
@@ -1819,4 +1821,27 @@ export const staffTasks = pgTable(
     updatedAt: timestamp("updated_at", { withTimezone: true }).notNull().defaultNow(),
   },
   (t) => [index("staff_tasks_assignee_idx").on(t.assigneeId, t.status), index("staff_tasks_ref_idx").on(t.kind, t.refId)],
+);
+
+// Reference letters (D-059): after a stay, the student asks the host for one; the host
+// writes it (or declines). The student can share it with a private link, and hosts the
+// student applies to see it. Staff can hide one.
+export const referenceStatus = pgEnum("reference_status", ["requested", "written", "declined"]);
+export const stayReferences = pgTable(
+  "stay_references",
+  {
+    id: bigserial("id", { mode: "number" }).primaryKey(),
+    bookingId: bigint("booking_id", { mode: "number" }).notNull().references(() => bookings.id, { onDelete: "restrict" }),
+    studentId: text("student_id").notNull().references(() => users.id, { onDelete: "restrict" }),
+    hostId: text("host_id").notNull().references(() => users.id, { onDelete: "restrict" }),
+    status: referenceStatus("status").notNull().default("requested"),
+    wouldHostAgain: boolean("would_host_again"),
+    letter: text("letter"),
+    shareCode: text("share_code"),
+    requestedAt: timestamp("requested_at", { withTimezone: true }).notNull().defaultNow(),
+    answeredAt: timestamp("answered_at", { withTimezone: true }),
+    hiddenAt: timestamp("hidden_at", { withTimezone: true }),
+    hiddenBy: text("hidden_by").references(() => users.id, { onDelete: "set null" }),
+  },
+  (t) => [uniqueIndex("stay_references_booking_uq").on(t.bookingId), uniqueIndex("stay_references_share_uq").on(t.shareCode), index("stay_references_student_idx").on(t.studentId)],
 );

@@ -1,6 +1,14 @@
 # Session handover
 
-## Latest: 11 Dec 2026 evening, 6:36pm list batch B
+## Latest: 11 Dec 2026 night, batch D2
+- PR 46 merged (batch C + chat). Hayden: Migrate (0041), then "Make me the owner".
+- Batch D2 (D-059, migration 0042): detailed review ratings + reference letters (bookings page,
+  /student/references, public /references/[code], Admin > Reviews hide/show). After merge: Migrate.
+- Fixed CI flake: every axe check now emulates reduced motion (nav links were caught mid colour
+  transition); rooms.spec scopes the message check to the chat log (inbox preview duplicates the text).
+- Next: ad slots (admin-controlled, labelled, off by default), affiliates, then languages.
+
+## 11 Dec 2026 evening, 6:36pm list batch B
 - PR 41 (batch A) merged. Hayden to run Migrate (0036-0038), enable Routes API on the server key,
   set GOOGLE_ROUTES=on.
 - Batch B: landing page redesign with Unsplash photos, photo heroes on Students/Hosts, About page,

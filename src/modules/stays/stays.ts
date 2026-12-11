@@ -2,6 +2,7 @@
 // before any money moved, finishing, reviews both ways and problems for staff.
 // Refunds are not automated: money sits in the host's own Stripe account, so staff
 // sort out any refund with the host case by case (an issue records it).
+import { averageAspects, parseAspects } from "./review-aspects";
 import { enforce } from "@/modules/security/limits";
 import { and, asc, avg, count, desc, eq, gt, inArray, isNull, lte } from "drizzle-orm";
 import { z } from "zod";
@@ -108,7 +109,14 @@ export const reviewSchema = z.object({
   body: z.string().trim().min(20, "Write at least 20 characters.").max(1000, "Keep it under 1,000 characters."),
 });
 
-export async function writeReview(db: Database, userId: string, input: z.infer<typeof reviewSchema>, now = new Date()) {
+export async function writeReview(
+  db: Database,
+  userId: string,
+  input: z.infer<typeof reviewSchema>,
+  now = new Date(),
+  // Detailed ratings straight from the form (aspect_<key> fields); checked once we know which side wrote it.
+  rawAspects?: Record<string, unknown>,
+) {
   await enforce(db, "review", userId, (m) => new StayError(m), now);
   if (screenMessage(input.body).masked) throw new StayError("Please leave phone numbers, emails, links, addresses and swearing out of reviews.");
   return db.transaction(async (tx) => {
@@ -118,11 +126,17 @@ export async function writeReview(db: Database, userId: string, input: z.infer<t
     if (!reviewOpen(b, sydneyToday(now))) throw new StayError(`Reviews open when the stay ends, for ${REVIEW_WINDOW_DAYS} days.`);
     const [other] = await tx.select().from(reviews).where(eq(reviews.bookingId, b.id));
     if (other?.authorRole === side) throw new StayError("You've already reviewed this stay.");
+    let aspects: Record<string, number> | null = null;
+    if (rawAspects) {
+      const parsed = parseAspects(side, (name) => rawAspects[name]);
+      if (!parsed.ok) throw new StayError(parsed.error);
+      aspects = parsed.aspects;
+    }
     const blindUntil = new Date(Date.parse(`${b.endsOn}T00:00:00Z`) + REVIEW_BLIND_DAYS * DAY);
     const publishAfter = other ? now : blindUntil;
     const [r] = await tx
       .insert(reviews)
-      .values({ bookingId: b.id, authorRole: side, authorId: userId, subjectId: side === "host" ? b.studentId : b.hostId, listingId: b.listingId, rating: input.rating, body: input.body, publishAfter, createdAt: now })
+      .values({ bookingId: b.id, authorRole: side, authorId: userId, subjectId: side === "host" ? b.studentId : b.hostId, listingId: b.listingId, rating: input.rating, aspects, body: input.body, publishAfter, createdAt: now })
       .returning();
     // Both are in: show both now.
     if (other && other.publishAfter > now) await tx.update(reviews).set({ publishAfter: now }).where(eq(reviews.id, other.id));
@@ -144,13 +158,14 @@ export async function reviewsForListing(db: Database, listingId: number, now = n
     .where(where)
     .orderBy(desc(reviews.createdAt))
     .limit(20);
-  return { count: summary?.n ?? 0, average: summary?.avg ? Math.round(Number(summary.avg) * 10) / 10 : null, rows };
+  const all = await db.select({ aspects: reviews.aspects }).from(reviews).where(where).limit(500);
+  return { count: summary?.n ?? 0, average: summary?.avg ? Math.round(Number(summary.avg) * 10) / 10 : null, rows, aspects: averageAspects(all, "student") };
 }
 
 /** Past hosts' reviews of a student, shown to a host the student has applied to. */
 export async function reviewsAboutStudent(db: Database, studentId: string, now = new Date()) {
   return db
-    .select({ id: reviews.id, rating: reviews.rating, body: reviews.body, at: reviews.createdAt })
+    .select({ id: reviews.id, rating: reviews.rating, aspects: reviews.aspects, body: reviews.body, at: reviews.createdAt })
     .from(reviews)
     .where(and(eq(reviews.subjectId, studentId), eq(reviews.authorRole, "host"), visible(now)))
     .orderBy(desc(reviews.createdAt))

@@ -2,6 +2,7 @@
 import { redirect } from "next/navigation";
 import { getDb } from "@/db";
 import { requireStaff } from "@/modules/auth/server";
+import { setReferenceHidden } from "@/modules/stays/references";
 import { hideReview, hideSchema, resolveIssue, resolveSchema, StayError } from "@/modules/stays/stays";
 
 function back(page: string, q: { ok?: string; error?: string }): never {
@@ -32,4 +33,13 @@ export async function hideReviewAction(form: FormData) {
     throw error;
   }
   back("/admin/reviews", { ok: "Review hidden." });
+}
+
+export async function referenceHiddenAction(form: FormData) {
+  const me = await requireStaff("messages");
+  const id = Number(form.get("referenceId"));
+  if (!Number.isInteger(id) || id <= 0) back("/admin/reviews", { error: "That reference wasn't found." });
+  const hide = form.get("hide") === "1";
+  await setReferenceHidden(getDb(), me.id, id, hide);
+  back("/admin/reviews", { ok: hide ? "Reference letter hidden. Its share link no longer works." : "Reference letter shown again." });
 }

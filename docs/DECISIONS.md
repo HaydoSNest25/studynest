@@ -2,6 +2,22 @@
 
 Newest first. Each entry: date, decision, who approved, why, cost.
 
+## D-059 · 11 Dec 2026 · Detailed reviews and reference letters (batch D2)
+- Reviews keep the overall 1-5 stars and add detailed 1-5 ratings. Students rate the room on: room as
+  described, cleanliness, host communication, good for studying, value for money. Hosts rate the student on:
+  tidy and clean, communication, respected house rules, paid rent on time. Stored in `reviews.aspects`
+  (jsonb, migration 0042). Room pages show the averages; hosts see the averages about an applicant.
+  Older reviews without detail still count toward stars. Same blind 14-day rule and screening.
+- Reference letters (`stay_references`): once a stay has ended, the student can ask their host for one.
+  The host writes it ("would you host them again?" + a 50-2,000 character letter, screened for contact
+  details and swearing) or declines; one request per stay, and no re-asking after a decline.
+- The student sees their letters at /student/references, can print them, and can turn on a private share
+  link (/references/[code], 16-character random code, noindex). Turning the link off and on again makes a
+  new code, so old links stop working. Hosts the student applies to see written letters automatically.
+- Staff can hide or show a letter in Admin > Reviews (audited). A hidden letter disappears everywhere,
+  including its share link. Account deletion removes the share code.
+- StudyNest does not vouch for a letter: it is the host's own words. Letters never include contact details.
+
 ## D-058 · 11 Dec 2026 · Chat upgrade (Hayden asked for "world-class" chat)
 - Open conversations update live: the page checks `/api/messages/[id]?after=` every 4 seconds while the
   tab is visible, every 20 seconds after two quiet minutes, and stops while the tab is hidden. No new
