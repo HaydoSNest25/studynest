@@ -11,7 +11,8 @@ export const metadata: Metadata = { title: "Reference letter · StudyNest", robo
 
 export default function SharedReference(props: PageProps<"/references/[code]">) {
   return (
-    <div className="mx-auto max-w-3xl px-5 py-10 sm:py-14">
+    // translate="no": a private letter is never sent for translation (D-061).
+    <div className="mx-auto max-w-3xl px-5 py-10 sm:py-14" translate="no">
       <Suspense fallback={<div aria-busy className="h-96 animate-pulse rounded-2xl bg-zinc-200/60" />}>
         <Letter {...props} />
       </Suspense>

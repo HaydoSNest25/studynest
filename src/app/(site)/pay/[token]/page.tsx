@@ -15,11 +15,12 @@ export const metadata: Metadata = { title: "Pay rent · StudyNest", robots: { in
 // placement). It shows only the amounts, dates, room headline and town.
 export default function PayPage(props: PageProps<"/pay/[token]">) {
   return (
+    // translate="no": this page holds booking details, which are never sent for translation (D-061).
     <Container className="py-12">
-      <div className="max-w-3xl">
-      <Suspense fallback={<div aria-busy className="h-60 animate-pulse rounded-2xl bg-zinc-200/60" />}>
-        <PayView {...props} />
-      </Suspense>
+      <div className="max-w-3xl" translate="no">
+        <Suspense fallback={<div aria-busy className="h-60 animate-pulse rounded-2xl bg-zinc-200/60" />}>
+          <PayView {...props} />
+        </Suspense>
       </div>
     </Container>
   );

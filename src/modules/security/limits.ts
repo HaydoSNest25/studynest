@@ -19,6 +19,7 @@ export const LIMITS = {
   sms: { max: 5, seconds: 60 * 60, message: "Too many text messages. Please wait an hour, or use another way to sign in." },
   travel: { max: 20, seconds: 60 * 60, message: "You've looked up a lot of addresses. Please wait an hour." },
   search: { max: 120, seconds: 60, message: "Too many searches. Please wait a minute." },
+  translate: { max: 300, seconds: 10 * 60, message: "Too many translation requests. Please wait a few minutes." },
 } as const;
 
 export type LimitedAction = keyof typeof LIMITS;

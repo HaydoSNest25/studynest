@@ -309,6 +309,13 @@
       "when": 1796994977826,
       "tag": "0043_ads_partners",
       "breakpoints": true
+    },
+    {
+      "idx": 44,
+      "version": "7",
+      "when": 1797030964900,
+      "tag": "0044_translations",
+      "breakpoints": true
     }
   ]
 }

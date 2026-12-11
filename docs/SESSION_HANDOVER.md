@@ -9,7 +9,12 @@
 - Batch D3 (D-060, migration 0043) added to the same PR: Admin > Ads and partners (ad spaces off by default,
   labelled direct ads with daily view/click counts, partner links), public /deals page, /go redirects.
   Also fixed CI build: /references/[code] now awaits connection() before touching the DB.
-- AdSense awaits Hayden's decision (needs consent banner + privacy policy). Next: languages.
+- Hayden chose direct ads only (no AdSense) on 12 Dec.
+- Languages (D-061, migration 0044): language menu on public pages, Google Cloud Translation with cache +
+  monthly cap. Hayden to switch on: enable Cloud Translation API in Google Cloud, allow it on the server key
+  (or make GOOGLE_TRANSLATE_KEY), then set GOOGLE_TRANSLATE=on in Vercel and redeploy. CI e2e runs with
+  GOOGLE_TRANSLATE=on and a dummy key; the browser test answers /api/translate itself.
+- Privacy policy draft should mention: public page text (not personal data) goes to Google for translation.
 
 ## 11 Dec 2026 evening, 6:36pm list batch B
 - PR 41 (batch A) merged. Hayden to run Migrate (0036-0038), enable Routes API on the server key,
