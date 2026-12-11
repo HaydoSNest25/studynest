@@ -318,3 +318,26 @@ export function teamDeletionEmail(to: string, accountNumber: string, url: string
     html: `<p>Account ${escapeHtml(accountNumber)} has asked to be deleted. Please action it within 30 days.</p><p><a href="${escapeHtml(url)}">Open deletion requests</a></p>`,
   };
 }
+
+// ---- Reminders (D-035) ----
+const reminderOutro = "You can turn reminder emails off on your account page.";
+
+export function rentDueEmail(to: string, name: string, title: string, amount: string, due: string, url: string): Email {
+  return linkEmail(to, name, `Rent of ${amount} is due ${due}`, `A reminder that ${amount} rent for "${title}" is due on ${due}.`, "Pay or check your booking", url, reminderOutro);
+}
+
+export function rentOverdueEmail(to: string, name: string, title: string, amount: string, due: string, url: string): Email {
+  return linkEmail(
+    to,
+    name,
+    `Rent of ${amount} is overdue`,
+    `${amount} rent for "${title}" was due on ${due} and we haven't seen it yet. If you've already paid, thank you, and you can ignore this.`,
+    "Pay now",
+    url,
+    `If something's making it hard to pay, contact us early and we'll help you and your host work it out. ${reminderOutro}`,
+  );
+}
+
+export function offerExpiringEmail(to: string, name: string, title: string, url: string): Email {
+  return linkEmail(to, name, `Your offer for "${title}" expires soon`, `Your offer for "${title}" expires in less than 2 days. Read and sign it to keep the room.`, "Read the offer", url, reminderOutro);
+}

@@ -44,6 +44,8 @@ export const users = pgTable(
     // Australian mobile in +61 form, set only after the person typed back a code we texted.
     phoneNumber: text("phone_number"),
     phoneVerifiedAt: timestamp("phone_verified_at", { withTimezone: true }),
+    // Reminder emails (rent coming up, offer about to expire). Safety and account emails always go (D-035).
+    emailReminders: boolean("email_reminders").notNull().default(true),
     // One account number per person (D-026), the same on their student and host sides,
     // used on receipts, invoices and by staff instead of email. "AC-" and 7 digits,
     // made by the database from a sequence scrambled so numbers don't reveal how
@@ -1492,4 +1494,15 @@ export const deletionRequests = pgTable(
     uniqueIndex("deletion_requests_one_open").on(t.userId).where(sql`${t.status} = 'requested'`),
     check("deletion_requests_text_length", sql`length(coalesce(${t.reason}, '')) <= 1000 and length(coalesce(${t.note}, '')) <= 1000`),
   ],
+);
+
+// Reminder emails already sent (D-035), so the daily run never sends the same one twice.
+export const remindersSent = pgTable(
+  "reminders_sent",
+  {
+    kind: text("kind").notNull(),
+    refId: bigint("ref_id", { mode: "number" }).notNull(),
+    sentAt: timestamp("sent_at", { withTimezone: true }).notNull().defaultNow(),
+  },
+  (t) => [primaryKey({ columns: [t.kind, t.refId] })],
 );

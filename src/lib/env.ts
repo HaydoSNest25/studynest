@@ -80,6 +80,9 @@ const envSchema = z.object({
   // The site key is public (shown in the page); the secret key stays on the server.
   NEXT_PUBLIC_TURNSTILE_SITE_KEY: z.string().trim().regex(/^[0-9a-zA-Z_-]{10,}$/, "must be a Turnstile site key").optional(),
   TURNSTILE_SECRET_KEY: z.string().trim().min(10).optional(),
+  // Secret the daily scheduled job (reminders, finishing stays) must present. Vercel sends it
+  // automatically from the CRON_SECRET variable. Without it the job refuses to run.
+  CRON_SECRET: z.string().min(16).optional(),
   // Which request header holds the visitor's real IP address, for login rate
   // limits. Only name a header that your own proxy sets and overwrites.
   // Vercel and most proxies: x-forwarded-for (the default).

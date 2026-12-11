@@ -8,7 +8,8 @@ import { siteConfig } from "@/lib/site";
 import { AccountError, changeName } from "@/modules/auth/account";
 import { authErrorMessage } from "@/modules/auth/messages";
 import { getAuthSystem, requireUser, sessionHeaders } from "@/modules/auth/server";
-import { auditLog } from "@/db/schema";
+import { auditLog, users } from "@/db/schema";
+import { eq } from "drizzle-orm";
 import { emailSender, teamNotifier } from "@/modules/email/server";
 import { cancelDeletion, DeletionError, requestDeletion } from "@/modules/accounts/deletion";
 import { accountChangedEmail, deletionRequestedEmail, teamDeletionEmail } from "@/modules/email/templates";
@@ -116,4 +117,12 @@ export async function cancelDeletionAction(previous: AccountState): Promise<Acco
   }
   revalidatePath("/account");
   return { ok: "Cancelled. Your account stays open.", attempt: next(previous) };
+}
+
+// ---- Reminder emails on or off (D-035) ----
+export async function setRemindersAction(form: FormData) {
+  const me = await requireUser({ allowMissingTwoFactor: true });
+  const on = form.get("on") === "yes";
+  await getDb().update(users).set({ emailReminders: on, updatedAt: new Date() }).where(eq(users.id, me.id));
+  revalidatePath("/account");
 }

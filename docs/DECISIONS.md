@@ -2,6 +2,17 @@
 
 Newest first. Each entry: date, decision, who approved, why, cost.
 
+## D-035 · 11 Dec 2026 · Reminder emails and a daily job (Hayden asked for email alerts)
+- Already sent as things happen: new messages, applications, offers, signed agreements, rent
+  paid, decisions, sign-in codes, account changes.
+- New daily job (`/api/cron/daily`, Vercel Cron at 21:00 UTC = 8am Sydney in summer, 7am in
+  winter; free on Hobby, once a day) sends: rent due in 3 days, rent 2 days overdue (only when
+  the student pays, and not after they've said they paid), and offers expiring within 2 days.
+  Each reminder goes once (`reminders_sent`). It also finishes stays that have ended.
+- People can turn reminders off on their account page (`users.email_reminders`); messages,
+  offers, payments and security emails always go.
+- Needs env `CRON_SECRET` (16+ random characters) in Vercel. Migration 0031.
+
 ## D-034 · 11 Dec 2026 · Account deletion requests (Hayden asked for data ownership)
 - People ask from Account > Delete your account (password plus a tick box). They get a
   confirmation email and can cancel until staff act. The team inbox gets the account number only.
