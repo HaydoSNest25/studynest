@@ -54,6 +54,11 @@ const envSchema = z.object({
   // our website and shows maps. Without them, maps are hidden.
   GOOGLE_MAPS_SERVER_KEY: z.string().trim().regex(/^AIza[\w-]{30,}$/, "must be a Google API key").optional(),
   NEXT_PUBLIC_GOOGLE_MAPS_BROWSER_KEY: z.string().trim().regex(/^AIza[\w-]{30,}$/, "must be a Google API key").optional(),
+  // Real travel times through Google Routes API with the server key (D-053, approved
+  // by Hayden for the free tier only). Off unless "on"; our own estimates are used
+  // otherwise. Daily element cap keeps monthly use under the free 10,000.
+  GOOGLE_ROUTES: z.enum(["on", "off"]).default("off"),
+  GOOGLE_ROUTES_DAILY_CAP: z.coerce.number().int().min(0).max(320).default(300),
   // Who issues receipts to hosts. The ABN is printed on every receipt once set;
   // spaces are fine ("12 345 678 901"). Both are public business details.
   BUSINESS_LEGAL_NAME: z.string().trim().min(2).max(120).default(COMPANY.legalName),

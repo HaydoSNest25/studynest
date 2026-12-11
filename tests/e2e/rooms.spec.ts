@@ -33,6 +33,17 @@ test("a student finds a live room, saves it and asks the host a question", async
   await expect(page.getByText("7 Hidden Lane")).toHaveCount(0);
   await expect(page.getByRole("link", { name: "Create a free student account" })).toBeVisible();
 
+  // --- Travel times to a campus: our estimates (Google Routes is off in tests), no address leaks ---
+  await sql`update listings set latitude = -35.1082, longitude = 147.3598 where id = ${roomId}`;
+  const [{ id: campusId }] = await sql`insert into campuses (name, institution, town, address, latitude, longitude)
+            values (${`Wagga ${Date.now()}`}, 'Test Uni', 'Wagga Wagga', 'Boorooma St, Wagga Wagga', -35.0586, 147.3486) returning id`;
+  await page.goto(`/rooms/${roomId}?to=${campusId}#travel`);
+  const travel = page.getByRole("region", { name: "Getting there" });
+  await expect(travel.getByText("Cycling", { exact: true })).toBeVisible();
+  await expect(travel.getByText("Our estimate").first()).toBeVisible();
+  await expect(travel.getByText("Check the timetable for this trip.")).toBeVisible();
+  await expect(page.locator("body")).not.toContainText("-35.1082");
+
   // --- A student filters, saves and asks ---
   const email = await signUpConfirmed(page, sql, "Rae Student");
   await signIn(page, email);
@@ -42,6 +53,9 @@ test("a student finds a live room, saves it and asks the host a question", async
   await filters.getByLabel("Most a week ($)").fill("200");
   await filters.getByRole("button", { name: "Search", exact: true }).click();
   await expect(page.getByRole("link", { name: title, exact: true })).toHaveCount(0);
+  // Once a search is set up, the bar folds to one line until you choose Edit search.
+  await expect(filters.getByText("Up to $200 a week")).toBeVisible();
+  await filters.getByRole("button", { name: "Edit search" }).click();
   await filters.getByLabel("Most a week ($)").fill("220");
   await filters.getByRole("button", { name: "Search", exact: true }).click();
   await filters.getByRole("link", { name: "Bills included" }).click();

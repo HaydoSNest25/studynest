@@ -1,4 +1,5 @@
 import type { Metadata } from "next";
+import { COMPANY, SOCIAL } from "@/lib/company";
 import Image from "next/image";
 import { ButtonLink, Card, CheckList, Container, Eyebrow, Heading, Lead, NumberedSteps, Section } from "@/components/ui";
 
@@ -16,6 +17,8 @@ const organisation = {
   description: "Student accommodation marketplace across Australia. Search. Match. Move In.",
   slogan: "Search. Match. Move In.",
   areaServed: "Australia",
+  legalName: COMPANY.legalName,
+  sameAs: SOCIAL.map((x) => x.url),
 };
 
 export default function Home() {

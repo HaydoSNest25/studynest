@@ -18,3 +18,14 @@ export const companyLine = () =>
 /** Acknowledgement of Country, shown in every footer (Hayden's wording, 11 Dec 2026). */
 export const ACKNOWLEDGEMENT =
   "StudyNest acknowledges the Traditional Custodians of Country throughout Australia and their continuing connection to land, sea, and community. We pay our respects to Elders past and present.";
+
+/**
+ * Social media pages. A link only shows in the footer once its address is filled in
+ * here, so there are never dead links. Facebook and LinkedIn given by Hayden 11 Dec 2026.
+ */
+export const SOCIAL: { name: "Facebook" | "Instagram" | "LinkedIn" | "TikTok" | "YouTube" | "X"; url: string }[] = [
+  { name: "Facebook", url: "https://www.facebook.com/profile.php?id=61586015806896" },
+  { name: "Instagram", url: "" },
+  { name: "LinkedIn", url: "https://www.linkedin.com/company/studynestau/" },
+  { name: "TikTok", url: "" },
+].filter((s) => s.url) as { name: "Facebook" | "Instagram" | "LinkedIn" | "TikTok" | "YouTube" | "X"; url: string }[];

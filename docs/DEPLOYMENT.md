@@ -114,7 +114,9 @@ the previous commit and repeating. Database changes are written to be backwards 
 | `SITE_INDEXABLE` | server, at launch | `true` lets search engines list the site |
 | `BLOB_STORE_ID` | Vercel (set automatically) | Private photo store. At launch replaced by S3 settings |
 | `BLOB_READ_WRITE_TOKEN` | only outside Vercel | Photo store key (secret), if not using Vercel's automatic sign-in |
-| `GOOGLE_MAPS_SERVER_KEY` | Vercel, server | Google key restricted to Geocoding API only (secret). Daily quota 300 (D-013) |
+| `GOOGLE_MAPS_SERVER_KEY` | Vercel, server | Google key restricted to Geocoding API and Routes API (secret). Daily quota 300 each (D-013, D-053) |
+| `GOOGLE_ROUTES` | Vercel, server | `on` to use Google Routes for travel times (free tier only, D-053). Default `off` = our estimates |
+| `GOOGLE_ROUTES_DAILY_CAP` | Vercel, server | Optional. Google lookups per day, default 300 (keeps under the free 10,000 a month) |
 | `NEXT_PUBLIC_GOOGLE_MAPS_BROWSER_KEY` | Vercel | Google key restricted to our website, Maps JavaScript + Places. Daily quota 300 |
 | `STRIPE_SECRET_KEY` | Vercel, server | Stripe **test** secret key for host payout setup (secret). Live keys refused until legal advice (D-010) |
 | `AUTH_IP_HEADER` | optional | Header holding the visitor IP. Default `x-forwarded-for` (right for Vercel and Caddy) |

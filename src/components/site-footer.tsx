@@ -1,38 +1,44 @@
-import { ACKNOWLEDGEMENT, COMPANY, formatAbn, formatAcn } from "@/lib/company";
+// One footer for the whole platform (public site, student, host and admin areas), so
+// the experience looks the same everywhere. Compact on purpose.
+import { ACKNOWLEDGEMENT, COMPANY, formatAbn, SOCIAL } from "@/lib/company";
 import Link from "next/link";
 import { Logo, NAV } from "./site-header";
 import { DisplaySettings } from "./display-settings";
 import { Container } from "./ui";
-import { FooterMark } from "./footer-mark";
 
-export function SiteFooter() {
+const EXTRA = [
+  { href: "/support", label: "Help and support" },
+  { href: "/cookies", label: "Cookies" },
+];
+
+export function SiteFooter({ compact = false }: { compact?: boolean }) {
   return (
-    <footer className="border-t border-zinc-200 bg-surface py-12">
-      <Container className="flex flex-col gap-8 md:flex-row md:items-start md:justify-between">
-        <div className="max-w-sm">
-          <Logo />
-          <p className="mt-4 text-sm leading-relaxed text-zinc-600">
-            Search. Match. Move In. Student rooms across Australia, launching in 2027.
-          </p>
-        </div>
-        <nav aria-label="Footer" className="grid grid-cols-2 gap-x-10 gap-y-3 text-sm">
-          {NAV.map((item) => (
-            <Link key={item.href} href={item.href} className="text-zinc-700 hover:text-brand-700">
-              {item.label}
-            </Link>
-          ))}
-          <Link href="/sign-in" className="text-zinc-700 hover:text-brand-700">Sign in</Link>
-          <Link href="/support" className="text-zinc-700 hover:text-brand-700">Help and support</Link>
-          <Link href="/cookies" className="text-zinc-700 hover:text-brand-700">Cookies</Link>
-        </nav>
-      </Container>
-      <Container>
-        <div className="mt-10 flex flex-wrap items-center justify-between gap-4">
-          <div className="flex max-w-3xl items-start gap-3">
-            <FooterMark />
-            <p className="text-sm leading-relaxed text-zinc-600">{ACKNOWLEDGEMENT}</p>
+    <footer className="border-t border-zinc-200 bg-surface print:hidden">
+      <Container className={compact ? "py-6" : "py-8"}>
+        <div className="flex flex-col gap-5 md:flex-row md:items-center md:justify-between">
+          <div className="flex flex-wrap items-center gap-x-5 gap-y-2">
+            <Logo className="text-lg [&_img]:size-9" />
+            <p className="text-sm text-zinc-600">Search. Match. Move In.</p>
           </div>
-          <p className="text-xs text-zinc-500">© {COMPANY.legalName} · ABN {formatAbn(COMPANY.abn)} · ACN {formatAcn(COMPANY.acn)} · Wagga Wagga, NSW</p>
+          <nav aria-label="Footer" className="flex flex-wrap gap-x-5 gap-y-2 text-sm">
+            {(compact ? NAV.filter((n) => n.href === "/faq" || n.href === "/contact") : NAV).map((item) => (
+              <Link key={item.href} href={item.href} className="text-zinc-700 hover:text-brand-700">{item.label}</Link>
+            ))}
+            {EXTRA.map((item) => (
+              <Link key={item.href} href={item.href} className="text-zinc-700 hover:text-brand-700">{item.label}</Link>
+            ))}
+            {SOCIAL.map((s) => (
+              <a key={s.name} href={s.url} target="_blank" rel="noopener noreferrer me" className="text-zinc-700 hover:text-brand-700">
+                {s.name}<span className="sr-only"> (opens in a new tab)</span>
+              </a>
+            ))}
+          </nav>
+        </div>
+        <div className="mt-5 flex flex-col gap-3 border-t border-zinc-200 pt-4 lg:flex-row lg:items-center lg:justify-between">
+          <div className="max-w-3xl space-y-1 text-xs leading-relaxed text-zinc-600">
+            <p>{ACKNOWLEDGEMENT}</p>
+            <p>© {COMPANY.legalName} · ABN {formatAbn(COMPANY.abn)}</p>
+          </div>
           <DisplaySettings />
         </div>
       </Container>
