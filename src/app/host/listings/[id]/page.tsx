@@ -114,7 +114,8 @@ async function Content({ params, searchParams }: PageProps<"/host/listings/[id]"
         {query.saved === "1" && <Alert tone="info">Saved.</Alert>}
         {query.saved === "live" && <Alert tone="info">Saved. Your changes are live.</Alert>}
         {query.saved === "reopened" && <Alert tone="info">Saved. Because the listing changed, send it to our team again to be checked.</Alert>}
-        {query.sent && <Alert tone="info">Sent to our team. We&apos;ll email you when it&apos;s checked.</Alert>}
+        {query.sent === "live" && <Alert tone="info">Your room passed every check and is now live. Students can find it in search.</Alert>}
+        {query.sent && query.sent !== "live" && <Alert tone="info">Sent to our team. We&apos;ll email you when it&apos;s checked.</Alert>}
         {query.copied && <Alert tone="info">This is a copy of your other listing. Check the details, add photos, then send it for review.</Alert>}
         {query.confirmed && <Alert tone="info">Thanks. Your listing is confirmed for another year.</Alert>}
       </div>

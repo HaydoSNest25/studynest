@@ -3,6 +3,7 @@
 // student's profile, the "Student verified" badge and an affordability badge, never
 // documents, income amounts, phone, email or emergency contact. Applications open a
 // conversation with the host (contact details hidden until a stay is agreed).
+import { enforce } from "@/modules/security/limits";
 import { and, count, desc, eq, inArray } from "drizzle-orm";
 import { z } from "zod";
 import type { Database } from "@/db/client";
@@ -57,6 +58,7 @@ export async function applyBlockers(db: Database, studentId: string, now = new D
 
 /** Creates the application. The caller then opens the conversation and links it. */
 export async function applyForRoom(db: Database, student: Viewer, input: ApplyInput, now = new Date()) {
+  await enforce(db, "application", student.id, (m) => new ApplicationError(m), now);
   if (!student.roles.includes("student")) throw new ApplicationError("Only student accounts can apply for rooms.");
   const room = await getLiveListing(db, input.listingId);
   if (!room) throw new ApplicationError("That room isn't available any more.");

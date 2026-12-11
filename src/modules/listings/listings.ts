@@ -247,14 +247,14 @@ export function reconfirmDueDate(l: Pick<Listing, "confirmedAt">): Date | null {
 
 // ---- Host side ----
 
-async function assertApprovedHost(tx: Db, hostId: string) {
+export async function assertApprovedHost(tx: Db, hostId: string) {
   const [host] = await tx.select({ status: hostProfiles.status }).from(hostProfiles).where(eq(hostProfiles.userId, hostId));
   if (host?.status !== "approved") throw new ListingError("You can add rooms once our team has approved your hosting details.");
 }
 
 // Agreed with Hayden 10 Dec 2026: no room goes live until every adult in the home
 // has a current clear police check.
-async function assertPoliceChecks(tx: Db, hostId: string) {
+export async function assertPoliceChecks(tx: Db, hostId: string) {
   const [host] = await tx.select({ adults: hostProfiles.adultsInHome }).from(hostProfiles).where(eq(hostProfiles.userId, hostId));
   try {
     await assertChecksClear(tx, hostId, host?.adults ?? null);
@@ -422,7 +422,7 @@ export async function archiveListing(db: Database, hostId: string, id: number) {
 
 // ---- Staff review ----
 
-export async function listListings(db: Database, status?: ListingStatus) {
+export async function listListings(db: Database, status?: ListingStatus, spotChecksOnly = false) {
   return db
     .select({
       id: listings.id,
@@ -434,11 +434,13 @@ export async function listListings(db: Database, status?: ListingStatus) {
       submittedAt: listings.submittedAt,
       updatedAt: listings.updatedAt,
       confirmedAt: listings.confirmedAt,
+      autoApprovedAt: listings.autoApprovedAt,
+      spotCheckPending: listings.spotCheckPending,
       hostName: users.name,
     })
     .from(listings)
     .innerJoin(users, eq(users.id, listings.hostId))
-    .where(status ? eq(listings.status, status) : ne(listings.status, "archived"))
+    .where(spotChecksOnly ? eq(listings.spotCheckPending, true) : status ? eq(listings.status, status) : ne(listings.status, "archived"))
     .orderBy(sql`${listings.submittedAt} asc nulls last`, desc(listings.updatedAt))
     .limit(200);
 }

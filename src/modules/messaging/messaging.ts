@@ -2,6 +2,7 @@
 // StudyNest team in "support" conversations; students will ask hosts about a
 // listing in "enquiry" conversations, where contact details are masked until a
 // booking. Every read and write checks who's asking.
+import { enforce } from "@/modules/security/limits";
 import { and, desc, eq, gt, inArray, isNull, or, sql } from "drizzle-orm";
 import { z } from "zod";
 import type { Database } from "@/db/client";
@@ -339,6 +340,7 @@ export const enquirySchema = z.object({ body });
  * the same room if there is one. Contact details are masked, as in every enquiry.
  */
 export async function startEnquiry(db: Database, student: Viewer, listingId: number, text: string, now = new Date()) {
+  await enforce(db, "enquiry", student.id, (m) => new MessagingError(m), now);
   if (!student.roles.includes("student")) throw new MessagingError("Only students can ask hosts about a room.");
   const [l] = await db.select({ id: listings.id, hostId: listings.hostId, title: listings.title }).from(listings).where(eq(listings.id, listingId));
   if (!l || !(await isListingLive(db, listingId))) throw new MessagingError("That room isn't available any more.");

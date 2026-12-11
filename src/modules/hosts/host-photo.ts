@@ -1,6 +1,7 @@
 // A host's profile photo: the face students will see. Same safety steps as listing
 // photos (real JPEG only, location data stripped, private storage), and staff check
 // each new photo before it's shown to anyone but the host and the team.
+import { enforce } from "@/modules/security/limits";
 import { hostHasLiveListing } from "@/modules/search/search";
 import { randomUUID } from "node:crypto";
 import { and, eq, isNotNull, isNull } from "drizzle-orm";
@@ -21,6 +22,7 @@ export const hostPhotoState = (h: { photoKey: string | null; photoApprovedAt: Da
 const staffRole = (roles: readonly Role[]) => roles.includes("staff") || roles.includes("admin");
 
 export async function setHostPhoto(db: Database, store: PhotoStore, hostId: string, upload: Uint8Array) {
+  await enforce(db, "upload", hostId, (m) => new HostPhotoError(m));
   if (upload.length > MAX_PHOTO_BYTES) throw new HostPhotoError("That photo is too large. Please choose a smaller one.");
   let image;
   try {

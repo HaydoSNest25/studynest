@@ -22,16 +22,18 @@ export default function ListingsPage({ searchParams }: PageProps<"/admin/listing
 
 async function List({ searchParams }: Pick<PageProps<"/admin/listings">, "searchParams">) {
   await requireUser({ roles: ["staff", "admin"] });
-  const raw = (await searchParams).status;
-  const status = TABS.find((s) => s === raw);
-  const rows = await listListings(getDb(), status);
+  const params = await searchParams;
+  const spot = params.spot === "1";
+  const status = spot ? undefined : TABS.find((s) => s === params.status);
+  const rows = await listListings(getDb(), status, spot);
   return (
     <>
       <div className="mb-4 flex flex-wrap gap-2">
-        <Tab href="/admin/listings" active={!status}>All</Tab>
+        <Tab href="/admin/listings" active={!status && !spot}>All</Tab>
         {TABS.map((s) => (
           <Tab key={s} href={`/admin/listings?status=${s}`} active={status === s}>{LISTING_STATUS[s].label}</Tab>
         ))}
+        <Tab href="/admin/listings?spot=1" active={spot}>Spot checks</Tab>
       </div>
       {rows.length === 0 ? (
         <p className="rounded-xl border border-dashed border-zinc-300 p-8 text-center text-zinc-600">No listings here.</p>
@@ -43,6 +45,7 @@ async function List({ searchParams }: Pick<PageProps<"/admin/listings">, "search
                 <span className="flex w-32 flex-none flex-col items-start gap-1">
                   <Badge tone={LISTING_STATUS[l.status].tone}>{LISTING_STATUS[l.status].label}</Badge>
                   {reconfirmState(l) === "overdue" && <Badge tone="amber">Yearly check overdue</Badge>}
+                  {l.spotCheckPending ? <Badge tone="amber">Spot check</Badge> : l.autoApprovedAt && l.status === "approved" ? <Badge>Approved automatically</Badge> : null}
                 </span>
                 <span className="flex-1">
                   <span className="font-medium">{l.title || "Untitled listing"}</span>{" "}

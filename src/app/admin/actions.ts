@@ -19,6 +19,7 @@ import { emailSender } from "@/modules/email/server";
 import { hostDecisionEmail } from "@/modules/email/templates";
 import { changeRoomLimit, ListingError, listingReviewSchema, reviewListing, roomLimitSchema } from "@/modules/listings/listings";
 import { listingDecisionEmail } from "@/modules/email/templates";
+import { autoApprovalSettingsSchema, changeAutoApproval, finishSpotCheck, spotCheckRequestChanges } from "@/modules/listings/auto-approve";
 import { IdentityError, refreshIdentityCheck } from "@/modules/identity/identity";
 import { identityClient } from "@/modules/identity/server";
 import { PayoutError, refreshPayoutStatus } from "@/modules/payouts/payouts";
@@ -211,4 +212,38 @@ export async function checkHostIdentity(form: FormData) {
   const stripe = identityClient();
   if (!stripe) back(path, { error: "Stripe isn't configured for this site." });
   await run(path, "ID check status updated from Stripe.", () => refreshIdentityCheck(getDb(), stripe, userId, me.id));
+}
+
+// ---- Spot checks on rooms approved automatically (D-028) ----
+
+const spotSchema = z.object({ id: z.coerce.number().int().positive(), note: z.string().trim().max(2000).optional() });
+
+export async function finishSpotCheckAction(form: FormData) {
+  const me = await requireUser({ roles: ["staff", "admin"] });
+  const p = spotSchema.parse(Object.fromEntries(form));
+  await finishSpotCheck(getDb(), p.id, me.id);
+  back(`/admin/listings/${p.id}`, { ok: "Spot check done." });
+}
+
+export async function spotCheckChangesAction(form: FormData) {
+  const me = await requireUser({ roles: ["staff", "admin"] });
+  const p = spotSchema.parse(Object.fromEntries(form));
+  const path = `/admin/listings/${p.id}`;
+  if (!p.note || p.note.length < 5) back(path, { error: "Tell the host what to change." });
+  const result = await spotCheckRequestChanges(getDb(), p.id, me.id, p.note!);
+  if (!result) back(path, { error: "This room is no longer live, so nothing changed." });
+  const send = emailSender("Listing decision email not sent");
+  const url = new URL(`/host/listings/${p.id}`, siteConfig().url).toString();
+  if (send) {
+    await send(listingDecisionEmail(result!.email, result!.name, result!.title, "changes_requested", p.note!, url)).catch(() => console.error("Listing decision email not sent"));
+  }
+  back(path, { ok: "The room is off search and the host has been asked for changes." });
+}
+
+export async function updateAutoApproval(form: FormData) {
+  const me = await requireUser({ roles: ["admin"] });
+  const parsed = autoApprovalSettingsSchema.safeParse(Object.fromEntries(form));
+  if (!parsed.success) back("/admin/settings", { error: parsed.error.issues[0]!.message });
+  await changeAutoApproval(getDb(), { ...parsed.data!, actorId: me.id });
+  back("/admin/settings", { ok: "Auto-approval updated." });
 }

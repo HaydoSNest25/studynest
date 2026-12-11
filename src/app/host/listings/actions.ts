@@ -4,11 +4,12 @@ import { z } from "zod";
 import { getDb } from "@/db";
 import { siteConfig } from "@/lib/site";
 import { requireUser } from "@/modules/auth/server";
-import { teamNotifier } from "@/modules/email/server";
-import { listingSubmittedEmail } from "@/modules/email/templates";
+import { emailSender, teamNotifier } from "@/modules/email/server";
+import { listingDecisionEmail, listingSubmittedEmail } from "@/modules/email/templates";
 import { addListingPhoto, makeCoverPhoto, removeListingPhoto } from "@/modules/photos/listing-photos";
 import { photoStore } from "@/modules/photos/store";
 import { updateListingLocation } from "@/modules/maps/maps";
+import { tryAutoApprove } from "@/modules/listings/auto-approve";
 import { geocoder } from "@/modules/maps/server";
 import {
   archiveListing,
@@ -69,6 +70,21 @@ export async function sendListing(form: FormData) {
   const id = idOf(form);
   const db = getDb();
   await attempt(`/host/listings/${id}`, () => submitListing(db, me.id, id));
+  // Rooms that pass every check go live straight away (D-028); the rest wait for our team.
+  const auto = await tryAutoApprove(db, id).catch((error: unknown) => {
+    console.error("Auto-approval skipped:", error instanceof Error ? error.message : "failed");
+    return { approved: false as const };
+  });
+  if (auto.approved) {
+    const send = emailSender("Listing decision email not sent");
+    const url = new URL(`/host/listings/${id}`, siteConfig().url).toString();
+    if (send) {
+      await send(listingDecisionEmail(auto.email, auto.name, auto.title, "approved", null, url)).catch((error: unknown) => {
+        console.error("Listing decision email not sent:", error instanceof Error ? error.message : "send failed");
+      });
+    }
+    redirect(`/host/listings/${id}?sent=live`);
+  }
   const team = teamNotifier("New-listing email not sent");
   const listing = await getHostListing(db, me.id, id);
   if (team && listing) {

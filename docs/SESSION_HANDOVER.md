@@ -35,6 +35,11 @@ numbers `users.account_number` (`src/modules/accounts`).
 D-027 admin console redesign (no migration): grouped sidebar with work counts, quick search with
 suggestions (`src/modules/admin/search.ts`, `/admin/search`), overview with attention queue, key
 numbers and weekly charts (`src/modules/admin/analytics.ts`, `src/app/admin/bar-chart.tsx`).
+D-028 auto-approval of rooms (migrations 0026-0027) and D-029 rate limits (migration 0025).
+Hayden's 11 Dec list still to build, in order: sign-in codes by email/SMS (Twilio approved) + CAPTCHA,
+account management (password, email, phone, student photo), branded emails, data download and
+deletion requests, email alerts, accessibility (text size, contrast) and speed, logo shimmer loading
+screen, student/host design pass, error monitoring, backup guide, draft privacy policy and terms.
 M25: student overview `/student` has a "What's next" panel (offer to sign, first rent to pay, current
 stay and next rent, open applications). Phase 3 student side is code complete. Open items need
 Hayden or a lawyer: agreement wording approval, bonds, refunds/cancellation policy, Stripe webhooks

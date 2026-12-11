@@ -1,6 +1,7 @@
 // Proof of the right to host (D-016). A host uploads documents that match what they
 // told us in "Permission to host"; staff look at each one and record the outcome;
 // the file is then deleted. We keep only the type, outcome, date and who checked.
+import { enforce } from "@/modules/security/limits";
 import { randomUUID } from "node:crypto";
 import { and, desc, eq, inArray } from "drizzle-orm";
 import { z } from "zod";
@@ -125,6 +126,7 @@ export const uploadSchema = z.object({
 });
 
 export async function uploadProof(db: Database, store: PhotoStore, hostId: string, documentType: ProofType, bytes: Uint8Array) {
+  await enforce(db, "upload", hostId, (m) => new ProofError(m));
   if (bytes.length === 0) throw new ProofError("Choose a file to upload.");
   if (bytes.length > MAX_PROOF_BYTES) throw new ProofError("That file is over 4 MB. Try a photo of the page, or a smaller PDF.");
   const kind = sniffDocument(bytes);

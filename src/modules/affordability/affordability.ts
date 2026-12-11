@@ -4,6 +4,7 @@
 // document the student had waiting. Hosts only ever see "Rent covered" or "Rent is a
 // stretch", worked out against their room's rent. Never the documents, the amounts
 // or where the money comes from.
+import { enforce } from "@/modules/security/limits";
 import { randomUUID } from "node:crypto";
 import { and, desc, eq, gte, inArray } from "drizzle-orm";
 import { z } from "zod";
@@ -42,6 +43,7 @@ const isStaff = (roles: readonly Role[]) => roles.includes("staff") || roles.inc
 export const incomeUploadSchema = z.object({ documentType: z.enum(incomeDocumentType.enumValues, { error: "Choose what the document is." }) });
 
 export async function uploadIncomeDocument(db: Database, store: PhotoStore, studentId: string, documentType: IncomeDocType, bytes: Uint8Array, now = new Date()) {
+  await enforce(db, "upload", studentId, (m) => new AffordabilityError(m), now);
   if (bytes.length === 0) throw new AffordabilityError("Choose a file to upload.");
   if (bytes.length > MAX_PROOF_BYTES) throw new AffordabilityError("That file is over 4 MB. Try a photo of the page, or a smaller PDF.");
   const kind = sniffDocument(bytes);

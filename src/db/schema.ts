@@ -378,7 +378,14 @@ export const propertyProofs = pgTable(
 
 // ---- Operating rules (milestone 8) ----
 
-export const platformSettingKey = pgEnum("platform_setting_key", ["max_student_rooms_per_host", "gst_registered", "affordability_max_rent_percent"]);
+export const platformSettingKey = pgEnum("platform_setting_key", [
+  "max_student_rooms_per_host",
+  "gst_registered",
+  "affordability_max_rent_percent",
+  // Auto-approval of rooms (D-028): 1 = on, 0 = off; spot checks as a percentage of automatic approvals.
+  "auto_approve_rooms",
+  "auto_approve_spot_check_percent",
+]);
 
 // Versioned operating rules that aren't money, e.g. the most student rooms one host
 // may offer (NSW: 5+ unrelated residents can make a home a registrable boarding
@@ -474,6 +481,9 @@ export const listings = pgTable(
     geocodedAt: timestamp("geocoded_at", { withTimezone: true }),
     // Last time staff approved it or the host confirmed it's still accurate (yearly check).
     confirmedAt: timestamp("confirmed_at", { withTimezone: true }),
+    // Approved by the system because every check passed (D-028). Some are picked for a staff spot check.
+    autoApprovedAt: timestamp("auto_approved_at", { withTimezone: true }),
+    spotCheckPending: boolean("spot_check_pending").notNull().default(false),
     createdAt: createdAt(),
     updatedAt: updatedAt(),
   },
@@ -506,10 +516,13 @@ export const listingPhotos = pgTable(
     width: integer("width").notNull(),
     height: integer("height").notNull(),
     position: integer("position").notNull().default(0),
+    // Fingerprint of the stored image, to spot the same photo used by different hosts (D-028).
+    sha256: text("sha256"),
     createdAt: createdAt(),
   },
   (t) => [
     index("listing_photos_listing_idx").on(t.listingId, t.position),
+    index("listing_photos_sha_idx").on(t.sha256),
     check("listing_photos_size", sql`${t.bytes} between 1 and 5000000`),
   ],
 );
@@ -1428,3 +1441,11 @@ export const feeInvoices = pgTable(
     check("fee_invoices_paid", sql`(${t.status} = 'paid') = (${t.paidOn} is not null)`),
   ],
 );
+
+// ---- Rate limits on everyday actions (security pass) ----
+// One row per action and person (or address). Counts reset when a new window starts.
+export const actionLimits = pgTable("action_limits", {
+  key: text("key").primaryKey(),
+  windowStart: timestamp("window_start", { withTimezone: true }).notNull(),
+  count: integer("count").notNull(),
+});

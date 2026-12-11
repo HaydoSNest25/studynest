@@ -1,3 +1,4 @@
+// access: public on purpose (Better Auth handles sign-in, sign-up and sessions itself).
 import { toNextJsHandler } from "better-auth/next-js";
 import { getAuthSystem } from "@/modules/auth/server";
 
