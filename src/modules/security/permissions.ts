@@ -19,6 +19,7 @@ export const PERMISSION_INFO: Record<Permission, { label: string; detail: string
   campuses: { label: "Campuses and supply", detail: "Campus list and supply by town" },
   tech: { label: "Tech and security", detail: "Error log and security monitor" },
   careers: { label: "Careers", detail: "Job posts and job applications (CVs)" },
+  marketing: { label: "Ads and partners", detail: "Ad spaces, ads, partner links and their counts" },
 };
 
 // Ready-made sets of jobs for common team levels (D-057). An admin can still tick
@@ -29,6 +30,7 @@ export const JOB_PRESETS: Record<string, { label: string; detail: string; jobs: 
   operations: { label: "Operations", detail: "Hosts, rooms, students, campuses and supply", jobs: ["hosts", "listings", "students", "campuses"] },
   finance: { label: "Finance", detail: "Bookings and money", jobs: ["money"] },
   hiring: { label: "Hiring", detail: "Job posts and applications", jobs: ["careers"] },
+  marketing: { label: "Marketing", detail: "Ad spaces and partner links", jobs: ["marketing"] },
 };
 
 /** A plain-English level for the team list: Owner, Admin, a preset name, or Staff. */

@@ -17,7 +17,7 @@ test("a host messages the team, staff reply and handle a report", async ({ page,
   await page.getByRole("textbox", { name: "Message" }).fill("Do I need to collect a bond for a room in my home?");
   await page.getByRole("button", { name: "Send message" }).click();
   await expect(page.getByRole("heading", { name: subject })).toBeVisible();
-  await expect(page.getByText("Do I need to collect a bond")).toBeVisible();
+  await expect(page.getByRole("log", { name: "Messages" }).getByText("Do I need to collect a bond")).toBeVisible();
 
   // --- Staff answer it ---
   const staffContext = await browser.newContext();
@@ -30,7 +30,7 @@ test("a host messages the team, staff reply and handle a report", async ({ page,
   await setUpAuthenticator(staff);
   await staff.goto("/admin/messages?show=unread");
   await staff.getByRole("link", { name: new RegExp(subject) }).click();
-  await expect(staff.getByText("Do I need to collect a bond")).toBeVisible();
+  await expect(staff.getByRole("log", { name: "Messages" }).getByText("Do I need to collect a bond")).toBeVisible();
   await staff.getByRole("textbox", { name: "Message" }).fill("No bond for a room in your home. We'll explain the rest on a call.");
   await staff.getByRole("button", { name: "Send reply as StudyNest team" }).click();
   await expect(staff.getByRole("status")).toContainText("Reply sent.");
@@ -43,7 +43,7 @@ test("a host messages the team, staff reply and handle a report", async ({ page,
   await page.goto("/host/messages");
   await expect(page.getByText(/new messages/)).toHaveCount(0);
   await page.getByRole("link", { name: new RegExp(subject) }).click();
-  await expect(page.getByText("No bond for a room in your home.")).toBeVisible();
+  await expect(page.getByRole("log", { name: "Messages" }).getByText("No bond for a room in your home.")).toBeVisible();
   await page.getByText("Report", { exact: true }).click();
   await page.getByPlaceholder("What's wrong?").fill("Testing the report button");
   await page.getByRole("button", { name: "Report message" }).click();

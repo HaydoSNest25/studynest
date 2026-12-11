@@ -1,5 +1,6 @@
 import type { Metadata } from "next";
 import { notFound } from "next/navigation";
+import { connection } from "next/server";
 import { Suspense } from "react";
 import { ReferenceLetter } from "@/components/reference-letter";
 import { getDb } from "@/db";
@@ -19,7 +20,9 @@ export default function SharedReference(props: PageProps<"/references/[code]">) 
 }
 
 async function Letter({ params }: PageProps<"/references/[code]">) {
-  const r = await referenceByShareCode(getDb(), (await params).code);
+  await connection();
+  const { code } = await params;
+  const r = await referenceByShareCode(getDb(), code);
   if (!r) notFound();
   return (
     <>

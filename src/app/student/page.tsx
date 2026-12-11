@@ -24,6 +24,8 @@ import { ProfilePhotoUploader } from "@/components/photos/profile-photo-uploader
 import { photoStore } from "@/modules/photos/store";
 import { deleteStudentPhoto, uploadStudentPhoto } from "./actions";
 import { BrandLoader } from "@/components/brand-loader";
+import { AdSpot } from "@/components/ads/ad-spot";
+import { activePartners } from "@/modules/marketing/marketing";
 
 const longDate = (iso: string) => new Intl.DateTimeFormat("en-AU", { day: "numeric", month: "long", year: "numeric", timeZone: "UTC" }).format(new Date(`${iso}T00:00:00Z`));
 
@@ -227,6 +229,25 @@ async function Overview({ searchParams }: PageProps<"/student">) {
           </dl>
         </Panel>
       )}
+      <StudentDeals />
+      <Suspense fallback={null}>
+        <AdSpot slot="student_home" className="mb-6" />
+      </Suspense>
     </>
+  );
+}
+
+async function StudentDeals() {
+  const deals = await activePartners(getDb());
+  if (deals.length === 0) return null;
+  return (
+    <Panel className="mb-6" title="Student deals" icon="sparkle">
+      <div className="flex flex-wrap items-center justify-between gap-3">
+        <p className="text-zinc-700">
+          {deals.length} offer{deals.length === 1 ? "" : "s"} from partners for moving, insurance, internet and more. Some are affiliate links, so StudyNest may be paid if you sign up.
+        </p>
+        <Link href="/deals" className="rounded-full px-4 py-2 text-sm font-semibold text-brand-700 ring-1 ring-brand-200 hover:bg-brand-50">See deals</Link>
+      </div>
+    </Panel>
   );
 }

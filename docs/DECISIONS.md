@@ -2,6 +2,24 @@
 
 Newest first. Each entry: date, decision, who approved, why, cost.
 
+## D-060 · 11 Dec 2026 · Ad spaces and partner links (batch D3)
+- Direct-sold ads only for now: staff type in each ad (advertiser, headline, one line, button words, https link,
+  dates, agreed price in cents for the record; invoiced outside the app). Three spaces: home page, room search
+  (after the first six rooms) and student home. Every space is OFF until staff switch it on; an ad shows only
+  while live, within its dates, in a space that is on. Several live ads in one space rotate at random.
+- Always labelled "Ad" with the advertiser's name; links use rel="sponsored". Ad text is screened for contact
+  details and swearing. No ad network, no third-party scripts, no cookies.
+- Counting: daily totals only. A view counts once half the ad is on screen for a second (browser beacon to
+  /api/ads/[id]/view, public on purpose); a click counts at /go/ad/[id] before redirecting. Nothing about the
+  visitor is stored. Counts are indicative (not audited against bots).
+- Partner (affiliate) links: proposed -> active -> paused. Active ones show on the public /deals page ("Student
+  deals"), grouped by category, with a disclosure that StudyNest may be paid and that partners can't affect
+  which rooms students see. Clicks go through /go/[slug] (daily totals). Staff deal notes are never shown.
+  /deals is in the sitemap and on the student home only while at least one partner is active.
+- New staff job "Ads and partners" (permission `marketing`, migration 0043) and a "Marketing" job preset.
+- Google AdSense NOT built: it shares visitor data with Google and needs a consent banner and privacy policy
+  changes. Asked Hayden; build only if he approves.
+
 ## D-059 · 11 Dec 2026 · Detailed reviews and reference letters (batch D2)
 - Reviews keep the overall 1-5 stars and add detailed 1-5 ratings. Students rate the room on: room as
   described, cleanliness, host communication, good for studying, value for money. Hosts rate the student on:
