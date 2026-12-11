@@ -1529,3 +1529,94 @@ export const errorEvents = pgTable(
   },
   (t) => [uniqueIndex("error_events_fingerprint_uq").on(t.fingerprint), index("error_events_open_idx").on(t.resolvedAt, t.lastSeen)],
 );
+
+// ---- Paid placement: featured rooms (D-040) ----
+// A host pays StudyNest to show a live room at the top of matching searches for a
+// number of weeks. Always labelled "Featured" as a paid placement, never as a
+// recommendation, and it only shows in searches the room already matches.
+// The weekly price is a versioned setting in price_settings; featuring stays off
+// until staff set one. TEST MODE ONLY like every other payment (D-010).
+export const priceSettingKey = pgEnum("price_setting_key", ["featured_week_price_cents"]);
+
+// Versioned prices in whole cents (append-only, effective-dated, like commercial_settings).
+export const priceSettings = pgTable(
+  "price_settings",
+  {
+    id: bigserial("id", { mode: "number" }).primaryKey(),
+    key: priceSettingKey("key").notNull(),
+    valueCents: integer("value_cents").notNull(),
+    effectiveFrom: timestamp("effective_from", { withTimezone: true }).notNull(),
+    reason: text("reason").notNull(),
+    createdBy: text("created_by").references(() => users.id, { onDelete: "set null" }),
+    createdAt: createdAt(),
+  },
+  (t) => [
+    uniqueIndex("price_settings_key_effective_uq").on(t.key, t.effectiveFrom),
+    check("price_settings_value_range", sql`${t.valueCents} between 0 and 100000`),
+    check("price_settings_reason_present", sql`length(trim(${t.reason})) > 0`),
+  ],
+);
+
+export const featureStatus = pgEnum("feature_status", ["pending", "paid", "cancelled"]);
+
+export const listingFeatures = pgTable(
+  "listing_features",
+  {
+    id: bigserial("id", { mode: "number" }).primaryKey(),
+    listingId: bigint("listing_id", { mode: "number" }).notNull().references(() => listings.id, { onDelete: "cascade" }),
+    hostId: text("host_id").notNull().references(() => users.id, { onDelete: "cascade" }),
+    weeks: integer("weeks").notNull(),
+    weekPriceCents: integer("week_price_cents").notNull(),
+    amountCents: integer("amount_cents").notNull(),
+    status: featureStatus("status").notNull().default("pending"),
+    startsAt: timestamp("starts_at", { withTimezone: true }),
+    endsAt: timestamp("ends_at", { withTimezone: true }),
+    checkoutSessionId: text("checkout_session_id"),
+    paidAt: timestamp("paid_at", { withTimezone: true }),
+    createdAt: createdAt(),
+  },
+  (t) => [
+    index("listing_features_live_idx").on(t.status, t.endsAt),
+    index("listing_features_listing_idx").on(t.listingId),
+    check("listing_features_weeks", sql`${t.weeks} in (1, 2, 4)`),
+    check("listing_features_amount", sql`${t.amountCents} = ${t.weekPriceCents} * ${t.weeks} and ${t.amountCents} > 0`),
+    check("listing_features_paid_dates", sql`${t.status} <> 'paid' or (${t.startsAt} is not null and ${t.endsAt} > ${t.startsAt})`),
+  ],
+);
+
+// ---- Reports about a listing (D-041) ----
+// Anyone signed in can flag a room (wrong details, scam, unsafe, discrimination...).
+// Staff review it at Admin > Listing reports. The reporter is never shown to the host.
+export const listingReportReason = pgEnum("listing_report_reason", [
+  "inaccurate",
+  "not_available",
+  "scam",
+  "unsafe",
+  "discrimination",
+  "offensive",
+  "other",
+]);
+export const listingReportStatus = pgEnum("listing_report_status", ["open", "actioned", "dismissed"]);
+
+export const listingReports = pgTable(
+  "listing_reports",
+  {
+    id: bigserial("id", { mode: "number" }).primaryKey(),
+    listingId: bigint("listing_id", { mode: "number" }).notNull().references(() => listings.id, { onDelete: "cascade" }),
+    reporterId: text("reporter_id").references(() => users.id, { onDelete: "set null" }),
+    reason: listingReportReason("reason").notNull(),
+    details: text("details"),
+    status: listingReportStatus("status").notNull().default("open"),
+    outcome: text("outcome"),
+    reviewedBy: text("reviewed_by").references(() => users.id, { onDelete: "set null" }),
+    reviewedAt: timestamp("reviewed_at", { withTimezone: true }),
+    createdAt: createdAt(),
+  },
+  (t) => [
+    index("listing_reports_status_idx").on(t.status, t.createdAt),
+    // One open report per person per room; they can report again after it's handled.
+    uniqueIndex("listing_reports_open_uq").on(t.listingId, t.reporterId).where(sql`${t.status} = 'open'`),
+    check("listing_reports_details_length", sql`length(coalesce(${t.details}, '')) <= 1000`),
+    check("listing_reports_outcome_length", sql`length(coalesce(${t.outcome}, '')) <= 1000`),
+  ],
+);

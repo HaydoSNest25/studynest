@@ -21,6 +21,7 @@ export function SiteFooter() {
             </Link>
           ))}
           <Link href="/sign-in" className="text-zinc-700 hover:text-brand-700">Sign in</Link>
+          <Link href="/cookies" className="text-zinc-700 hover:text-brand-700">Cookies</Link>
         </nav>
       </Container>
       <Container>

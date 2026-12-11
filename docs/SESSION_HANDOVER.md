@@ -1,5 +1,13 @@
 # Session handover
 
+## Latest: 11 Dec 2026 afternoon (search redesign, featured rooms, nationwide)
+D-039 to D-043, migration 0033. Room search redesigned (`src/app/(site)/rooms/page.tsx`, paging in
+`src/modules/search/results-page.ts`), featured rooms (`src/modules/featured/`, off until Hayden sets a
+weekly price in Fees and rates), report a room (`src/modules/listing-reports/`, Admin > Listing
+reports), cookies page + map consent, Fees and rates tiles, admin list paging (`src/lib/paginate.ts`),
+state rules for a nationwide launch, company details in `src/lib/company.ts`, header keeps the
+account link on public pages. After merge: run Migrate (0033).
+
 ## Phase 3 (student side), started 10 Dec 2026
 Plan: https://claude.ai/artifact/8MEmUw3XePi9DZ2ZAkS7fj, decisions in D-017. M18 = student profile
 (`src/modules/students/profile.ts`, `src/app/student/`, staff campuses at `/admin/campuses`, migration

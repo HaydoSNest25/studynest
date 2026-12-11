@@ -1,3 +1,5 @@
+import { Pagination } from "@/components/pagination";
+import { paginate, pageHref } from "@/lib/paginate";
 import Link from "next/link";
 import { Suspense } from "react";
 import { getDb } from "@/db";
@@ -19,9 +21,11 @@ export default function EnquiriesPage({ searchParams }: PageProps<"/admin/enquir
 
 async function Inbox({ searchParams }: Pick<PageProps<"/admin/enquiries">, "searchParams">) {
   await requireUser({ roles: ["staff", "admin"] });
-  const raw = (await searchParams).status;
+  const params = await searchParams;
+  const raw = params.status;
   const status = raw === "new" || raw === "in_progress" || raw === "closed" ? raw : undefined;
-  const rows = await listEnquiries(getDb(), status);
+  const pg = paginate(await listEnquiries(getDb(), status), params.page);
+  const rows = pg.rows;
   return (
     <>
       <div className="mb-4 flex gap-2">
@@ -51,6 +55,7 @@ async function Inbox({ searchParams }: Pick<PageProps<"/admin/enquiries">, "sear
           ))}
         </ul>
       )}
+      <Pagination page={pg.page} pages={pg.pages} href={(n) => pageHref("/admin/enquiries", params, n)} label="Enquiry pages" />
     </>
   );
 }

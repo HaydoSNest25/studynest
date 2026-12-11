@@ -40,11 +40,12 @@ test("a student finds a live room, saves it and asks the host a question", async
   await page.goto("/rooms");
   const filters = page.getByRole("form", { name: "Search filters" });
   await filters.getByLabel("Most a week ($)").fill("200");
-  await filters.getByRole("button", { name: "Show rooms" }).click();
+  await filters.getByRole("button", { name: "Search", exact: true }).click();
   await expect(page.getByRole("link", { name: title, exact: true })).toHaveCount(0);
   await filters.getByLabel("Most a week ($)").fill("220");
-  await filters.getByLabel("Bills included").check();
-  await filters.getByRole("button", { name: "Show rooms" }).click();
+  await filters.getByRole("button", { name: "Search", exact: true }).click();
+  await filters.getByRole("link", { name: "Bills included" }).click();
+  await expect(page).toHaveURL(/bills=1/);
   await page.getByRole("button", { name: `Save ${title}` }).click();
   await expect(page.getByRole("button", { name: `Saved ${title}` })).toHaveAttribute("aria-pressed", "true");
 

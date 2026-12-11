@@ -1,3 +1,5 @@
+import { Pagination } from "@/components/pagination";
+import { paginate, pageHref } from "@/lib/paginate";
 import { Suspense } from "react";
 import { getDb } from "@/db";
 import { listUsers } from "@/modules/admin/admin";
@@ -24,7 +26,8 @@ async function Users({ searchParams }: PageProps<"/admin/users">) {
   const me = await requireUser({ roles: ["admin"] });
   const params = await searchParams;
   const q = typeof params.q === "string" ? params.q : "";
-  const rows = await listUsers(getDb(), q);
+  const pg = paginate(await listUsers(getDb(), q), params.page);
+  const rows = pg.rows;
   return (
     <>
       <Notice searchParams={params} />
@@ -83,6 +86,7 @@ async function Users({ searchParams }: PageProps<"/admin/users">) {
           </details>
         ))}
       </div>
+      <Pagination page={pg.page} pages={pg.pages} href={(n) => pageHref("/admin/users", params, n)} label="Users pages" />
     </>
   );
 }

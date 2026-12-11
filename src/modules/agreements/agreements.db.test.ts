@@ -42,11 +42,11 @@ afterAll(async () => close());
 
 describe("making an offer", () => {
   it("only for rooms in the home, with the host's real name", async () => {
-    await expect(offer(await application(flat))).rejects.toThrow(/NSW standard tenancy agreement/);
+    await expect(offer(await application(flat))).rejects.toThrow(/standard residential tenancy agreement/);
     const a = await application(room);
     await expect(offer(a, { typedName: "Someone Else" })).rejects.toThrow(/Harper Host/);
     await expect(offer(a, { startsOn: "2027-01-01" })).rejects.toThrow(/from today/);
-    await expect(offer(a, { weeks: 13 })).rejects.toThrow(/STRA registration number/);
+    await expect(offer(a, { weeks: 13 })).rejects.toThrow(/short-term rental registration number/);
     await db.update(hostPayoutAccounts).set({ chargesEnabled: false });
     await expect(offer(a)).rejects.toThrow(/setting up payouts/);
     await db.update(hostPayoutAccounts).set({ chargesEnabled: true });

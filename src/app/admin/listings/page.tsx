@@ -1,3 +1,5 @@
+import { Pagination } from "@/components/pagination";
+import { paginate, pageHref } from "@/lib/paginate";
 import Link from "next/link";
 import { Suspense } from "react";
 import { getDb } from "@/db";
@@ -26,7 +28,8 @@ async function List({ searchParams }: Pick<PageProps<"/admin/listings">, "search
   const params = await searchParams;
   const spot = params.spot === "1";
   const status = spot ? undefined : TABS.find((s) => s === params.status);
-  const rows = await listListings(getDb(), status, spot);
+  const pg = paginate(await listListings(getDb(), status, spot), params.page);
+  const rows = pg.rows;
   return (
     <>
       <div className="mb-4 flex flex-wrap gap-2">
@@ -63,6 +66,7 @@ async function List({ searchParams }: Pick<PageProps<"/admin/listings">, "search
           ))}
         </ul>
       )}
+      <Pagination page={pg.page} pages={pg.pages} href={(n) => pageHref("/admin/listings", params, n)} label="Listings pages" />
     </>
   );
 }

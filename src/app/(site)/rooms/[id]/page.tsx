@@ -18,6 +18,7 @@ import { reviewsForListing } from "@/modules/stays/stays";
 import { getStudentProfile } from "@/modules/students/profile";
 import { applyBlockers, openApplicationFor, STATUS_LABEL } from "@/modules/applications/applications";
 import { ApplyForm } from "@/components/rooms/apply-form";
+import { ReportForm } from "@/components/rooms/report-form";
 import { askHost } from "../../../student/messages/actions";
 
 export const metadata: Metadata = { title: "Room · StudyNest" };
@@ -268,6 +269,9 @@ async function Room({ params }: PageProps<"/rooms/[id]">) {
               </p>
             )}
           </section>
+          {user && user.id !== l.hostId && (
+            <div className="px-1"><ReportForm listingId={l.id} /></div>
+          )}
         </aside>
       </div>
     </article>

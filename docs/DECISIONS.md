@@ -2,6 +2,47 @@
 
 Newest first. Each entry: date, decision, who approved, why, cost.
 
+## D-043 · 11 Dec 2026 · Company details, header and list paging
+- Legal entity is StudyNest Pty Ltd, ABN 85 693 700 364, ACN 693 700 364 (Hayden). Kept in
+  `src/lib/company.ts`; shown in the site and app footers, email footers, receipts and invoices.
+  `BUSINESS_LEGAL_NAME` / `BUSINESS_ABN` env vars still override it.
+- Header: signed-in people keep their account link (My home / Host home / Admin + initials) on
+  public pages like Find a room. Full menu only from extra-wide screens; menu button below that, so
+  links never cram. Contact moved to the footer and mobile menu.
+- Admin users, listings, hosts, bookings and enquiries lists show 25 per page with page links.
+
+## D-042 · 11 Dec 2026 · Cookies and map consent
+- We only use essential cookies (sign-in, security). Google Maps sets its own, so maps don't load
+  until the person presses "Show maps"; the choice is kept in their browser and can be changed
+  on the new Cookies page (`/cookies`). No banner needed while there are no tracking cookies.
+
+## D-041 · 11 Dec 2026 · Report a room
+- Signed-in people (not the room's host) can report a room: inaccurate, not available, scam,
+  unsafe, discrimination, offensive, other (needs details). One open report per person per room.
+  Staff queue at Admin > Listing reports (scam/unsafe/discrimination first, flagged urgent in the
+  overview); staff mark actioned or dismissed, audited. Migration 0033.
+
+## D-040 · 11 Dec 2026 · Featured rooms (Hayden asked; price set by Hayden)
+- Hosts can pay to feature a live room for 1, 2 or 4 weeks. Price per week is a versioned,
+  append-only setting (`price_settings`, Admin > Fees and rates); featuring is OFF until Hayden
+  enters a price (0 = off). Paid by card through Stripe Checkout to StudyNest (test mode only),
+  confirmed on the return page; buying again extends after the current end.
+- Search shows at most 3 featured rooms, only ones that match the search, on page 1 only, in a
+  separate box labelled "Featured · paid" with the line "Hosts pay to show these first. They match
+  your search, but being featured isn't a recommendation from StudyNest." Rotates daily when more
+  than 3 are paid. Featured rooms aren't repeated in the normal results.
+
+## D-039 · 11 Dec 2026 · Nationwide launch and state rules (Hayden)
+- Launch is across Australia, not only regional NSW. State is worked out from the postcode
+  (`src/lib/au-states.ts`).
+- Short stays of 13 weeks or less need a short-term rental registration number where the state has
+  a register: NSW (PID-STRA) and WA (register live since 2025, covers hosted rooms under 3 months).
+  Other states: not required in code. Rules in `src/lib/state-rules.ts`.
+- ACT agreements add the Occupancy Principles note (Residential Tenancies Act 1997 (ACT)).
+- Granny flats still need each state's standard residential tenancy agreement (not supported).
+- Lawyer to confirm per state: VIC rooming houses and short-stay levy, QLD rooming accommodation,
+  SA, TAS short stay rules, and real estate licence position in each state.
+
 ## D-038 · 11 Dec 2026 · Error monitoring and backups at $0
 - Server errors are recorded in our own database (`error_events`, migration 0032) by Next.js's
   `onRequestError` hook (`src/instrumentation.ts`). Same problem on the same page = one row with a

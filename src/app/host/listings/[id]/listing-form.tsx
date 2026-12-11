@@ -39,9 +39,9 @@ export function ListingForm({ id, defaults, maxPlaces }: { id: number; defaults:
       <Group title="Where">
         <TextField name="streetAddress" label="Street address" autoComplete="street-address" hint="Private. Only shared with a student once a stay is agreed." maxLength={200} defaultValue={v.streetAddress} error={e.streetAddress} />
         <div className="grid gap-x-4 sm:grid-cols-3">
-          <TextField name="suburb" label="Suburb" defaultValue={v.suburb} error={e.suburb} />
+          <TextField name="suburb" label="Suburb" autoComplete="address-level2" defaultValue={v.suburb} error={e.suburb} />
           <TextField name="town" label="Town" defaultValue={v.town} error={e.town} />
-          <TextField name="postcode" label="Postcode" inputMode="numeric" maxLength={4} defaultValue={v.postcode} error={e.postcode} />
+          <TextField name="postcode" label="Postcode" autoComplete="postal-code" inputMode="numeric" maxLength={4} defaultValue={v.postcode} error={e.postcode} />
         </div>
         <TextArea name="nearby" label="What's nearby? (optional)" hint="Distance to campus, hospital or TAFE, bus routes, shops." rows={3} maxLength={1000} defaultValue={v.nearby} error={e.nearby} />
       </Group>

@@ -26,6 +26,10 @@ import { AreaMap } from "@/components/maps/area-map";
 import { approximateArea } from "@/modules/maps/maps";
 import { mapsBrowserKey } from "@/modules/maps/server";
 import { PhotoUploader } from "./photo-uploader";
+import { aud } from "@/components/rooms/labels";
+import { FEATURE_WEEKS, featuredUntil, featuredWeekPrice } from "@/modules/featured/featured";
+import { isListingLive } from "@/modules/search/search";
+import { featureRoomAction } from "../feature-actions";
 
 export default function ListingPage(props: PageProps<"/host/listings/[id]">) {
   return (
@@ -63,6 +67,9 @@ async function Content({ params, searchParams }: PageProps<"/host/listings/[id]"
   const check = reconfirmState(l);
   const mapsKey = mapsBrowserKey();
   const live = l.status === "approved" || l.status === "paused";
+  const [featurePrice, featureUntil, featureLive] = live
+    ? await Promise.all([featuredWeekPrice(db), featuredUntil(db, l.id), isListingLive(db, l.id)])
+    : [null, null, false];
   const weeklyFee = l.weeklyPriceCents ? feeOn(l.weeklyPriceCents * l.studentPlaces, rates) : null;
 
   const str = (v: string | number | null | undefined) => (v == null ? "" : String(v));
@@ -181,6 +188,36 @@ async function Content({ params, searchParams }: PageProps<"/host/listings/[id]"
           <p className="mt-3 text-xs text-zinc-500">Last confirmed {day(l.confirmedAt)}. We&apos;ll ask you to check it again in a year.</p>
         )}
       </div>
+
+      {featurePrice && live && (
+        <section id="featured" className={`${box} scroll-mt-24 border-amber-200`} aria-labelledby="featured-title">
+          <h2 id="featured-title" className="mb-1 flex items-center gap-1.5 text-lg font-semibold"><Icon name="star" className="size-5 text-amber-700" />Feature this room</h2>
+          <p className="mb-4 text-sm text-zinc-600">
+            Show this room first in student searches it already matches, labelled &ldquo;Featured · paid&rdquo; so students know it&apos;s
+            a paid placement. It doesn&apos;t change how well it matches anyone. {aud(featurePrice)} a week, paid once by card.
+          </p>
+          {featureUntil && <p className="mb-4 rounded-lg bg-amber-50 px-3 py-2 text-sm text-amber-900">Featured until {day(featureUntil)}. Buying more adds to the end.</p>}
+          {typeof query.featureError === "string" && <p role="alert" className="mb-4 text-sm text-red-700">{query.featureError}</p>}
+          {query.featured === "cancelled" && <p className="mb-4 text-sm text-zinc-600">No payment was taken.</p>}
+          {featureLive ? (
+            <form action={featureRoomAction} className="flex flex-wrap items-end gap-3">
+              <input type="hidden" name="listingId" value={l.id} />
+              <fieldset className="flex flex-wrap gap-2">
+                <legend className="mb-1 text-sm font-medium">How long?</legend>
+                {FEATURE_WEEKS.map((w, i) => (
+                  <label key={w} className="flex cursor-pointer items-center gap-2 rounded-full px-4 py-2 text-sm ring-1 ring-zinc-300 has-[:checked]:bg-brand-50 has-[:checked]:ring-brand-600">
+                    <input type="radio" name="weeks" value={w} defaultChecked={i === 0} className="accent-brand-600" />
+                    {w} week{w === 1 ? "" : "s"} · {aud(featurePrice * w)}
+                  </label>
+                ))}
+              </fieldset>
+              <button type="submit" className="rounded-full bg-brand-600 px-5 py-2.5 text-sm font-semibold text-white hover:bg-brand-hover">Pay and feature</button>
+            </form>
+          ) : (
+            <p className="text-sm text-zinc-600">Only rooms that are live in search can be featured.</p>
+          )}
+        </section>
+      )}
 
       <section id="photos" className={box}>
         <h2 className="mb-1 text-lg font-semibold">Photos</h2>
