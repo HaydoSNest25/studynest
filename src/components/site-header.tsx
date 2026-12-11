@@ -1,10 +1,12 @@
 import Image from "next/image";
 import Link from "next/link";
+import { Suspense } from "react";
+import { getCurrentUser } from "@/modules/auth/server";
 import { ButtonLink, Container } from "./ui";
 
 export const NAV = [
-  { href: "/hosts", label: "Become a host" },
   { href: "/rooms", label: "Find a room" },
+  { href: "/hosts", label: "Become a host" },
   { href: "/students", label: "For students" },
   { href: "/how-it-works", label: "How it works" },
   { href: "/faq", label: "FAQ" },
@@ -28,23 +30,20 @@ export function SiteHeader() {
       </a>
       <Container className="flex h-18 items-center justify-between gap-6 py-3">
         <Logo />
-        <nav aria-label="Main" className="hidden items-center gap-7 lg:flex">
-          {NAV.map((item) => (
+        <nav aria-label="Main" className="hidden items-center gap-6 xl:flex">
+          {NAV.filter((item) => item.href !== "/contact").map((item) => (
             <Link key={item.href} href={item.href} className="text-[15px] font-medium text-zinc-700 hover:text-brand-700">
               {item.label}
             </Link>
           ))}
         </nav>
         <div className="hidden items-center gap-3 lg:flex">
-          <Link href="/sign-in" className="text-[15px] font-medium text-zinc-700 hover:text-brand-700">
-            Sign in
-          </Link>
-          <ButtonLink href="/sign-up" className="px-5 py-2.5 text-[15px]">
-            Create account
-          </ButtonLink>
+          <Suspense fallback={<SignedOutLinks />}>
+            <AccountLinks />
+          </Suspense>
         </div>
         {/* Mobile menu: a native disclosure, works without JavaScript. */}
-        <details className="group lg:hidden">
+        <details className="group xl:hidden">
           <summary className="flex cursor-pointer list-none items-center gap-2 rounded-full px-3 py-2 font-medium text-brand-700 ring-1 ring-brand-200 [&::-webkit-details-marker]:hidden">
             <svg aria-hidden viewBox="0 0 24 24" className="h-5 w-5 stroke-current" fill="none" strokeWidth="2">
               <path d="M4 7h16M4 12h16M4 17h16" className="group-open:hidden" />
@@ -59,14 +58,76 @@ export function SiteHeader() {
                   {item.label}
                 </Link>
               ))}
-              <div className="flex gap-3 pt-4">
-                <ButtonLink href="/sign-up" className="flex-1">Create account</ButtonLink>
-                <ButtonLink href="/sign-in" variant="secondary" className="flex-1">Sign in</ButtonLink>
+              <div className="flex gap-3 pt-4 lg:hidden">
+                <Suspense fallback={<SignedOutButtons />}>
+                  <AccountButtons />
+                </Suspense>
               </div>
             </Container>
           </nav>
         </details>
       </Container>
     </header>
+  );
+}
+
+/** Where a signed-in person's own area is: their main role decides. */
+function homeFor(roles: readonly string[]) {
+  if (roles.includes("admin") || roles.includes("staff")) return { href: "/admin", label: "Admin" };
+  if (roles.includes("host")) return { href: "/host", label: "Host home" };
+  if (roles.includes("student")) return { href: "/student", label: "My home" };
+  return { href: "/account", label: "My account" };
+}
+
+function SignedOutLinks() {
+  return (
+    <>
+      <Link href="/sign-in" className="text-[15px] font-medium text-zinc-700 hover:text-brand-700">Sign in</Link>
+      <ButtonLink href="/sign-up" className="px-5 py-2.5 text-[15px]">Create account</ButtonLink>
+    </>
+  );
+}
+
+function SignedOutButtons() {
+  return (
+    <>
+      <ButtonLink href="/sign-up" className="flex-1">Create account</ButtonLink>
+      <ButtonLink href="/sign-in" variant="secondary" className="flex-1">Sign in</ButtonLink>
+    </>
+  );
+}
+
+function Initials({ name }: { name: string }) {
+  const initials = name.split(/\s+/).filter(Boolean).slice(0, 2).map((p) => p[0]!.toUpperCase()).join("") || "?";
+  return (
+    <span aria-hidden className="flex size-8 items-center justify-center rounded-full bg-brand-600 text-sm font-semibold text-white">{initials}</span>
+  );
+}
+
+/** Signed in: a clear way back to your own area, on every public page. */
+async function AccountLinks() {
+  const user = await getCurrentUser();
+  if (!user) return <SignedOutLinks />;
+  const home = homeFor(user.roles);
+  return (
+    <>
+      <Link href="/account" className="text-[15px] font-medium text-zinc-700 hover:text-brand-700">Account</Link>
+      <Link href={home.href} className="inline-flex items-center gap-2 rounded-full py-1 pl-1 pr-4 text-[15px] font-semibold text-brand-800 ring-1 ring-brand-200 hover:bg-brand-50">
+        <Initials name={user.name} />
+        {home.label}
+      </Link>
+    </>
+  );
+}
+
+async function AccountButtons() {
+  const user = await getCurrentUser();
+  if (!user) return <SignedOutButtons />;
+  const home = homeFor(user.roles);
+  return (
+    <>
+      <ButtonLink href={home.href} className="flex-1">{home.label}</ButtonLink>
+      <ButtonLink href="/account" variant="secondary" className="flex-1">Account</ButtonLink>
+    </>
   );
 }

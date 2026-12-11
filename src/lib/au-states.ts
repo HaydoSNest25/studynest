@@ -38,12 +38,3 @@ export function stateFromPostcode(postcode: string | null | undefined): AuState 
   const n = Number(postcode);
   return RANGES.find(([lo, hi]) => n >= lo && n <= hi)?.[2] ?? null;
 }
-
-/**
- * NSW short-term rental registration (PID-STRA-...) is needed for short stays in NSW.
- * A room with no postcode yet is treated as NSW, so the safer rule applies.
- */
-export const needsNswStra = (postcode: string | null | undefined) => {
-  const s = stateFromPostcode(postcode);
-  return s === null || s === "NSW";
-};

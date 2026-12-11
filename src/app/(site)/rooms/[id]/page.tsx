@@ -1,4 +1,5 @@
 import type { Metadata } from "next";
+import { shortStayRule } from "@/lib/state-rules";
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { Suspense } from "react";
@@ -146,7 +147,7 @@ async function Room({ params }: PageProps<"/rooms/[id]">) {
             </section>
           )}
           {l.straNumber && (
-            <p className="text-sm text-zinc-600">NSW short-term rental registration: <span className="font-medium text-zinc-800">{l.straNumber}</span>. Short stays (13 weeks or less) are paid in full up front.</p>
+            <p className="text-sm text-zinc-600">{shortStayRule(l.postcode)?.label ?? "Short-stay registration"}: <span className="font-medium text-zinc-800">{l.straNumber}</span>. Short stays (13 weeks or less) are paid in full up front.</p>
           )}
           {l.nearby && (
             <section aria-labelledby="nearby-title">

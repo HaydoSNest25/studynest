@@ -6,7 +6,8 @@
 // home (lodgers) can use this agreement: granny flats and self-contained places
 // need the NSW standard residential tenancy agreement, which isn't built yet.
 // Until a lawyer approves the template, every agreement is marked DRAFT.
-import { needsNswStra, stateFromPostcode } from "@/lib/au-states";
+import { stateFromPostcode } from "@/lib/au-states";
+import { needsShortStayRegistration, shortStayRule, stateAgreementNote } from "@/lib/state-rules";
 import { enforce } from "@/modules/security/limits";
 import { and, desc, eq, lt } from "drizzle-orm";
 import { z } from "zod";
@@ -108,19 +109,19 @@ export async function makeOffer(db: Database, hostId: string, input: OfferInput,
     if (!host.accepted.some((n) => sameName(n, input.typedName))) throw new AgreementError(`Type your full name as it is on your account (${host.display}) to sign.`);
     if (!l.streetAddress || !l.suburb || !l.postcode) throw new AgreementError("Add the full address to your listing first.");
     const short = planFor(input.weeks) === "upfront";
-    if (short && !l.straNumber && needsNswStra(l.postcode)) {
-      throw new AgreementError(`Stays of ${SHORT_STAY_MAX_WEEKS} weeks or less are short-term rentals in NSW. Add your STRA registration number (PID-STRA-...) to the listing first, or offer a longer stay.`);
+    if (short && !l.straNumber && needsShortStayRegistration(l.postcode)) {
+      throw new AgreementError(`Stays of ${SHORT_STAY_MAX_WEEKS} weeks or less need your ${shortStayRule(l.postcode)!.label} on the listing first, or offer a longer stay.`);
     }
     const [payout] = await tx.select({ ready: hostPayoutAccounts.chargesEnabled }).from(hostPayoutAccounts).where(eq(hostPayoutAccounts.userId, hostId));
     if (!payout?.ready) throw new AgreementError("Finish setting up payouts first, so the student can pay you. Go to Payments in your host menu.");
     const { template, text } = await activeTemplate(tx);
     const endsOn = addDays(input.startsOn, input.weeks * 7);
-    const body = render(text, {
+    const rendered = render(text, {
       host_name: host.display,
       student_name: student.display,
       address: `${l.streetAddress}, ${l.suburb} ${stateFromPostcode(l.postcode) ?? ""} ${l.postcode}`.replace(/  +/g, " "),
       room_title: l.title ?? "Room",
-      stra: !short ? "Not needed (a stay longer than 3 months)." : l.straNumber ?? "Not needed in this state (NSW registration only applies in NSW).",
+      stra: !short ? "Not needed (a stay longer than 3 months)." : l.straNumber ?? "Not needed: this state has no short-stay register.",
       payment_terms: paymentTerms(input.weeks, a.weeklyPriceCents),
       start_date: longDate(input.startsOn),
       end_date: longDate(endsOn),
@@ -132,6 +133,8 @@ export async function makeOffer(db: Database, hostId: string, input: OfferInput,
       house_rules: l.houseRules?.trim() || "No extra house rules were listed.",
       notice_weeks: String(input.noticeWeeks),
     });
+    const note = stateAgreementNote(l.postcode);
+    const body = note ? `${rendered}\n\n${note}` : rendered;
     const hash = sha256(body);
     const [ag] = await tx
       .insert(agreements)

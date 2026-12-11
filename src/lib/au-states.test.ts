@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { needsNswStra, stateFromPostcode } from "./au-states";
+import { stateFromPostcode } from "./au-states";
 
 describe("stateFromPostcode", () => {
   it("knows each state, including the ACT pockets inside NSW ranges", () => {
@@ -19,11 +19,5 @@ describe("stateFromPostcode", () => {
     expect(stateFromPostcode(null)).toBeNull();
     expect(stateFromPostcode("123")).toBeNull();
     expect(stateFromPostcode("0100")).toBeNull();
-  });
-  it("asks for an NSW short-stay number only in NSW, or when the state is unknown", () => {
-    expect(needsNswStra("2650")).toBe(true);
-    expect(needsNswStra(null)).toBe(true);
-    expect(needsNswStra("3000")).toBe(false);
-    expect(needsNswStra("2600")).toBe(false);
   });
 });

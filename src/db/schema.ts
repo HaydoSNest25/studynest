@@ -503,7 +503,8 @@ export const listings = pgTable(
     check("listings_price_range", sql`${t.weeklyPriceCents} is null or ${t.weeklyPriceCents} between 5000 and 200000`),
     check("listings_weeks_range", sql`(${t.minWeeks} is null or ${t.minWeeks} between 1 and 104) and (${t.maxWeeks} is null or ${t.maxWeeks} between 1 and 104)`),
     check("listings_description_length", sql`length(coalesce(${t.description}, '')) <= 4000`),
-    check("listings_stra_format", sql`${t.straNumber} is null or ${t.straNumber} ~ '^PID-STRA-[0-9]{1,10}(-[0-9A-Z]{1,6})?$'`),
+    // Format is checked per state in code (NSW PID-STRA-..., WA register number; D-039).
+    check("listings_stra_format", sql`${t.straNumber} is null or ${t.straNumber} ~ '^[A-Z0-9][A-Z0-9-]{3,39}$'`),
   ],
 );
 
