@@ -1,12 +1,12 @@
 "use server";
 import { redirect } from "next/navigation";
 import { getDb } from "@/db";
-import { requireUser } from "@/modules/auth/server";
+import { requireStaff } from "@/modules/auth/server";
 import { BookingError } from "@/modules/bookings/bookings";
 import { markInvoicePaid } from "@/modules/bookings/offline";
 
 export async function markInvoicePaidAction(form: FormData) {
-  const me = await requireUser({ roles: ["staff", "admin"] });
+  const me = await requireStaff("money");
   try {
     await markInvoicePaid(getDb(), me, Number(form.get("invoiceId")), String(form.get("paidOn") ?? ""));
   } catch (error) {

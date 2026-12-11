@@ -3,7 +3,7 @@ import { PageHeader } from "@/components/app/app-shell";
 import { BrandLoader } from "@/components/brand-loader";
 import { Alert } from "@/components/form";
 import { getDb } from "@/db";
-import { requireUser } from "@/modules/auth/server";
+import { requireStaff } from "@/modules/auth/server";
 import { openErrors } from "@/modules/monitoring/errors";
 import { resolveErrorAction } from "./actions";
 
@@ -25,7 +25,7 @@ export default function ErrorsPage(props: PageProps<"/admin/errors">) {
 }
 
 async function List({ searchParams }: PageProps<"/admin/errors">) {
-  await requireUser({ roles: ["staff", "admin"] });
+  await requireStaff("tech");
   const q = await searchParams;
   const rows = await openErrors(getDb());
   return (

@@ -1,4 +1,4 @@
-import { COMPANY, formatAbn, formatAcn } from "@/lib/company";
+import { ACKNOWLEDGEMENT, COMPANY, formatAbn, formatAcn } from "@/lib/company";
 import Link from "next/link";
 import { Logo, NAV } from "./site-header";
 import { DisplaySettings } from "./display-settings";
@@ -27,6 +27,7 @@ export function SiteFooter() {
       </Container>
       <Container>
         <div className="mt-10 flex flex-wrap items-center justify-between gap-4">
+          <p className="max-w-3xl text-sm leading-relaxed text-zinc-600">{ACKNOWLEDGEMENT}</p>
           <p className="text-xs text-zinc-500">© {COMPANY.legalName} · ABN {formatAbn(COMPANY.abn)} · ACN {formatAcn(COMPANY.acn)} · Wagga Wagga, NSW</p>
           <DisplaySettings />
         </div>

@@ -3,7 +3,7 @@ import { PageHeader } from "@/components/app/app-shell";
 import { Alert } from "@/components/form";
 import { getDb } from "@/db";
 import { openDeletionRequests } from "@/modules/accounts/deletion";
-import { requireUser } from "@/modules/auth/server";
+import { requireStaff } from "@/modules/auth/server";
 import { completeDeletionAction, refuseDeletionAction } from "./actions";
 import { BrandLoader } from "@/components/brand-loader";
 
@@ -27,7 +27,7 @@ export default function DeletionsPage(props: PageProps<"/admin/deletions">) {
 }
 
 async function List({ searchParams }: PageProps<"/admin/deletions">) {
-  await requireUser({ roles: ["staff", "admin"] });
+  await requireStaff("privacy");
   const q = await searchParams;
   const rows = await openDeletionRequests(getDb());
   return (

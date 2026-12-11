@@ -1,4 +1,5 @@
 import "server-only";
+import { recordSecurityEvent } from "@/modules/security/events";
 import { betterAuth } from "better-auth";
 import { drizzleAdapter } from "better-auth/adapters/drizzle";
 import { APIError, createAuthEndpoint } from "better-auth/api";
@@ -16,7 +17,7 @@ import { existingAccountEmail, passwordResetEmail,
   changeEmailConfirmationEmail, signInCodeEmail, verificationEmail } from "@/modules/email/templates";
 import type { SendSms } from "@/modules/sms/sms";
 import { CODE_CHANNEL_HEADER, codeDestination, methodsFor } from "./second-step";
-import { accountType, grantRole } from "./roles";
+import { accountType, getRoles, grantRole } from "./roles";
 
 export type AuthDeps = {
   db: Database;
@@ -171,7 +172,14 @@ export function createAuth({ db, config, sendEmail, sendSms }: AuthDeps) {
               throw new APIError("FORBIDDEN", { message: "This account is not active. Please contact StudyNest." });
             }
           },
-          after: async (session) => audit(db, "auth.signed_in", session.userId),
+          after: async (session) => {
+            await audit(db, "auth.signed_in", session.userId);
+            // Staff and admin sign-ins show in the security monitor (D-048).
+            const roles = await getRoles(db, session.userId);
+            if (roles.includes("admin") || roles.includes("staff")) {
+              await recordSecurityEvent(db, { type: "admin_signed_in", ip: session.ipAddress ?? null, userId: session.userId, detail: { browser: (session.userAgent ?? "").slice(0, 120) } });
+            }
+          },
         },
       },
     },

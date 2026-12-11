@@ -4,7 +4,7 @@ import { redirect } from "next/navigation";
 import { revalidatePath } from "next/cache";
 import { getDb } from "@/db";
 import { dollarsToCents } from "@/modules/listings/listings";
-import { requireUser } from "@/modules/auth/server";
+import { requireUser, requireStaff } from "@/modules/auth/server";
 import { FeatureError, setFeaturedWeekPrice } from "@/modules/featured/featured";
 import { closeListingReport, ReportError } from "@/modules/listing-reports/listing-reports";
 
@@ -28,7 +28,7 @@ export async function updateFeaturedPrice(form: FormData) {
 }
 
 export async function closeReportAction(form: FormData) {
-  const me = await requireUser({ roles: ["staff", "admin"] });
+  const me = await requireStaff("listings");
   const status = form.get("status") === "actioned" ? "actioned" : "dismissed";
   try {
     await closeListingReport(getDb(), { id: Number(form.get("id")), by: me.id, status, outcome: String(form.get("outcome") ?? "") });

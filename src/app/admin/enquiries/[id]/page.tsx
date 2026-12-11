@@ -3,7 +3,7 @@ import { notFound } from "next/navigation";
 import { Suspense } from "react";
 import { getDb } from "@/db";
 import { getEnquiry, type EnquiryStatus } from "@/modules/admin/admin";
-import { requireUser } from "@/modules/auth/server";
+import { requireStaff } from "@/modules/auth/server";
 import { updateEnquiryStatus } from "../../actions";
 import { AdminPage, Badge, Notice, SmallButton, sydney } from "../../ui";
 import { STATUS_LABELS, TOPIC_LABELS } from "../labels";
@@ -20,7 +20,7 @@ export default function EnquiryPage(props: PageProps<"/admin/enquiries/[id]">) {
 }
 
 async function Detail({ params, searchParams }: PageProps<"/admin/enquiries/[id]">) {
-  await requireUser({ roles: ["staff", "admin"] });
+  await requireStaff("enquiries");
   const id = Number((await params).id);
   if (!Number.isSafeInteger(id)) notFound();
   const e = await getEnquiry(getDb(), id);

@@ -1,7 +1,7 @@
 "use server";
 import { redirect } from "next/navigation";
 import { getDb } from "@/db";
-import { requireUser } from "@/modules/auth/server";
+import { requireStaff } from "@/modules/auth/server";
 import { hideReview, hideSchema, resolveIssue, resolveSchema, StayError } from "@/modules/stays/stays";
 
 function back(page: string, q: { ok?: string; error?: string }): never {
@@ -9,7 +9,7 @@ function back(page: string, q: { ok?: string; error?: string }): never {
 }
 
 export async function resolveIssueAction(form: FormData) {
-  const me = await requireUser({ roles: ["staff", "admin"] });
+  const me = await requireStaff("messages");
   const parsed = resolveSchema.safeParse(Object.fromEntries(form));
   if (!parsed.success) back("/admin/problems", { error: parsed.error.issues[0]!.message });
   try {
@@ -22,7 +22,7 @@ export async function resolveIssueAction(form: FormData) {
 }
 
 export async function hideReviewAction(form: FormData) {
-  const me = await requireUser({ roles: ["staff", "admin"] });
+  const me = await requireStaff("messages");
   const parsed = hideSchema.safeParse(Object.fromEntries(form));
   if (!parsed.success) back("/admin/reviews", { error: parsed.error.issues[0]!.message });
   try {

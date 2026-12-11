@@ -4,7 +4,7 @@ import Link from "next/link";
 import { Suspense } from "react";
 import { getDb } from "@/db";
 import { hostStatus } from "@/db/schema";
-import { requireUser } from "@/modules/auth/server";
+import { requireStaff } from "@/modules/auth/server";
 import { listHosts } from "@/modules/hosts/onboarding";
 import { pendingProofHosts } from "@/modules/hosts/property-proofs";
 import { STATUS_INFO, statusTone } from "../../host/labels";
@@ -22,7 +22,7 @@ export default function HostsPage({ searchParams }: PageProps<"/admin/hosts">) {
 }
 
 async function List({ searchParams }: Pick<PageProps<"/admin/hosts">, "searchParams">) {
-  await requireUser({ roles: ["staff", "admin"] });
+  await requireStaff("hosts");
   const q = await searchParams;
   const status = hostStatus.enumValues.find((s) => s === q.status);
   const photo = q.photo === "pending";

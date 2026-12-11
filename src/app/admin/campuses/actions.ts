@@ -2,7 +2,7 @@
 import { redirect } from "next/navigation";
 import { z } from "zod";
 import { getDb } from "@/db";
-import { requireUser } from "@/modules/auth/server";
+import { requireStaff } from "@/modules/auth/server";
 import { geocoder } from "@/modules/maps/server";
 import { addCampus, campusSchema, locateCampus, setCampusActive, StudentError } from "@/modules/students/profile";
 
@@ -11,7 +11,7 @@ function back(outcome: { ok?: string; error?: string }): never {
 }
 
 export async function createCampus(form: FormData) {
-  const me = await requireUser({ roles: ["staff", "admin"] });
+  const me = await requireStaff("campuses");
   const parsed = campusSchema.safeParse(Object.fromEntries(form));
   if (!parsed.success) back({ error: parsed.error.issues[0]!.message });
   try {
@@ -24,7 +24,7 @@ export async function createCampus(form: FormData) {
 }
 
 export async function toggleCampus(form: FormData) {
-  const me = await requireUser({ roles: ["staff", "admin"] });
+  const me = await requireStaff("campuses");
   const id = z.coerce.number().int().positive().parse(form.get("id"));
   const active = form.get("active") === "true";
   try {
@@ -37,7 +37,7 @@ export async function toggleCampus(form: FormData) {
 }
 
 export async function relocateCampus(form: FormData) {
-  const me = await requireUser({ roles: ["staff", "admin"] });
+  const me = await requireStaff("campuses");
   const id = z.coerce.number().int().positive().parse(form.get("id"));
   const geocode = geocoder();
   if (!geocode) back({ error: "Maps aren't switched on for this site." });

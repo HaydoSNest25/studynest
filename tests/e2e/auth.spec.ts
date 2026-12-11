@@ -168,7 +168,13 @@ test("repeated wrong passwords are slowed down", async ({ page }) => {
     await page.getByLabel("Password").fill("not the right password");
     await page.getByRole("button", { name: "Sign in" }).click();
     await expect(alert).toBeVisible();
-    if ((await alert.textContent())?.includes("Too many attempts")) return;
+    if ((await alert.textContent())?.includes("Too many attempts")) {
+      // The security monitor saw it (D-048).
+      const [{ failed, limited }] = await sql`select count(*) filter (where type = 'sign_in_failed')::int as failed, count(*) filter (where type = 'rate_limited')::int as limited from security_events where occurred_at > now() - interval '5 minutes'`;
+      expect(failed).toBeGreaterThan(0);
+      expect(limited).toBeGreaterThan(0);
+      return;
+    }
   }
   throw new Error("expected the sixth attempt to be refused");
 });

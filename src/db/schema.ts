@@ -1620,3 +1620,61 @@ export const listingReports = pgTable(
     check("listing_reports_outcome_length", sql`length(coalesce(${t.outcome}, '')) <= 1000`),
   ],
 );
+
+// ---- Staff permissions (D-047) ----
+// Admins can do everything. Staff only do the jobs an admin has ticked for them.
+export const staffPermission = pgEnum("staff_permission", ["hosts", "listings", "students", "money", "messages", "enquiries", "privacy", "campuses", "tech"]);
+
+export const staffPermissions = pgTable(
+  "staff_permissions",
+  {
+    userId: text("user_id").notNull().references(() => users.id, { onDelete: "cascade" }),
+    permission: staffPermission("permission").notNull(),
+    grantedBy: text("granted_by").references(() => users.id, { onDelete: "set null" }),
+    createdAt: createdAt(),
+  },
+  (t) => [uniqueIndex("staff_permissions_uq").on(t.userId, t.permission)],
+);
+
+// ---- Security monitor (D-048) ----
+// Failed sign-ins, rate limits, blocked visitors and refused staff actions, kept 180 days.
+export const securityEventType = pgEnum("security_event_type", [
+  "sign_in_failed",
+  "code_failed",
+  "rate_limited",
+  "permission_denied",
+  "captcha_failed",
+  "blocked_ip",
+  "admin_signed_in",
+]);
+
+export const securityEvents = pgTable(
+  "security_events",
+  {
+    id: bigserial("id", { mode: "number" }).primaryKey(),
+    type: securityEventType("type").notNull(),
+    ip: text("ip"),
+    userId: text("user_id").references(() => users.id, { onDelete: "set null" }),
+    path: text("path"),
+    detail: jsonb("detail").$type<Record<string, string | number | boolean | null>>(),
+    occurredAt: timestamp("occurred_at", { withTimezone: true }).notNull().defaultNow(),
+  },
+  (t) => [
+    index("security_events_time_idx").on(t.occurredAt),
+    index("security_events_ip_idx").on(t.ip, t.occurredAt),
+    check("security_events_ip_length", sql`length(coalesce(${t.ip}, '')) <= 64`),
+    check("security_events_path_length", sql`length(coalesce(${t.path}, '')) <= 200`),
+  ],
+);
+
+export const blockedIps = pgTable(
+  "blocked_ips",
+  {
+    ip: text("ip").primaryKey(),
+    reason: text("reason").notNull(),
+    blockedBy: text("blocked_by").references(() => users.id, { onDelete: "set null" }),
+    expiresAt: timestamp("expires_at", { withTimezone: true }),
+    createdAt: createdAt(),
+  },
+  (t) => [check("blocked_ips_ip_length", sql`length(${t.ip}) <= 64`), check("blocked_ips_reason_present", sql`length(trim(${t.reason})) > 0`)],
+);

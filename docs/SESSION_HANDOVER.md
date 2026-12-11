@@ -1,6 +1,12 @@
 # Session handover
 
-## Latest: 11 Dec 2026, 4:30pm list (batch 1 of 7)
+## Latest: 11 Dec 2026, batch 2 (security)
+D-047 staff jobs (`src/modules/security/permissions.ts`, `requireStaff(job)` in `src/modules/auth/server.ts`,
+menu list in `src/app/admin/admin-nav-items.ts`; keep it out of the client file), D-048 security monitor
+(`src/modules/security/events.ts`, Admin > Security, auth route wrapper records failures), migration 0035.
+E2E tests that make staff must also insert staff_permissions.
+
+## 11 Dec 2026, 4:30pm list (batch 1 of 7)
 D-044 to D-046, migration 0034. Brand date picker everywhere (`src/components/date-input.tsx`), More
 filters as a dropdown panel, journey tiles celebrate once then close (`journey-done.tsx`), rent
 schedule tabs + 8 per page + CSV (`/bookings/[id]/payments.csv`), sign out with confirm in account

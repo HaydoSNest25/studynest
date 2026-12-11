@@ -12,7 +12,8 @@ import {
   setUserStatus,
   settingChangeSchema,
 } from "@/modules/admin/admin";
-import { requireUser } from "@/modules/auth/server";
+import { requireUser, requireStaff } from "@/modules/auth/server";
+import { setPermissions } from "@/modules/security/permissions";
 import { changeGstRegistration, gstRegistrationSchema, LedgerError } from "@/modules/ledger/ledger";
 import { siteConfig } from "@/lib/site";
 import { emailSender } from "@/modules/email/server";
@@ -54,7 +55,7 @@ async function run(path: string, okMessage: string, fn: () => Promise<unknown>):
 const enquiryForm = z.object({ id: z.coerce.number().int().positive(), status: z.enum(["new", "in_progress", "closed"]) });
 
 export async function updateEnquiryStatus(form: FormData) {
-  const me = await requireUser({ roles: ["staff", "admin"] });
+  const me = await requireStaff("enquiries");
   const input = enquiryForm.parse(Object.fromEntries(form));
   await run(`/admin/enquiries/${input.id}`, "Status updated.", () =>
     setEnquiryStatus(getDb(), { ...input, actorId: me.id }),
@@ -81,6 +82,14 @@ export async function updateRole(form: FormData) {
   await run("/admin/users", "Roles updated.", () => changeRole(getDb(), { ...input, actorId: me.id }));
 }
 
+/** Which jobs a staff member can do (D-047). Admin only. */
+export async function updateStaffPermissions(form: FormData) {
+  const me = await requireUser({ roles: ["admin"] });
+  const userId = z.string().min(1).parse(form.get("userId"));
+  const wanted = form.getAll("permission").map(String);
+  await run("/admin/users", "Staff jobs updated.", () => setPermissions(getDb(), me, userId, wanted));
+}
+
 export async function scheduleSetting(form: FormData) {
   const me = await requireUser({ roles: ["admin"] });
   const parsed = settingChangeSchema.safeParse(Object.fromEntries(form));
@@ -102,7 +111,7 @@ export async function scheduleSetting(form: FormData) {
 // ---- Hosts ----
 
 export async function recordHostIdentityCheck(form: FormData) {
-  const me = await requireUser({ roles: ["staff", "admin"] });
+  const me = await requireStaff("hosts");
   const userId = String(form.get("userId") ?? "");
   const path = `/admin/hosts/${encodeURIComponent(userId)}`;
   const parsed = identityCheckSchema.safeParse(Object.fromEntries(form));
@@ -111,7 +120,7 @@ export async function recordHostIdentityCheck(form: FormData) {
 }
 
 export async function reviewHostApplication(form: FormData) {
-  const me = await requireUser({ roles: ["staff", "admin"] });
+  const me = await requireStaff("hosts");
   const userId = String(form.get("userId") ?? "");
   const path = `/admin/hosts/${encodeURIComponent(userId)}`;
   const parsed = reviewSchema.safeParse(Object.fromEntries(form));
@@ -138,7 +147,7 @@ export async function reviewHostApplication(form: FormData) {
 // ---- Listings ----
 
 export async function reviewListingApplication(form: FormData) {
-  const me = await requireUser({ roles: ["staff", "admin"] });
+  const me = await requireStaff("listings");
   const id = z.coerce.number().int().positive().parse(form.get("id"));
   const path = `/admin/listings/${id}`;
   const parsed = listingReviewSchema.safeParse(Object.fromEntries(form));
@@ -197,7 +206,7 @@ function sydneyOffset(day: string): string {
 }
 
 export async function checkHostPayouts(form: FormData) {
-  const me = await requireUser({ roles: ["staff", "admin"] });
+  const me = await requireStaff("hosts");
   const userId = String(form.get("userId") ?? "");
   const path = `/admin/hosts/${encodeURIComponent(userId)}`;
   const stripe = payoutsClient();
@@ -206,7 +215,7 @@ export async function checkHostPayouts(form: FormData) {
 }
 
 export async function checkHostIdentity(form: FormData) {
-  const me = await requireUser({ roles: ["staff", "admin"] });
+  const me = await requireStaff("hosts");
   const userId = String(form.get("userId") ?? "");
   const path = `/admin/hosts/${encodeURIComponent(userId)}`;
   const stripe = identityClient();
@@ -219,14 +228,14 @@ export async function checkHostIdentity(form: FormData) {
 const spotSchema = z.object({ id: z.coerce.number().int().positive(), note: z.string().trim().max(2000).optional() });
 
 export async function finishSpotCheckAction(form: FormData) {
-  const me = await requireUser({ roles: ["staff", "admin"] });
+  const me = await requireStaff("listings");
   const p = spotSchema.parse(Object.fromEntries(form));
   await finishSpotCheck(getDb(), p.id, me.id);
   back(`/admin/listings/${p.id}`, { ok: "Spot check done." });
 }
 
 export async function spotCheckChangesAction(form: FormData) {
-  const me = await requireUser({ roles: ["staff", "admin"] });
+  const me = await requireStaff("listings");
   const p = spotSchema.parse(Object.fromEntries(form));
   const path = `/admin/listings/${p.id}`;
   if (!p.note || p.note.length < 5) back(path, { error: "Tell the host what to change." });

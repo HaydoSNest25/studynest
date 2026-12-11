@@ -22,6 +22,7 @@ test("staff record a police check fee and refund; the host gets receipts and a s
   await freshVisitor(staff);
   const staffEmail = await signUpConfirmed(staff, sql, "Max Money");
   await sql`insert into user_roles (user_id, role) select id, 'staff' from users where email = ${staffEmail}`;
+  await sql`insert into staff_permissions (user_id, permission) select u.id, p::staff_permission from users u, unnest(enum_range(null::staff_permission)) p where u.email = ${staffEmail}`;
   await signIn(staff, staffEmail);
   await setUpAuthenticator(staff);
   const [{ id: hostId }] = await sql<{ id: string }[]>`select id from users where email = ${hostEmail}`;

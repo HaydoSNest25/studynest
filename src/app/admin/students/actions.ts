@@ -2,7 +2,7 @@
 import { redirect } from "next/navigation";
 import { getDb } from "@/db";
 import { siteConfig } from "@/lib/site";
-import { requireUser } from "@/modules/auth/server";
+import { requireStaff } from "@/modules/auth/server";
 import { emailSender } from "@/modules/email/server";
 import { studentDocumentDecisionEmail } from "@/modules/email/templates";
 import { photoStore } from "@/modules/photos/store";
@@ -17,7 +17,7 @@ function back(outcome: { ok?: string; error?: string }): never {
 
 // Recording the outcome deletes the file (D-019).
 export async function decideStudentDocument(form: FormData) {
-  const me = await requireUser({ roles: ["staff", "admin"] });
+  const me = await requireStaff("students");
   const parsed = studentDocReviewSchema.safeParse(Object.fromEntries(form));
   if (!parsed.success) back({ error: parsed.error.issues[0]!.message });
   let result;
@@ -40,7 +40,7 @@ export async function decideStudentDocument(form: FormData) {
 
 // Staff affordability check (D-020): saving records the working and deletes the documents.
 export async function recordAffordability(form: FormData) {
-  const me = await requireUser({ roles: ["staff", "admin"] });
+  const me = await requireStaff("students");
   const studentId = String(form.get("studentId") ?? "");
   const lines: Record<string, string>[] = [];
   for (const [k, v] of form.entries()) {

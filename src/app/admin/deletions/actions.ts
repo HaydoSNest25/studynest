@@ -3,7 +3,7 @@ import { redirect } from "next/navigation";
 import { getDb } from "@/db";
 import { siteConfig } from "@/lib/site";
 import { completeDeletion, DeletionError, refuseDeletion } from "@/modules/accounts/deletion";
-import { requireUser } from "@/modules/auth/server";
+import { requireStaff } from "@/modules/auth/server";
 import { emailSender } from "@/modules/email/server";
 import { accountDeletedEmail, deletionRefusedEmail } from "@/modules/email/templates";
 import { photoStore } from "@/modules/photos/store";
@@ -15,7 +15,7 @@ function back(q: { ok?: string; error?: string }): never {
 }
 
 export async function completeDeletionAction(form: FormData) {
-  const me = await requireUser({ roles: ["staff", "admin"] });
+  const me = await requireStaff("privacy");
   if (form.get("confirm") !== "on") back({ error: "Tick the box to confirm. Deleting can't be undone." });
   let out;
   try {
@@ -29,7 +29,7 @@ export async function completeDeletionAction(form: FormData) {
 }
 
 export async function refuseDeletionAction(form: FormData) {
-  const me = await requireUser({ roles: ["staff", "admin"] });
+  const me = await requireStaff("privacy");
   let r;
   try {
     r = await refuseDeletion(getDb(), me, Number(form.get("requestId")), String(form.get("note") ?? ""));

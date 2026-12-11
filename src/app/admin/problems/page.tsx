@@ -3,7 +3,7 @@ import { Suspense } from "react";
 import { PageHeader } from "@/components/app/app-shell";
 import { Alert } from "@/components/form";
 import { getDb } from "@/db";
-import { requireUser } from "@/modules/auth/server";
+import { requireStaff } from "@/modules/auth/server";
 import { ISSUE_LABEL, listIssuesForStaff } from "@/modules/stays/stays";
 import { resolveIssueAction } from "./actions";
 import { BrandLoader } from "@/components/brand-loader";
@@ -22,7 +22,7 @@ export default function ProblemsPage(props: PageProps<"/admin/problems">) {
 }
 
 async function List({ searchParams }: PageProps<"/admin/problems">) {
-  await requireUser({ roles: ["staff", "admin"] });
+  await requireStaff("messages");
   const q = await searchParams;
   const rows = await listIssuesForStaff(getDb());
   return (

@@ -5,7 +5,10 @@ import { getDb } from "@/db";
 import { listUsers } from "@/modules/admin/admin";
 import type { Role } from "@/modules/auth/roles";
 import { requireUser } from "@/modules/auth/server";
-import { updateRole, updateUserStatus } from "../actions";
+import { updateRole, updateStaffPermissions, updateUserStatus } from "../actions";
+import { inArray } from "drizzle-orm";
+import { staffPermissions } from "@/db/schema";
+import { PERMISSION_INFO, PERMISSIONS } from "@/modules/security/permissions";
 import { AdminPage, Badge, Notice, SmallButton, sydney } from "../ui";
 import { BrandLoader } from "@/components/brand-loader";
 
@@ -28,6 +31,11 @@ async function Users({ searchParams }: PageProps<"/admin/users">) {
   const q = typeof params.q === "string" ? params.q : "";
   const pg = paginate(await listUsers(getDb(), q), params.page);
   const rows = pg.rows;
+  const permRows = rows.length
+    ? await getDb().select().from(staffPermissions).where(inArray(staffPermissions.userId, rows.map((r) => r.id)))
+    : [];
+  const perms = new Map<string, string[]>();
+  for (const r of permRows) perms.set(r.userId, [...(perms.get(r.userId) ?? []), r.permission]);
   return (
     <>
       <Notice searchParams={params} />
@@ -58,6 +66,24 @@ async function Users({ searchParams }: PageProps<"/admin/users">) {
             </summary>
             <div className="border-t border-zinc-100 p-4 text-sm">
               <p className="mb-3 text-zinc-600">Authenticator app: {u.twoFactorEnabled ? "on" : "off"}</p>
+              {u.roles.includes("staff") && !u.roles.includes("admin") && u.id !== me.id && (
+                <form action={updateStaffPermissions} className="mb-4 rounded-xl bg-zinc-50 p-4">
+                  <input type="hidden" name="userId" value={u.id} />
+                  <fieldset>
+                    <legend className="mb-2 font-semibold">Jobs this staff member can do</legend>
+                    <div className="grid gap-2 sm:grid-cols-2">
+                      {PERMISSIONS.map((p) => (
+                        <label key={p} className="flex items-start gap-2">
+                          <input type="checkbox" name="permission" value={p} defaultChecked={(perms.get(u.id) ?? []).includes(p)} className="mt-0.5 size-4" />
+                          <span><span className="font-medium">{PERMISSION_INFO[p].label}</span><span className="block text-xs text-zinc-600">{PERMISSION_INFO[p].detail}</span></span>
+                        </label>
+                      ))}
+                    </div>
+                  </fieldset>
+                  <div className="mt-3"><SmallButton>Save jobs</SmallButton></div>
+                  <p className="mt-2 text-xs text-zinc-600">Users, roles, fees and rates, and the activity log are for admins only.</p>
+                </form>
+              )}
               {u.id === me.id ? (
                 <p className="text-zinc-600">This is your account. Another administrator must change its roles or status.</p>
               ) : (

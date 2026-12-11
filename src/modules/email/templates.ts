@@ -353,3 +353,25 @@ export function errorDigestEmail(to: string, errors: { message: string; route: s
     html: `<p>New server errors since the last check:</p><ul>${list.map((e) => `<li><strong>${escapeHtml(e.route)}</strong> (${e.count}×): ${escapeHtml(e.message)}</li>`).join("")}</ul>${more ? `<p>${escapeHtml(more.trim())}</p>` : ""}<p><a href="${escapeHtml(url)}">Open the error list</a></p>`,
   };
 }
+
+export function securityDigestEmail(
+  to: string,
+  alerts: { level: string; title: string; detail: string; ip?: string }[],
+  counts: Record<string, number>,
+  url: string,
+): Email {
+  const lines = [
+    `Failed sign-ins: ${counts.sign_in_failed ?? 0}`,
+    `Wrong sign-in codes: ${counts.code_failed ?? 0}`,
+    `Too many attempts: ${counts.rate_limited ?? 0}`,
+    `Staff actions refused: ${counts.permission_denied ?? 0}`,
+    `Blocked addresses trying again: ${counts.blocked_ip ?? 0}`,
+  ];
+  const alertText = alerts.length ? alerts.map((a) => `- [${a.level}] ${a.title}${a.ip ? ` (${a.ip})` : ""}: ${a.detail}`).join("\n") : "No attack patterns right now.";
+  return {
+    to,
+    subject: alerts.some((a) => a.level === "high") ? "StudyNest security: please take a look" : "StudyNest security summary",
+    text: `Last 24 hours:\n${lines.join("\n")}\n\n${alertText}\n\n${url}\n\nStudyNest`,
+    html: `<p>Last 24 hours:</p><ul>${lines.map((l) => `<li>${escapeHtml(l)}</li>`).join("")}</ul>${alerts.length ? `<ul>${alerts.map((a) => `<li><strong>${escapeHtml(a.title)}</strong>${a.ip ? ` (${escapeHtml(a.ip)})` : ""}: ${escapeHtml(a.detail)}</li>`).join("")}</ul>` : "<p>No attack patterns right now.</p>"}<p><a href="${escapeHtml(url)}">Open the security monitor</a></p>`,
+  };
+}

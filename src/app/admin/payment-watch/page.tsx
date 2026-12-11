@@ -5,7 +5,7 @@ import { PageHeader, Panel } from "@/components/app/app-shell";
 import { Alert } from "@/components/form";
 import { getDb } from "@/db";
 import { formatAud } from "@/lib/money";
-import { requireUser } from "@/modules/auth/server";
+import { requireStaff } from "@/modules/auth/server";
 import { invoicesForStaff } from "@/modules/bookings/offline";
 import { LATE_DAYS, paymentWatch, UNCONFIRMED_DAYS } from "@/modules/bookings/watch";
 import { sydneyToday } from "@/modules/ledger/ledger";
@@ -27,7 +27,7 @@ export default function PaymentWatchPage(props: PageProps<"/admin/payment-watch"
 }
 
 async function Watch({ searchParams }: PageProps<"/admin/payment-watch">) {
-  await requireUser({ roles: ["staff", "admin"] });
+  await requireStaff("money");
   const q = await searchParams;
   const [items, invoices] = await Promise.all([paymentWatch(getDb()), invoicesForStaff(getDb())]);
   const today = sydneyToday();

@@ -1,7 +1,7 @@
 import Link from "next/link";
 import { Suspense } from "react";
 import { getDb } from "@/db";
-import { requireUser } from "@/modules/auth/server";
+import { requireStaff } from "@/modules/auth/server";
 import { listOpenReports } from "@/modules/messaging/messaging";
 import { AdminPage, Badge, Notice, SmallButton, sydney } from "../../ui";
 import { decideReport } from "../actions";
@@ -18,7 +18,7 @@ export default function ReportsPage(props: PageProps<"/admin/messages/reports">)
 }
 
 async function Reports({ searchParams }: PageProps<"/admin/messages/reports">) {
-  await requireUser({ roles: ["staff", "admin"] });
+  await requireStaff("messages");
   const rows = await listOpenReports(getDb());
   return (
     <>

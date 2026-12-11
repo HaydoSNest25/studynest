@@ -82,6 +82,7 @@ test("a host fills in their details, staff check ID and approve them", async ({ 
   await freshVisitor(staff);
   const staffEmail = await signUpConfirmed(staff, sql, "Sky Staff");
   await sql`insert into user_roles (user_id, role) select id, 'staff' from users where email = ${staffEmail}`;
+  await sql`insert into staff_permissions (user_id, permission) select u.id, p::staff_permission from users u, unnest(enum_range(null::staff_permission)) p where u.email = ${staffEmail}`;
   await signIn(staff, staffEmail);
   await setUpAuthenticator(staff);
   await staff.goto("/admin/hosts?status=submitted");
