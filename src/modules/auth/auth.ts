@@ -5,6 +5,8 @@ import { APIError, createAuthEndpoint } from "better-auth/api";
 import type { BetterAuthPlugin } from "better-auth";
 import { nextCookies } from "better-auth/next-js";
 import { twoFactor } from "better-auth/plugins/two-factor";
+import { captcha } from "better-auth/plugins/captcha";
+import { CAPTCHA_ENDPOINTS } from "@/modules/security/captcha";
 import { eq } from "drizzle-orm";
 import type { Database } from "@/db/client";
 import * as schema from "@/db/schema";
@@ -17,7 +19,7 @@ import { accountType, grantRole } from "./roles";
 
 export type AuthDeps = {
   db: Database;
-  config: Pick<AuthEnv, "secret" | "baseUrl"> & Partial<Pick<AuthEnv, "ipAddress">>;
+  config: Pick<AuthEnv, "secret" | "baseUrl"> & Partial<Pick<AuthEnv, "ipAddress" | "captchaSecret">>;
   sendEmail: SendEmail;
   /** Text messages for sign-in codes; leave out when Twilio isn't set up. */
   sendSms?: SendSms;
@@ -188,6 +190,18 @@ export function createAuth({ db, config, sendEmail, sendSms }: AuthDeps) {
         },
       }),
       signInMethods(db, Boolean(sendSms)),
+      // CAPTCHA on new accounts and password resets, when switched on (D-031). Sign-in itself
+      // stays CAPTCHA-free: it already has rate limits and a second step.
+      ...(config.captchaSecret
+        ? [
+            captcha({
+              provider: "cloudflare-turnstile",
+              secretKey: config.captchaSecret,
+              endpoints: [...CAPTCHA_ENDPOINTS],
+              allowedHostnames: [new URL(config.baseUrl).hostname],
+            }),
+          ]
+        : []),
       nextCookies(), // must stay last
     ],
   });

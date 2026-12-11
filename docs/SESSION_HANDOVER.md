@@ -38,7 +38,8 @@ numbers and weekly charts (`src/modules/admin/analytics.ts`, `src/app/admin/bar-
 D-028 auto-approval of rooms (migrations 0026-0027) and D-029 rate limits (migration 0025).
 D-030 sign-in codes by app, text (Twilio) or email (migration 0028): `src/modules/auth/second-step.ts`,
 `src/modules/sms`, Account > Sign-in security, sign-in screen `/sign-in/two-factor`.
-Hayden's 11 Dec list still to build, in order: CAPTCHA,
+D-031 CAPTCHA (Cloudflare Turnstile, optional env).
+Hayden's 11 Dec list still to build, in order:
 account management (password, email, phone, student photo), branded emails, data download and
 deletion requests, email alerts, accessibility (text size, contrast) and speed, logo shimmer loading
 screen, student/host design pass, error monitoring, backup guide, draft privacy policy and terms.

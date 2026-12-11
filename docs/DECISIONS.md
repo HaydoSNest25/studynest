@@ -2,6 +2,16 @@
 
 Newest first. Each entry: date, decision, who approved, why, cost.
 
+## D-031 · 11 Dec 2026 · CAPTCHA on sign-up, password reset and contact (Hayden: "if worthwhile")
+- Cloudflare Turnstile: free, no puzzles for most people, no tracking cookies. Checked on new
+  accounts, password-reset requests and the contact form. Sign-in has none: it already has rate
+  limits and the second step, and a CAPTCHA there mostly annoys real people.
+- Optional env `NEXT_PUBLIC_TURNSTILE_SITE_KEY` + `TURNSTILE_SECRET_KEY` (both or neither). Without
+  them the forms work as before (rate limits and the hidden-field trap). The site's security policy
+  allows Cloudflare's script and frame only when the key is set at build time, so add the keys and
+  then redeploy. If Cloudflare can't be reached, the form asks the person to try again.
+- Code: `src/modules/security/captcha.ts`, `src/components/captcha.tsx`, Better Auth captcha plugin.
+
 ## D-030 · 11 Dec 2026 · Sign-in codes by app, text or email (Hayden asked; Twilio approved)
 - People choose one or more second sign-in steps at Account > Sign-in security: an authenticator
   app (safest, with backup codes), a text message code, or an email code. At sign-in they pick which

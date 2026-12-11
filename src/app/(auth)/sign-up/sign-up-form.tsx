@@ -1,18 +1,22 @@
 "use client";
 import { useState, type FormEvent } from "react";
 import { Alert, Button, Field } from "@/components/form";
+import { Captcha } from "@/components/captcha";
 import { authClient } from "@/modules/auth/client";
+import { CAPTCHA_FIELD, CAPTCHA_HEADER } from "@/modules/security/captcha";
 import { authErrorMessage } from "@/modules/auth/messages";
 
 export function SignUpForm() {
   const [error, setError] = useState("");
   const [sentTo, setSentTo] = useState("");
   const [pending, setPending] = useState(false);
+  const [attempt, setAttempt] = useState(0);
 
   async function onSubmit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
     const form = new FormData(event.currentTarget);
     const email = String(form.get("email"));
+    const captcha = { headers: { [CAPTCHA_HEADER]: String(form.get(CAPTCHA_FIELD) ?? "") } };
     setPending(true);
     setError("");
     const { error } = await authClient.signUp.email({
@@ -22,8 +26,9 @@ export function SignUpForm() {
       callbackURL: "/email-confirmed",
       // Read by the server's sign-up hook; only "student" or "host" are accepted.
       ...{ accountType: String(form.get("accountType")) },
-    });
+    }, captcha);
     setPending(false);
+    setAttempt((n) => n + 1); // each CAPTCHA answer works once
     if (error) setError(authErrorMessage(error));
     else setSentTo(email);
   }
@@ -61,6 +66,7 @@ export function SignUpForm() {
         maxLength={128}
         hint="At least 12 characters. A short sentence is easy to remember."
       />
+      <Captcha action="sign_up" attempt={attempt} />
       <Button type="submit" disabled={pending}>
         {pending ? "Creating account…" : "Create account"}
       </Button>

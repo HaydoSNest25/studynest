@@ -230,3 +230,28 @@ describe("roles", () => {
     expect(grants).toHaveLength(2); // host at sign-up + staff once
   });
 });
+
+describe("CAPTCHA when switched on (D-031)", () => {
+  it("refuses new accounts and password resets without an answer, and leaves sign-in alone", async () => {
+    const guarded = createAuth({
+      db,
+      config: { secret: "test-secret-at-least-32-characters-long!!", baseUrl: "http://localhost:3000", captchaSecret: "test-captcha-secret" },
+      sendEmail: async () => {},
+    });
+    const post = (path: string, body: unknown) =>
+      guarded.handler(
+        new Request(`http://localhost:3000/api/auth${path}`, {
+          method: "POST",
+          headers: { "content-type": "application/json", origin: "http://localhost:3000" },
+          body: JSON.stringify(body),
+        }),
+      );
+    const signUpRes = await post("/sign-up/email", { name: "Bot", email: "bot@example.com", password, accountType: "student" });
+    expect(signUpRes.status).toBeGreaterThanOrEqual(400);
+    expect(await signUpRes.text()).toContain("MISSING_RESPONSE");
+    const resetRes = await post("/request-password-reset", { email: "bot@example.com" });
+    expect(await resetRes.text()).toContain("MISSING_RESPONSE");
+    const signInRes = await post("/sign-in/email", { email: "nobody@example.com", password });
+    expect(await signInRes.text()).not.toContain("MISSING_RESPONSE");
+  });
+});
