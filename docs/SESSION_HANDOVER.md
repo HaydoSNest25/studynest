@@ -12,7 +12,12 @@
 - PR 44 merged. Profile and onboarding step redesign (no migration): shared StepShell/StepCard/
   StepProgress in src/components/app/step-shell.tsx, tile-style Choice/Checkboxes/Consent and
   BUTTON in src/components/fields.tsx, used by student and host section pages and overviews.
-- Next: batch C (staff levels,
+- PR 45 merged. Batch C (D-057, migration 0041): owner level + job presets, staff tasks with
+  assign boxes on record pages and "My tasks", de-identified security export. After merge: Migrate,
+  then Hayden presses "Make me the owner" in Admin > All accounts.
+- Chat upgrade (D-058, no migration) added to the same PR: live updates by polling, Seen, day
+  groups, New divider, inbox previews, Enter to send, host quick replies.
+- Next (was batch C) (staff levels,
   task assignment, de-identified export), batch D (chat, ad slots, affiliates, reviews + references),
   languages (Google Cloud Translation, free tier, Hayden approved).
 

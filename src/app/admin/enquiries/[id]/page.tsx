@@ -1,4 +1,5 @@
 import Link from "next/link";
+import { AssignBox } from "../../tasks/task-ui";
 import { notFound } from "next/navigation";
 import { Suspense } from "react";
 import { getDb } from "@/db";
@@ -20,7 +21,7 @@ export default function EnquiryPage(props: PageProps<"/admin/enquiries/[id]">) {
 }
 
 async function Detail({ params, searchParams }: PageProps<"/admin/enquiries/[id]">) {
-  await requireStaff("enquiries");
+  const me = await requireStaff("enquiries");
   const id = Number((await params).id);
   if (!Number.isSafeInteger(id)) notFound();
   const e = await getEnquiry(getDb(), id);
@@ -56,6 +57,7 @@ async function Detail({ params, searchParams }: PageProps<"/admin/enquiries/[id]
             ))}
         </div>
       </div>
+      <AssignBox kind="enquiry" refId={String(e.id)} me={me} title={`Enquiry from ${e.name}`} />
     </>
   );
 }

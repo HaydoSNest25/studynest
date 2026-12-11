@@ -2,6 +2,36 @@
 
 Newest first. Each entry: date, decision, who approved, why, cost.
 
+## D-058 · 11 Dec 2026 · Chat upgrade (Hayden asked for "world-class" chat)
+- Open conversations update live: the page checks `/api/messages/[id]?after=` every 4 seconds while the
+  tab is visible, every 20 seconds after two quiet minutes, and stops while the tab is hidden. No new
+  service or websocket (keeps to free hosting); new messages are announced to screen readers.
+- "Seen by …" under your latest message once the other side has opened it (team position on support
+  threads, the other member on enquiries); "Sent" until then. Messages read live count as read.
+- Day dividers, grouped runs from the same sender, a "New" divider at the first unread message, and the
+  chat opens there. Inbox shows the latest message, "You:" for your own, and short times.
+- Composer: Enter sends and Shift+Enter adds a line (phones keep Enter for new lines), grows as you type,
+  character count near the limit, and quick replies for hosts answering enquiries (inserted to edit,
+  never sent automatically). Screening of contact details, swearing and rent bidding is unchanged.
+
+## D-057 · 11 Dec 2026 · Team levels, staff tasks and de-identified security export (Hayden asked)
+- Levels: Owner, Admin, Staff. "owner" is a new role that always comes with "admin". Only an owner
+  can make or remove admins and owners; admins can't change an owner's roles or suspend them; there is
+  always at least one owner once one exists. No owner is set by migration: the first admin to press
+  "Make me the owner" in All accounts claims it (refused once an owner exists).
+- Staff levels are ready-made sets of jobs from D-047: IT support (tech), Support (messages,
+  enquiries, privacy), Operations (hosts, rooms, students, campuses), Finance (money), Hiring (careers).
+  Admins can still tick individual jobs.
+- Staff tasks (`staff_tasks`, migration 0041): any team member can assign a task, either by hand or from
+  an enquiry, host, room, student, support conversation or job application page. The assignee must be
+  able to open that record (admin or the matching job). Assignees are emailed; "My tasks" in the menu
+  shows a count; admins can see the whole team's tasks. Assigner, assignee or an admin can finish,
+  reopen or hand over a task. All audited.
+- De-identified security export (Admin > Security, Tech job): CSV of security events for 7-180 days.
+  Addresses and accounts become codes from a fresh random key each download (linkable within one file,
+  never to a person or another file), times rounded to the hour, ids removed from paths, only
+  number/true-false details kept. Each download is recorded in the activity log.
+
 ## D-056 · 11 Dec 2026 · Supply and demand analytics (Hayden asked)
 - Admin > Supply and demand (staff job "campuses") replaces Supply by town: filters by state, town,
   status; KPI tiles; a Google Maps heat map (circle per town, size = activity, colour = gap) in the

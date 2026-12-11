@@ -35,10 +35,13 @@ test("a host messages the team, staff reply and handle a report", async ({ page,
   await staff.getByRole("button", { name: "Send reply as StudyNest team" }).click();
   await expect(staff.getByRole("status")).toContainText("Reply sent.");
 
-  // --- Host sees the unread reply, then reports it (to exercise the safety flow) ---
-  await page.goto("/host");
-  await expect(page.getByRole("navigation", { name: "Your StudyNest" }).getByText("1 unread")).toBeAttached();
+  // --- The host's open conversation picks up the reply live, and shows their message was seen ---
+  await expect(page.getByRole("log", { name: "Messages" }).getByText("No bond for a room in your home.")).toBeVisible({ timeout: 15_000 });
+  await expect(page.getByText("Seen by the team")).toBeAttached({ timeout: 15_000 });
+
+  // --- Host reports the reply (to exercise the safety flow). It was read live, so nothing is unread. ---
   await page.goto("/host/messages");
+  await expect(page.getByText(/new messages/)).toHaveCount(0);
   await page.getByRole("link", { name: new RegExp(subject) }).click();
   await expect(page.getByText("No bond for a room in your home.")).toBeVisible();
   await page.getByText("Report", { exact: true }).click();

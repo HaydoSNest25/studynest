@@ -5,7 +5,13 @@ import type { IconName } from "@/components/app/icons";
 export type Item = { href: string; label: string; icon: IconName; exact?: boolean; need?: string };
 
 export const ADMIN_NAV: { heading: string; items: Item[] }[] = [
-  { heading: "", items: [{ href: "/admin", label: "Overview", icon: "grid", exact: true }] },
+  {
+    heading: "",
+    items: [
+      { href: "/admin", label: "Overview", icon: "grid", exact: true },
+      { href: "/admin/tasks", label: "My tasks", icon: "check" },
+    ],
+  },
   {
     heading: "Work queue",
     items: [

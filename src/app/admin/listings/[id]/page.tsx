@@ -1,4 +1,5 @@
 import Link from "next/link";
+import { AssignBox } from "../../tasks/task-ui";
 import { houseRuleLines } from "@/modules/listings/house-rules";
 import { ACCESS_OFFER } from "@/modules/access/labels";
 import { notFound } from "next/navigation";
@@ -177,6 +178,7 @@ async function Detail({ params, searchParams }: PageProps<"/admin/listings/[id]"
           </div>
         </form>
       )}
+      <AssignBox kind="listing" refId={String(l.id)} me={me} title={`Room: ${l.title}`} />
     </div>
   );
 }

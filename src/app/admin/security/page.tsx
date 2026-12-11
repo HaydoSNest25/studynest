@@ -132,6 +132,22 @@ async function Monitor({ searchParams }: PageProps<"/admin/security">) {
         </section>
       </div>
 
+      <section aria-labelledby="export-title" className="mb-6 rounded-2xl border border-zinc-200 bg-surface p-5 shadow-sm">
+        <h2 id="export-title" className="mb-1 font-semibold">De-identified export</h2>
+        <p className="mb-3 max-w-3xl text-sm text-zinc-600">
+          A spreadsheet you can share with an outside IT or security adviser. Addresses and accounts are replaced with
+          codes that are new every download, so they can&apos;t be traced back to anyone. Times are rounded to the hour and
+          names, emails and browser details are left out. Each download is recorded in the activity log.
+        </p>
+        <div className="flex flex-wrap gap-2">
+          {[7, 30, 90, 180].map((d) => (
+            <a key={d} href={`/admin/security/export?days=${d}`} className="rounded-md px-3 py-1.5 text-sm font-medium text-brand-700 ring-1 ring-brand-200 ring-inset hover:bg-brand-50">
+              Last {d} days
+            </a>
+          ))}
+        </div>
+      </section>
+
       <section id="events" aria-labelledby="events-title">
         <div className="mb-3 flex flex-wrap items-center justify-between gap-2">
           <h2 id="events-title" className="font-semibold">Events {type ? `· ${EVENT_LABEL[type]}` : ""} <span className="font-normal text-zinc-600">({events.total})</span></h2>

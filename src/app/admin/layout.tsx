@@ -11,6 +11,7 @@ import { AdminNav } from "./admin-nav";
 import { ADMIN_NAV } from "./admin-nav-items";
 import { allowedPermissions } from "@/modules/security/permissions";
 import { QuickSearch } from "./quick-search";
+import { openTaskCount } from "@/modules/staff-tasks/tasks";
 
 export const metadata: Metadata = { title: "Admin · StudyNest", robots: { index: false, follow: false } };
 
@@ -26,6 +27,7 @@ async function NavWithCounts() {
     const item = ADMIN_NAV.flatMap((g) => g.items).find((i) => i.href === href);
     return !item?.need || allowed.includes(item.need);
   }));
+  if (staff) counts["/admin/tasks"] = await openTaskCount(getDb(), me.id).catch(() => 0);
   return <AdminNav counts={counts} allowed={allowed} />;
 }
 

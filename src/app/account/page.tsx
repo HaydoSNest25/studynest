@@ -19,7 +19,7 @@ import { BrandLoader } from "@/components/brand-loader";
 
 export const metadata: Metadata = { title: "Your account · StudyNest" };
 
-const roleNames: Record<Role, string> = { student: "Student", host: "Host", staff: "Staff", admin: "Administrator" };
+const roleNames: Record<Role, string> = { student: "Student", host: "Host", staff: "Staff", admin: "Administrator", owner: "Owner" };
 
 export default function AccountPage({ searchParams }: PageProps<"/account">) {
   return (

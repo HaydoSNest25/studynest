@@ -375,3 +375,7 @@ export function securityDigestEmail(
     html: `<p>Last 24 hours:</p><ul>${lines.map((l) => `<li>${escapeHtml(l)}</li>`).join("")}</ul>${alerts.length ? `<ul>${alerts.map((a) => `<li><strong>${escapeHtml(a.title)}</strong>${a.ip ? ` (${escapeHtml(a.ip)})` : ""}: ${escapeHtml(a.detail)}</li>`).join("")}</ul>` : "<p>No attack patterns right now.</p>"}<p><a href="${escapeHtml(url)}">Open the security monitor</a></p>`,
   };
 }
+
+export function staffTaskEmail(to: string, name: string, from: string, title: string, url: string): Email {
+  return linkEmail(to, name, `New task from ${from}: ${title}`, `${from} gave you a task on StudyNest: "${title}".`, "Open your tasks", url, "You can mark it done or hand it to someone else from the same page.");
+}

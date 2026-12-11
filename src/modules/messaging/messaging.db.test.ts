@@ -6,6 +6,7 @@ import { resetAndMigrate } from "../../../tests/db-setup";
 import { MASK } from "./contact-details";
 import {
   listMemberConversations,
+  messagesSince,
   listOpenReports,
   listSupportConversations,
   MAX_MESSAGES_PER_HOUR,
@@ -122,3 +123,24 @@ describe("safety", () => {
     expect(count).toHaveLength(MAX_MESSAGES_PER_HOUR);
   });
 });
+
+describe("live chat updates", () => {
+  it("returns only new messages, marks them read, and reports how far the other side has read", async () => {
+    const c = await startSupportConversation(db, host, { subject: "Live chat", body: "Hello team" });
+    const first = await openConversation(db, host, c.id);
+    expect(first?.theirRead).toBe(0); // the team hasn't opened it
+    const lastId = first!.messages.at(-1)!.id;
+    expect(await messagesSince(db, other, c.id, 0)).toBeNull();
+    // Staff open it (team has now read it) and reply.
+    await openConversation(db, staff, c.id);
+    const reply = await sendMessage(db, staff, c.id, "Hi! How can we help?");
+    const update = await messagesSince(db, host, c.id, lastId);
+    expect(update?.messages.map((m) => m.body)).toEqual(["Hi! How can we help?"]);
+    expect(update?.theirRead).toBeGreaterThanOrEqual(lastId);
+    expect((await messagesSince(db, host, c.id, reply.message.id))?.messages).toEqual([]);
+    // Read live, so not unread, and the inbox shows a preview.
+    const row = (await listMemberConversations(db, "host1")).find((r) => r.id === c.id)!;
+    expect(row).toMatchObject({ unread: 0, preview: "Hi! How can we help?", lastFromMe: false });
+  });
+});
+

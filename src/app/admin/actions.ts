@@ -7,13 +7,14 @@ import { userStatus } from "@/db/schema";
 import {
   AdminError,
   changeRole,
+  claimOwnership,
   scheduleSettingChange,
   setEnquiryStatus,
   setUserStatus,
   settingChangeSchema,
 } from "@/modules/admin/admin";
 import { requireUser, requireStaff } from "@/modules/auth/server";
-import { setPermissions } from "@/modules/security/permissions";
+import { JOB_PRESETS, setPermissions } from "@/modules/security/permissions";
 import { changeGstRegistration, gstRegistrationSchema, LedgerError } from "@/modules/ledger/ledger";
 import { siteConfig } from "@/lib/site";
 import { emailSender } from "@/modules/email/server";
@@ -72,7 +73,7 @@ export async function updateUserStatus(form: FormData) {
 
 const roleForm = z.object({
   userId: z.string().min(1),
-  role: z.enum(["student", "host", "staff", "admin"]),
+  role: z.enum(["student", "host", "staff", "admin", "owner"]),
   action: z.enum(["grant", "revoke"]),
 });
 
@@ -88,6 +89,21 @@ export async function updateStaffPermissions(form: FormData) {
   const userId = z.string().min(1).parse(form.get("userId"));
   const wanted = form.getAll("permission").map(String);
   await run("/admin/users", "Staff jobs updated.", () => setPermissions(getDb(), me, userId, wanted));
+}
+
+/** Sets a staff member's jobs to a ready-made level such as IT support (D-057). */
+export async function applyJobPreset(form: FormData) {
+  const me = await requireUser({ roles: ["admin"] });
+  const userId = z.string().min(1).parse(form.get("userId"));
+  const preset = JOB_PRESETS[z.string().parse(form.get("preset"))];
+  if (!preset) back("/admin/users", { error: "Unknown level." });
+  await run("/admin/users", `Jobs set to ${preset.label}.`, () => setPermissions(getDb(), me, userId, preset.jobs));
+}
+
+/** First-time setup: the first admin to press it becomes the owner (D-057). */
+export async function claimOwnershipAction() {
+  const me = await requireUser({ roles: ["admin"] });
+  await run("/admin/users", "You're now the owner.", () => claimOwnership(getDb(), me.id));
 }
 
 export async function scheduleSetting(form: FormData) {
