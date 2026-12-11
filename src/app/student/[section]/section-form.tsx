@@ -1,14 +1,13 @@
 "use client";
 import { useActionState } from "react";
 import { Alert } from "@/components/form";
-import { Checkboxes, Choice, Select, TextArea, TextField, YES_NO } from "@/components/fields";
+import { BUTTON, Checkboxes, Choice, Consent, Select, TextArea, TextField, YES_NO } from "@/components/fields";
 import { STUDENT_SECTIONS, type StudentSection } from "@/modules/students/sections";
 import { saveStudentProfileSection } from "../actions";
 import { ACCESS_NEED } from "@/modules/access/labels";
 import { RHYTHMS, STAY_TYPES, STUDY_TYPES, VIBES } from "../labels";
 
-const primary = "rounded-md bg-brand-600 px-5 py-2.5 font-medium text-white hover:bg-brand-hover disabled:opacity-50";
-const secondary = "rounded-md px-5 py-2.5 font-medium text-brand-700 ring-1 ring-brand-200 hover:bg-brand-50 disabled:opacity-50";
+const { primary, secondary } = BUTTON;
 
 type Values = Record<string, string | string[]>;
 
@@ -36,12 +35,9 @@ export function StudentSectionForm({ section, defaults, campuses }: { section: S
             defaultValue={v("about")}
             error={errors.about}
           />
-          <label className="mb-1 flex items-start gap-2">
-            <input type="checkbox" name="adult" defaultChecked={v("adult") === "on"} className="mt-1.5" aria-describedby={errors.adult ? "f-adult-error" : undefined} />
-            <span>I&apos;m 18 or over.</span>
-          </label>
-          {errors.adult && <p id="f-adult-error" className="mb-4 text-sm text-red-700">{errors.adult}</p>}
-          <div className="mb-4" />
+          <Consent name="adult" defaultChecked={v("adult") === "on"} error={errors.adult}>
+            I&apos;m 18 or over.
+          </Consent>
         </>
       )}
       {section === "study" && (
@@ -117,7 +113,7 @@ export function StudentSectionForm({ section, defaults, campuses }: { section: S
           <TextField name="emergencyRelationship" label="Who they are to you" hint="For example: Mum, partner, guardian." maxLength={60} defaultValue={v("emergencyRelationship")} error={errors.emergencyRelationship} />
         </>
       )}
-      <div className="mt-2 flex flex-wrap items-center gap-3 border-t border-zinc-100 pt-5">
+      <div className="mt-2 flex flex-wrap items-center gap-3 border-t border-zinc-200 pt-6">
         {isLast ? (
           <button type="submit" name="then" value="exit" disabled={pending} className={primary}>
             {pending ? "Saving…" : "Save and finish"}

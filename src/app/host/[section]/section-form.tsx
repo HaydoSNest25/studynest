@@ -3,11 +3,10 @@ import { useActionState } from "react";
 import { Alert } from "@/components/form";
 import { SECTIONS, type Section } from "@/modules/hosts/sections";
 import { saveHostSection } from "../actions";
-import { Choice, Select, TextArea, TextField, YES_NO } from "@/components/fields";
+import { BUTTON, Choice, Consent, Select, TextArea, TextField, YES_NO } from "@/components/fields";
 import { AUTHORITY, PROPERTY_TYPES } from "../labels";
 
-const primary = "rounded-md bg-brand-600 px-5 py-2.5 font-medium text-white hover:bg-brand-hover disabled:opacity-50";
-const secondary = "rounded-md px-5 py-2.5 font-medium text-brand-700 ring-1 ring-brand-200 hover:bg-brand-50 disabled:opacity-50";
+const { primary, secondary } = BUTTON;
 
 export function SectionForm({ section, defaults }: { section: Section; defaults: Record<string, string> }) {
   // The first button is the form's default, so pressing Enter carries on to the next section.
@@ -55,15 +54,10 @@ export function SectionForm({ section, defaults }: { section: Section; defaults:
       {section === "permission" && (
         <>
           <Choice name="authority" legend="Which describes you?" options={AUTHORITY} defaultValue={values.authority} error={errors.authority} />
-          <label className="mb-1 flex items-start gap-2">
-            <input type="checkbox" name="confirm" defaultChecked={values.confirm === "on"} className="mt-1.5" aria-describedby={errors.confirm ? "f-confirm-error" : undefined} />
-            <span>
-              I confirm I have the legal right to offer a room in this home, including any landlord, strata, council or
-              mortgage-holder permission it needs, and I&apos;ll tell StudyNest if that changes.
-            </span>
-          </label>
-          {errors.confirm && <p id="f-confirm-error" className="mb-4 text-sm text-red-700">{errors.confirm}</p>}
-          <div className="mb-4" />
+          <Consent name="confirm" defaultChecked={values.confirm === "on"} error={errors.confirm}>
+            I confirm I have the legal right to offer a room in this home, including any landlord, strata, council or
+            mortgage-holder permission it needs, and I&apos;ll tell StudyNest if that changes.
+          </Consent>
         </>
       )}
       {section === "safety" && (
@@ -75,7 +69,7 @@ export function SectionForm({ section, defaults }: { section: Section; defaults:
           <TextArea name="safetyNotes" label="Anything to explain? (required if you answered no)" maxLength={1000} rows={3} defaultValue={values.safetyNotes} error={errors.safetyNotes} />
         </>
       )}
-      <div className="mt-2 flex flex-wrap items-center gap-3 border-t border-zinc-100 pt-5">
+      <div className="mt-2 flex flex-wrap items-center gap-3 border-t border-zinc-200 pt-6">
         {isLast ? (
           <button type="submit" name="then" value="exit" disabled={pending} className={primary}>
             {pending ? "Saving…" : "Save and finish"}

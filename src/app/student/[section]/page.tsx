@@ -1,4 +1,3 @@
-import Link from "next/link";
 import { notFound } from "next/navigation";
 import { Suspense } from "react";
 import { yesNoValue } from "@/components/fields";
@@ -8,6 +7,8 @@ import { getStudentProfile, listCampuses, STUDENT_SECTIONS, type StudentSection 
 import { STUDENT_SECTION_INFO } from "../labels";
 import { StudentSectionForm } from "./section-form";
 import { BrandLoader } from "@/components/brand-loader";
+import { StepShell } from "@/components/app/step-shell";
+import { STUDENT_SECTION_ICONS } from "../labels";
 
 export default function StudentSectionPage(props: PageProps<"/student/[section]">) {
   return (
@@ -57,21 +58,16 @@ async function Content({ params }: PageProps<"/student/[section]">) {
   };
   const campuses = Object.fromEntries(campusRows.map((c) => [String(c.id), `${c.institution}, ${c.name} (${c.town})`]));
   const info = STUDENT_SECTION_INFO[section];
-  const step = STUDENT_SECTIONS.indexOf(section);
+  const steps = STUDENT_SECTIONS.map((k) => ({
+    key: k,
+    title: STUDENT_SECTION_INFO[k].title,
+    href: `/student/${k}`,
+    done: state.sections[k],
+    icon: STUDENT_SECTION_ICONS[k],
+  }));
   return (
-    <>
-      <Link href="/student" className="text-sm text-brand-700 underline">Back to your profile</Link>
-      <p className="mt-4 text-sm font-medium text-zinc-500">Step {step + 1} of {STUDENT_SECTIONS.length}</p>
-      <div className="mt-2 flex gap-1.5" aria-hidden>
-        {STUDENT_SECTIONS.map((x, i) => (
-          <span key={x} className={`h-1.5 flex-1 rounded-full ${i <= step ? "bg-brand-600" : "bg-zinc-200"}`} />
-        ))}
-      </div>
-      <h1 className="mt-4 mb-2 font-display text-3xl font-bold tracking-tight">{info.title}</h1>
-      <p className="mb-6 text-zinc-600"><strong>Why we ask:</strong> {info.why}</p>
-      <div className="rounded-xl border border-zinc-200 bg-surface p-6">
-        <StudentSectionForm section={section} defaults={defaults} campuses={campuses} />
-      </div>
-    </>
+    <StepShell back={{ href: "/student", label: "Back to your profile" }} steps={steps} current={section} why={info.why}>
+      <StudentSectionForm section={section} defaults={defaults} campuses={campuses} />
+    </StepShell>
   );
 }
