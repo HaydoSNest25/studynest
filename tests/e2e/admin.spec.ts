@@ -87,7 +87,7 @@ test("an admin sets up an authenticator, then works an enquiry", async ({ page }
   expect(row!.status).toBe("closed");
 
   await page.getByRole("navigation", { name: "Admin" }).getByRole("link", { name: "Fees and rates" }).click();
-  await expect(page.getByText("Management fee in force now")).toBeVisible();
+  await expect(page.getByRole("link", { name: /^Management fee/ })).toContainText("13%");
   await page.getByRole("navigation", { name: "Admin" }).getByRole("link", { name: "Activity log" }).click();
   await expect(page.getByRole("cell", { name: "Enquiry status changed" }).first()).toBeVisible();
 });

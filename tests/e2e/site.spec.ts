@@ -7,7 +7,7 @@ test.afterAll(async () => sql.end());
 test("every page in the menu opens", async ({ page }) => {
   await page.setViewportSize({ width: 1280, height: 800 });
   await page.goto("/");
-  for (const name of ["Become a host", "For students", "How it works", "FAQ", "Contact"]) {
+  for (const name of ["Find a room", "Become a host", "For students", "How it works", "FAQ"]) {
     await page.getByRole("navigation", { name: "Main" }).getByRole("link", { name }).click();
     await expect(page.getByRole("heading", { level: 1 })).toBeVisible();
   }

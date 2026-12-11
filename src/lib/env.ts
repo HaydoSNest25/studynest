@@ -1,4 +1,5 @@
 import { isIP } from "node:net";
+import { COMPANY } from "./company";
 import { z } from "zod";
 
 // One IP address or CIDR range, e.g. "10.0.1.5" or "10.0.1.0/24".
@@ -55,12 +56,12 @@ const envSchema = z.object({
   NEXT_PUBLIC_GOOGLE_MAPS_BROWSER_KEY: z.string().trim().regex(/^AIza[\w-]{30,}$/, "must be a Google API key").optional(),
   // Who issues receipts to hosts. The ABN is printed on every receipt once set;
   // spaces are fine ("12 345 678 901"). Both are public business details.
-  BUSINESS_LEGAL_NAME: z.string().trim().min(2).max(120).default("StudyNest"),
+  BUSINESS_LEGAL_NAME: z.string().trim().min(2).max(120).default(COMPANY.legalName),
   BUSINESS_ABN: z
     .string()
     .transform((v) => v.replace(/\s/g, ""))
     .refine(isValidAbn, "must be a valid 11-digit ABN")
-    .optional(),
+    .default(COMPANY.abn),
   // How hosts pay StudyNest's fee invoices (rent paid by bank transfer or Centrepay),
   // printed on each invoice, e.g. "StudyNest Pty Ltd, BSB 062-000, account 1234 5678".
   // Not secret. Without it, invoices say our team will send payment details.

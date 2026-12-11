@@ -103,7 +103,7 @@ describe("auto-approval of rooms", () => {
     for (const [i, cents] of [26000, 24000, 25500].entries()) await addRoom("bob", { status: "approved", reviewedBy: "staff1", streetAddress: `${i + 20} Price Street`, weeklyPriceCents: cents, description: `Bob room ${i} with a desk, wardrobe and fast internet, close to the shops, buses and the university campus.` });
     const id = await addRoom("ann", { streetAddress: "5 Cheap Street", weeklyPriceCents: 6000, minWeeks: 4, latitude: null, longitude: null });
     const r = await reasons(id);
-    expect(r).toEqual(expect.arrayContaining([expect.stringMatching(/price/), expect.stringMatching(/short-term rental number/), expect.stringMatching(/map/)]));
+    expect(r).toEqual(expect.arrayContaining([expect.stringMatching(/price/), expect.stringMatching(/short-term rental registration number/), expect.stringMatching(/map/)]));
   });
 
   it("sends rooms back to a person after staff asked for changes or the host has open reports", async () => {

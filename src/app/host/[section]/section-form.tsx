@@ -28,8 +28,8 @@ export function SectionForm({ section, defaults }: { section: Section; defaults:
           <TextField name="phone" label="Mobile or phone" type="tel" autoComplete="tel" hint="Only our team sees this." defaultValue={values.phone} error={errors.phone} />
           <div className="grid gap-x-4 sm:grid-cols-3">
             <TextField name="town" label="Town" defaultValue={values.town} error={errors.town} />
-            <TextField name="suburb" label="Suburb" defaultValue={values.suburb} error={errors.suburb} />
-            <TextField name="postcode" label="Postcode" inputMode="numeric" maxLength={4} defaultValue={values.postcode} error={errors.postcode} />
+            <TextField name="suburb" label="Suburb" autoComplete="address-level2" defaultValue={values.suburb} error={errors.suburb} />
+            <TextField name="postcode" label="Postcode" autoComplete="postal-code" inputMode="numeric" maxLength={4} defaultValue={values.postcode} error={errors.postcode} />
           </div>
           <TextArea
             name="about"

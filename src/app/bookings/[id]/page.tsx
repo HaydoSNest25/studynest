@@ -113,7 +113,7 @@ async function BookingView({ params, searchParams }: PageProps<"/bookings/[id]">
           ["Still to pay", formatAud(data.owingCents)],
           ...(b.noticeAt ? [["Notice", `Given by the ${b.noticeBy}. Was due to end ${longDate(b.originalEndsOn!)}`]] : []),
           ["Who pays", b.payer === "organisation" ? `${b.payerName} (organisation)` : "The student"],
-          ...(b.straNumber ? [["NSW short-term rental registration", b.straNumber]] : []),
+          ...(b.straNumber ? [["Short-term rental registration", b.straNumber]] : []),
         ].map(([k, v]) => (
           <div key={k}>
             <dt className="text-sm text-zinc-500">{k}</dt>

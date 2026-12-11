@@ -5,6 +5,7 @@ import { Checkboxes, Choice, Select, TextArea, TextField, YES_NO } from "@/compo
 import { ACCESS_OFFER } from "@/modules/access/labels";
 import { ACCOMMODATION_TYPES, BATHROOM, FURNISHING, KITCHEN, PARKING } from "../../labels";
 import { saveListingForm } from "../actions";
+import { shortStayRule } from "@/lib/state-rules";
 
 function Group({ title, children }: { title: string; children: ReactNode }) {
   return (
@@ -21,6 +22,8 @@ export function ListingForm({ id, defaults, maxPlaces }: { id: number; defaults:
   const v = Object.fromEntries(Object.entries(all).map(([k, x]) => [k, Array.isArray(x) ? "" : x])) as Record<string, string>;
   const accessFeatures = Array.isArray(all.accessFeatures) ? all.accessFeatures : [];
   const e = state?.fieldErrors ?? {};
+  // The short-stay number depends on the room's state, from its saved postcode (D-039).
+  const stayRule = shortStayRule(v.postcode || null);
   return (
     <form key={state?.attempt ?? 0} action={action} noValidate>
       {state && <Alert>{state.error}</Alert>}
@@ -36,9 +39,9 @@ export function ListingForm({ id, defaults, maxPlaces }: { id: number; defaults:
       <Group title="Where">
         <TextField name="streetAddress" label="Street address" autoComplete="street-address" hint="Private. Only shared with a student once a stay is agreed." maxLength={200} defaultValue={v.streetAddress} error={e.streetAddress} />
         <div className="grid gap-x-4 sm:grid-cols-3">
-          <TextField name="suburb" label="Suburb" defaultValue={v.suburb} error={e.suburb} />
+          <TextField name="suburb" label="Suburb" autoComplete="address-level2" defaultValue={v.suburb} error={e.suburb} />
           <TextField name="town" label="Town" defaultValue={v.town} error={e.town} />
-          <TextField name="postcode" label="Postcode" inputMode="numeric" maxLength={4} defaultValue={v.postcode} error={e.postcode} />
+          <TextField name="postcode" label="Postcode" autoComplete="postal-code" inputMode="numeric" maxLength={4} defaultValue={v.postcode} error={e.postcode} />
         </div>
         <TextArea name="nearby" label="What's nearby? (optional)" hint="Distance to campus, hospital or TAFE, bus routes, shops." rows={3} maxLength={1000} defaultValue={v.nearby} error={e.nearby} />
       </Group>
@@ -78,8 +81,8 @@ export function ListingForm({ id, defaults, maxPlaces }: { id: number; defaults:
         </div>
         <TextField
           name="straNumber"
-          label="NSW short-term rental registration number (needed for stays of 13 weeks or less)"
-          hint="Stays of 3 months or less are short-term rentals in NSW. Register free on the NSW Planning Portal, then enter the number, like PID-STRA-12345. Leave blank if you only take longer stays."
+          label={stayRule ? `${stayRule.label} (for stays of 13 weeks or less)` : "Short-stay registration number"}
+          hint={stayRule ? `${stayRule.hint} Like ${stayRule.example}.` : "Rooms in this state don't need a short-stay registration number, so leave this blank."}
           maxLength={30}
           defaultValue={v.straNumber}
           error={e.straNumber}

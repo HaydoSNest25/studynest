@@ -6,12 +6,13 @@ import { getDb } from "@/db";
 import { getCurrentUser } from "@/modules/auth/server";
 import { unreadCount } from "@/modules/messaging/messaging";
 import { Logo } from "../site-header";
+import { companyLine } from "@/lib/company";
 import { DisplaySettings } from "../display-settings";
 import { Container } from "../ui";
 import { Icon, type IconName } from "./icons";
 import { NavLink } from "./nav-link";
 
-type Item = { href: string; label: string; icon: IconName; exact?: boolean; badge?: number };
+type Item = { href: string; label: string; icon: IconName; exact?: boolean; badge?: number; menu?: boolean };
 
 async function navItems(): Promise<{ items: Item[]; name: string } | null> {
   const user = await getCurrentUser();
@@ -35,12 +36,16 @@ async function navItems(): Promise<{ items: Item[]; name: string } | null> {
       { href: "/student/applications", label: "Applications", icon: "receipt" },
       { href: "/student/bookings", label: "Bookings", icon: "bed" },
       ...(user.roles.includes("host") ? [] : [{ href: "/student/messages", label: "Messages", icon: "message" as const, badge: unread }]),
-      { href: "/student", label: "My profile", icon: "user", exact: true },
+      { href: "/student", label: "My profile", icon: "user", exact: true, menu: true },
     );
   }
-  if (user.roles.includes("staff") || user.roles.includes("admin")) items.push({ href: "/admin", label: "Admin", icon: "grid" });
-  items.push({ href: "/account", label: "Account", icon: "key" });
+  if (user.roles.includes("staff") || user.roles.includes("admin")) items.push({ href: "/admin", label: "Admin", icon: "grid", menu: true });
+  items.push({ href: "/account", label: "Account and security", icon: "key", menu: true });
   return { items, name: user.name };
+}
+
+function initialsOf(name: string) {
+  return name.split(/\s+/).filter(Boolean).slice(0, 2).map((p) => p[0]!.toUpperCase()).join("") || "?";
 }
 
 function Badge({ n }: { n?: number }) {
@@ -62,16 +67,34 @@ async function Nav() {
   }
   return (
     <>
-      <nav aria-label="Your StudyNest" className="hidden items-center gap-1 md:flex">
-        {nav.items.map((i) => (
-          <NavLink key={i.href} href={i.href} exact={i.exact}>
-            <Icon name={i.icon} className="size-[18px]" />
-            {i.label}
-            <Badge n={i.badge} />
-          </NavLink>
-        ))}
-      </nav>
-      <details className="group md:hidden">
+      <div className="hidden items-center gap-2 xl:flex">
+        <nav aria-label="Your StudyNest" className="flex items-center gap-1">
+          {nav.items.filter((i) => !i.menu).map((i) => (
+            <NavLink key={i.href} href={i.href} exact={i.exact}>
+              <Icon name={i.icon} className="size-[18px]" />
+              {i.label}
+              <Badge n={i.badge} />
+            </NavLink>
+          ))}
+        </nav>
+        {/* Account things sit behind your initials, so the bar never gets crowded. */}
+        <details className="group relative">
+          <summary className="flex cursor-pointer list-none items-center gap-2 rounded-full py-1 pl-1 pr-3 text-sm font-semibold text-zinc-800 ring-1 ring-zinc-200 hover:bg-zinc-50 [&::-webkit-details-marker]:hidden">
+            <span aria-hidden className="flex size-8 items-center justify-center rounded-full bg-brand-600 text-sm font-semibold text-white">{initialsOf(nav.name)}</span>
+            <span className="max-w-32 truncate">{nav.name.split(/\s+/)[0]}</span>
+            <span className="sr-only">: your account menu</span>
+          </summary>
+          <nav aria-label="Your account" className="absolute right-0 top-full mt-2 w-60 rounded-xl border border-zinc-200 bg-surface p-2 shadow-lg">
+            {nav.items.filter((i) => i.menu).map((i) => (
+              <NavLink key={i.href} href={i.href} exact={i.exact} className="w-full rounded-lg py-2.5">
+                <Icon name={i.icon} />
+                {i.label}
+              </NavLink>
+            ))}
+          </nav>
+        </details>
+      </div>
+      <details className="group xl:hidden">
         <summary className="flex cursor-pointer list-none items-center gap-2 rounded-full px-3 py-2 font-medium text-brand-700 ring-1 ring-brand-200 [&::-webkit-details-marker]:hidden">
           Menu
           <Badge n={nav.items.reduce((n, i) => n + (i.badge ?? 0), 0)} />
@@ -111,7 +134,7 @@ export function AppShell({ children, width = "max-w-4xl" }: { children: ReactNod
       </main>
       <footer className="border-t border-zinc-200 bg-surface py-6 text-sm text-zinc-500 print:hidden">
         <Container className="flex flex-wrap items-center justify-between gap-3">
-          <p>© StudyNest · Wagga Wagga, NSW</p>
+          <p>© {companyLine()}</p>
           <div className="flex flex-wrap items-center gap-5">
             <nav aria-label="Help" className="flex gap-5">
               <Link href="/faq" className="hover:text-brand-700">FAQ</Link>

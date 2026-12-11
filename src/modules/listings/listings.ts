@@ -1,6 +1,7 @@
 // Room listings. An approved host drafts a listing, sends it for review, and staff
 // approve it, ask for changes or reject it. Listings aren't public until the
 // student side is built (Phase 3). The street address is private by design.
+import { shortStayRule } from "@/lib/state-rules";
 import { and, count, desc, eq, lte, ne, notInArray, sql } from "drizzle-orm";
 import { z } from "zod";
 import type { Database } from "@/db/client";
@@ -131,10 +132,15 @@ export const listingDraftSchema = z
       .trim()
       .toUpperCase()
       .optional()
-      .transform((v) => v || null)
-      .refine((v) => v === null || /^PID-STRA-[0-9]{1,10}(-[0-9A-Z]{1,6})?$/.test(v), "Enter the number as it appears on the NSW register, like PID-STRA-12345."),
+      .transform((v) => v || null),
   })
   .superRefine((v, ctx) => {
+    // Short-stay registration numbers depend on the room's state (D-039).
+    if (v.straNumber) {
+      const rule = shortStayRule(v.postcode);
+      if (!rule) ctx.addIssue({ code: "custom", path: ["straNumber"], message: "Rooms in this state don't need a short-stay registration number. Leave it blank." });
+      else if (!rule.pattern.test(v.straNumber)) ctx.addIssue({ code: "custom", path: ["straNumber"], message: rule.formatMessage });
+    }
     if (v.minWeeks && v.maxWeeks && v.maxWeeks < v.minWeeks) {
       ctx.addIssue({ code: "custom", path: ["maxWeeks"], message: "The longest stay can't be shorter than the shortest." });
     }

@@ -8,7 +8,7 @@ import { EarningsCalculator } from "./earnings-calculator";
 export const metadata: Metadata = {
   title: "Become a student accommodation host | StudyNest",
   description:
-    "Rent your spare room to a student in regional NSW. Free to list, fully managed, and paid only when rent is paid. Estimate your earnings.",
+    "Rent your spare room to a student, anywhere in Australia. Free to list, fully managed, and paid only when rent is paid. Estimate your earnings.",
   alternates: { canonical: "/hosts" },
 };
 

@@ -1,3 +1,4 @@
+import { COMPANY, formatAbn, formatAcn } from "@/lib/company";
 import Link from "next/link";
 import { Logo, NAV } from "./site-header";
 import { DisplaySettings } from "./display-settings";
@@ -10,7 +11,7 @@ export function SiteFooter() {
         <div className="max-w-sm">
           <Logo />
           <p className="mt-4 text-sm leading-relaxed text-zinc-600">
-            Managed student accommodation for regional NSW. Launching in 2027.
+            Managed student accommodation across Australia. Launching in 2027.
           </p>
         </div>
         <nav aria-label="Footer" className="grid grid-cols-2 gap-x-10 gap-y-3 text-sm">
@@ -20,11 +21,12 @@ export function SiteFooter() {
             </Link>
           ))}
           <Link href="/sign-in" className="text-zinc-700 hover:text-brand-700">Sign in</Link>
+          <Link href="/cookies" className="text-zinc-700 hover:text-brand-700">Cookies</Link>
         </nav>
       </Container>
       <Container>
         <div className="mt-10 flex flex-wrap items-center justify-between gap-4">
-          <p className="text-xs text-zinc-500">© StudyNest. Wagga Wagga, NSW.</p>
+          <p className="text-xs text-zinc-500">© {COMPANY.legalName} · ABN {formatAbn(COMPANY.abn)} · ACN {formatAcn(COMPANY.acn)} · Wagga Wagga, NSW</p>
           <DisplaySettings />
         </div>
       </Container>

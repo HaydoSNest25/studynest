@@ -2,9 +2,9 @@ import type { Metadata } from "next";
 import { ButtonLink, Card, CheckList, Eyebrow, Heading, Lead, NumberedSteps, Section } from "@/components/ui";
 
 export const metadata: Metadata = {
-  title: "Student accommodation in regional NSW | StudyNest",
+  title: "Student accommodation across Australia | StudyNest",
   description:
-    "Safe, affordable rooms in welcoming homes for university, TAFE and placement students across regional NSW. Managed by StudyNest. Launching 2027.",
+    "Safe, affordable rooms in welcoming homes for university, TAFE and placement students across Australia. Managed by StudyNest. Launching 2027.",
   alternates: { canonical: "/students" },
 };
 
@@ -67,7 +67,7 @@ export default function StudentsPage() {
                 "University students at regional campuses.",
                 "TAFE and vocational students.",
                 "Students on regional placements, such as nursing, teaching and allied health.",
-                "International students studying in regional NSW.",
+                "International students studying in Australia.",
               ]}
             />
           </div>

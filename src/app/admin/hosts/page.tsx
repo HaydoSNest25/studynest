@@ -1,3 +1,5 @@
+import { Pagination } from "@/components/pagination";
+import { paginate, pageHref } from "@/lib/paginate";
 import Link from "next/link";
 import { Suspense } from "react";
 import { getDb } from "@/db";
@@ -24,7 +26,8 @@ async function List({ searchParams }: Pick<PageProps<"/admin/hosts">, "searchPar
   const q = await searchParams;
   const status = hostStatus.enumValues.find((s) => s === q.status);
   const photo = q.photo === "pending";
-  const rows = await listHosts(getDb(), status, photo);
+  const pg = paginate(await listHosts(getDb(), status, photo), q.page);
+  const rows = pg.rows;
   const docsToCheck = await pendingProofHosts(getDb(), rows.map((r) => r.userId));
   return (
     <>
@@ -57,6 +60,7 @@ async function List({ searchParams }: Pick<PageProps<"/admin/hosts">, "searchPar
           ))}
         </ul>
       )}
+      <Pagination page={pg.page} pages={pg.pages} href={(n) => pageHref("/admin/hosts", q, n)} label="Hosts pages" />
     </>
   );
 }

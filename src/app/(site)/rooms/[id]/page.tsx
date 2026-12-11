@@ -1,4 +1,5 @@
 import type { Metadata } from "next";
+import { shortStayRule } from "@/lib/state-rules";
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { Suspense } from "react";
@@ -17,6 +18,7 @@ import { reviewsForListing } from "@/modules/stays/stays";
 import { getStudentProfile } from "@/modules/students/profile";
 import { applyBlockers, openApplicationFor, STATUS_LABEL } from "@/modules/applications/applications";
 import { ApplyForm } from "@/components/rooms/apply-form";
+import { ReportForm } from "@/components/rooms/report-form";
 import { askHost } from "../../../student/messages/actions";
 
 export const metadata: Metadata = { title: "Room · StudyNest" };
@@ -146,7 +148,7 @@ async function Room({ params }: PageProps<"/rooms/[id]">) {
             </section>
           )}
           {l.straNumber && (
-            <p className="text-sm text-zinc-600">NSW short-term rental registration: <span className="font-medium text-zinc-800">{l.straNumber}</span>. Short stays (13 weeks or less) are paid in full up front.</p>
+            <p className="text-sm text-zinc-600">{shortStayRule(l.postcode)?.label ?? "Short-stay registration"}: <span className="font-medium text-zinc-800">{l.straNumber}</span>. Short stays (13 weeks or less) are paid in full up front.</p>
           )}
           {l.nearby && (
             <section aria-labelledby="nearby-title">
@@ -267,6 +269,9 @@ async function Room({ params }: PageProps<"/rooms/[id]">) {
               </p>
             )}
           </section>
+          {user && user.id !== l.hostId && (
+            <div className="px-1"><ReportForm listingId={l.id} /></div>
+          )}
         </aside>
       </div>
     </article>

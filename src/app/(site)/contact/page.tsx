@@ -4,7 +4,7 @@ import { ContactForm } from "./contact-form";
 
 export const metadata: Metadata = {
   title: "Contact StudyNest",
-  description: "Questions about hosting a student or finding accommodation in regional NSW? Send StudyNest a message.",
+  description: "Questions about hosting a student or finding accommodation in Australia? Send StudyNest a message.",
   alternates: { canonical: "/contact" },
 };
 

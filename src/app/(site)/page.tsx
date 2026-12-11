@@ -3,9 +3,9 @@ import Image from "next/image";
 import { ButtonLink, Card, CheckList, Container, Eyebrow, Heading, Lead, NumberedSteps, Section } from "@/components/ui";
 
 export const metadata: Metadata = {
-  title: "StudyNest | Managed student accommodation in regional NSW",
+  title: "StudyNest | Managed student accommodation across Australia",
   description:
-    "StudyNest connects students with welcoming hosts across regional NSW, and manages the arrangement from first match to move-out. Launching 2027.",
+    "StudyNest connects students with welcoming hosts across Australia, and manages the arrangement from first match to move-out. Launching 2027.",
   alternates: { canonical: "/" },
 };
 
@@ -13,7 +13,7 @@ const organisation = {
   "@context": "https://schema.org",
   "@type": "Organization",
   name: "StudyNest",
-  description: "Managed student accommodation for regional NSW.",
+  description: "Managed student accommodation across Australia.",
   areaServed: "New South Wales, Australia",
 };
 
@@ -32,12 +32,12 @@ export default function Home() {
           className="pointer-events-none absolute -right-40 -top-24 hidden w-[40rem] opacity-[0.07] md:block"
         />
         <Container className="relative py-20 sm:py-28">
-          <Eyebrow>Regional NSW · Launching 2027</Eyebrow>
+          <Eyebrow>Australia-wide · Launching 2027</Eyebrow>
           <Heading level={1} className="max-w-3xl">
             Your spare room could change two lives.
           </Heading>
           <Lead className="mt-6">
-            StudyNest matches students who are moving to regional NSW with welcoming local hosts, then looks after the
+            StudyNest matches students who are moving for study with welcoming local hosts, then looks after the
             arrangement from the first hello to the final week.
           </Lead>
           <div className="mt-10 flex flex-col gap-3 sm:flex-row">
@@ -106,7 +106,7 @@ export default function Home() {
           <div>
             <Heading>Be one of our first hosts</Heading>
             <p className="mt-3 max-w-xl text-lg text-on-brand">
-              We&apos;re welcoming hosts across regional NSW ahead of our 2027 launch. Creating an account is free and
+              We&apos;re welcoming hosts across Australia ahead of our 2027 launch. Creating an account is free and
               commits you to nothing.
             </p>
           </div>
