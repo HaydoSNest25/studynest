@@ -1,4 +1,4 @@
-// Police checks for hosts and the other adults in their home (milestone 15).
+// Police checks for hosts (milestone 15). Only the main host's check counts (D-044).
 // Provider-agnostic: today staff record a check after seeing a current National
 // Police Check certificate ("manual"); a provider integration later adds rows the
 // same way. We keep the outcome and dates only, never certificates or their details.
@@ -120,9 +120,10 @@ export type CheckSummary =
   | { state: "clear"; covered: number; required: number; until: string; expiringSoon: boolean };
 
 /**
- * One answer for a household. Clear only when the host and every other adult in the
- * home (by the count in their details) have a current clear check, and nobody's check
- * needs review. The earliest expiry wins. People are matched by name, case-insensitively.
+ * One answer for a host. Clear only when the main host (the person the student signs
+ * with) has a current clear check that doesn't need review (D-044: Hayden, 11 Dec 2026,
+ * replaced "every adult in the home"). Checks for other adults can still be recorded
+ * but don't count. `adultsInHome` is kept for callers but no longer used.
  */
 export function summariseChecks(
   checks: Pick<BackgroundCheck, "status" | "subjectIsHost" | "subjectName" | "expiresOn">[],
@@ -130,9 +131,10 @@ export function summariseChecks(
   now = new Date(),
 ): CheckSummary {
   const today = isoToday(now);
-  const active = checks.filter((c) => c.status !== "withdrawn");
+  void adultsInHome;
+  const active = checks.filter((c) => c.status !== "withdrawn" && c.subjectIsHost);
   if (active.some((c) => c.status === "needs_review")) return { state: "needs_review" };
-  const required = Math.max(1, adultsInHome ?? 1);
+  const required = 1;
   const current = active.filter((c) => c.status === "clear" && c.expiresOn && c.expiresOn > today);
   const people = new Set(current.map((c) => (c.subjectIsHost ? "\u0000host" : c.subjectName.trim().toLowerCase())));
   const hostCovered = people.has("\u0000host");
@@ -162,7 +164,7 @@ export async function assertChecksClear(db: Pick<Database, "select">, hostId: st
   if (s.state === "clear") return;
   throw new BackgroundCheckError(
     s.state === "needs_review"
-      ? "A police check for this household needs review, so rooms can't go live yet."
-      : `Rooms go live once every adult in the home has a current police check (${s.covered} of ${s.required} done${s.hostCovered ? "" : ", including the host"}).`,
+      ? "The host's police check needs review, so rooms can't go live yet."
+      : "Rooms go live once the host has a current clear police check.",
   );
 }

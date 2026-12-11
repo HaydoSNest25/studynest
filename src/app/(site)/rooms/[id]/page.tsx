@@ -224,7 +224,7 @@ async function Room({ params }: PageProps<"/rooms/[id]">) {
             </div>
             <ul className="mt-4 space-y-1.5 text-sm">
               {room.host.idChecked && <li className="flex gap-1.5"><Icon name="id" className="size-4 text-brand-700" />Photo ID checked</li>}
-              <li className="flex gap-1.5"><Icon name="shield" className="size-4 text-brand-700" />Police checks for every adult in the home</li>
+              <li className="flex gap-1.5"><Icon name="shield" className="size-4 text-brand-700" />Host police-checked</li>
               {room.host.rightToHostChecked && <li className="flex gap-1.5"><Icon name="key" className="size-4 text-brand-700" />Right to host checked by our team</li>}
             </ul>
             {room.host.about && <p className="mt-4 whitespace-pre-wrap text-sm text-zinc-700">{room.host.about}</p>}

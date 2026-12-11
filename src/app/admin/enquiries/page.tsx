@@ -37,9 +37,9 @@ async function Inbox({ searchParams }: Pick<PageProps<"/admin/enquiries">, "sear
       {rows.length === 0 ? (
         <p className="rounded-xl border border-dashed border-zinc-300 p-8 text-center text-zinc-600">No enquiries here.</p>
       ) : (
-        <ul className="divide-y divide-zinc-200 rounded-xl border border-zinc-200 bg-surface">
+        <ul className="space-y-3">
           {rows.map((e) => (
-            <li key={e.id}>
+            <li key={e.id} className="overflow-hidden rounded-xl border border-zinc-200 bg-surface shadow-sm transition hover:border-brand-300">
               <Link href={`/admin/enquiries/${e.id}`} className="flex flex-col gap-1 p-4 hover:bg-zinc-50 sm:flex-row sm:items-center sm:gap-4">
                 <span className="w-28 flex-none">
                   <Badge tone={e.status === "new" ? "amber" : e.status === "closed" ? "grey" : "brand"}>{STATUS_LABELS[e.status]}</Badge>

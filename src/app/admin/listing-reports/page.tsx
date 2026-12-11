@@ -61,9 +61,9 @@ async function List({ searchParams }: PageProps<"/admin/listing-reports">) {
       {closed.length > 0 && (
         <section className="mt-10">
           <h2 className="mb-3 text-lg font-bold">Recently closed</h2>
-          <ul className="divide-y divide-zinc-100 rounded-2xl border border-zinc-200 bg-surface text-sm">
+          <ul className="space-y-3 text-sm">
             {closed.map(({ report: r, title }) => (
-              <li key={r.id} className="flex flex-wrap justify-between gap-2 p-4">
+              <li key={r.id} className="flex flex-wrap justify-between gap-2 p-4 overflow-hidden rounded-xl border border-zinc-200 bg-surface shadow-sm transition hover:border-brand-300">
                 <span><strong>{title ?? "Room"}</strong> · {REPORT_REASONS[r.reason]} · <Badge tone={r.status === "actioned" ? "brand" : "grey"}>{r.status}</Badge></span>
                 <span className="text-zinc-600">{r.outcome}</span>
               </li>

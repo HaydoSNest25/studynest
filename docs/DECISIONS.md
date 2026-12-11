@@ -2,6 +2,24 @@
 
 Newest first. Each entry: date, decision, who approved, why, cost.
 
+## D-046 · 11 Dec 2026 · Help page and "Message us" button (Hayden asked)
+- `/support` lists urgent lines (000, Police Assistance Line, Lifeline, 1800RESPECT), each state's
+  renting body, housing crisis (Link2home NSW + the federal list for other states), mental health,
+  health, food and money, gambling and drugs, and safety. List in `src/modules/support/services.ts`,
+  checked 11 Dec 2026; re-check yearly. Linked from the footer and the signed-in account menu.
+- A floating "Message us" button (bottom right, all pages except admin and Contact) sends a short
+  message through the contact form pipeline: saved to Admin > Enquiries and emailed to the team.
+  Signed-in people only type the message. Same rate limit, spam trap and CAPTCHA as Contact.
+
+## D-045 · 11 Dec 2026 · Featured rooms start at A$9.95 a week (Hayden)
+- A$9.95 a week including GST, seeded by migration 0034. Changeable (or 0 = off) in Admin > Fees and
+  rates; every change is kept in the history.
+
+## D-044 · 11 Dec 2026 · Police check for the main host only (Hayden; replaces part of D-012)
+- Only the main host (the person the student signs with) needs a current clear National Police
+  Check before rooms go live. Checks for other adults can still be recorded but don't count, and
+  one that needs review no longer blocks rooms. Public wording now says "Host police-checked".
+
 ## D-043 · 11 Dec 2026 · Company details, header and list paging
 - Legal entity is StudyNest Pty Ltd, ABN 85 693 700 364, ACN 693 700 364 (Hayden). Kept in
   `src/lib/company.ts`; shown in the site and app footers, email footers, receipts and invoices.

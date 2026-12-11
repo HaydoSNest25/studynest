@@ -67,7 +67,10 @@ test("a host makes an offer, the student signs, and contact details are shared",
   await page.getByRole("link", { name: "Go to your booking" }).click();
   await expect(page.getByRole("heading", { name: title })).toBeVisible();
   await expect(page.getByText("Paid weekly in advance")).toBeVisible();
-  await expect(page.getByRole("row")).toHaveCount(21);
+  // 20 weekly payments, shown 8 at a time (header row + 8).
+  await expect(page.getByRole("link", { name: /Upcoming\s*20/ })).toBeVisible();
+  await expect(page.getByRole("row")).toHaveCount(9);
+  await expect(page.getByRole("link", { name: "Download (CSV)" })).toHaveAttribute("href", /payments\.csv$/);
   await page.getByRole("link", { name: "Pay $230.00" }).click();
   await expect(page.getByText("Card payments aren't switched on yet.")).toBeVisible();
   await page.getByRole("radio", { name: "An organisation pays" }).check();

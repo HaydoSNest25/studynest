@@ -42,9 +42,9 @@ async function List({ searchParams }: Pick<PageProps<"/admin/listings">, "search
       {rows.length === 0 ? (
         <p className="rounded-xl border border-dashed border-zinc-300 p-8 text-center text-zinc-600">No listings here.</p>
       ) : (
-        <ul className="divide-y divide-zinc-200 rounded-xl border border-zinc-200 bg-surface">
+        <ul className="space-y-3">
           {rows.map((l) => (
-            <li key={l.id}>
+            <li key={l.id} className="overflow-hidden rounded-xl border border-zinc-200 bg-surface shadow-sm transition hover:border-brand-300">
               <Link href={`/admin/listings/${l.id}`} className="flex flex-col gap-1 p-4 hover:bg-zinc-50 sm:flex-row sm:items-center sm:gap-4">
                 <span className="flex w-32 flex-none flex-col items-start gap-1">
                   <Badge tone={LISTING_STATUS[l.status].tone}>{LISTING_STATUS[l.status].label}</Badge>

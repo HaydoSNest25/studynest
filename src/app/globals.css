@@ -203,7 +203,15 @@ body {
   accent-color: var(--color-brand-600); /* radio buttons and checkboxes */
   background: var(--background);
   color: var(--foreground);
+  /* Long words or pasted strings wrap instead of spilling out of cards. */
+  overflow-wrap: anywhere;
 }
+
+/* Journey tiles: when every step is done the ticks gather in the middle, glow green, then the tile closes. */
+@keyframes journey-gather { to { transform: translateX(var(--gather, 0)); opacity: 0; } }
+@keyframes journey-glow { to { background-color: rgb(22 163 74); } }
+@keyframes journey-pulse { 0% { box-shadow: 0 0 0 0 rgb(22 163 74 / 0.6); } 70% { box-shadow: 0 0 0 18px rgb(22 163 74 / 0); } 100% { box-shadow: 0 0 0 0 rgb(22 163 74 / 0); } }
+@keyframes journey-close { to { opacity: 0; transform: scale(0.97); max-height: 0; margin: 0; padding-top: 0; padding-bottom: 0; } }
 
 /* Keep in-page links (e.g. #calculator) clear of the sticky header. */
 [id] {

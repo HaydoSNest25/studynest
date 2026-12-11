@@ -1,7 +1,8 @@
-import Link from "next/link";
+import { Pagination } from "@/components/pagination";
+import { pageHref } from "@/lib/paginate";
 import { Suspense } from "react";
 import { getDb } from "@/db";
-import { listActivity } from "@/modules/admin/admin";
+import { listActivityPage } from "@/modules/admin/admin";
 import { requireUser } from "@/modules/auth/server";
 import { AdminPage, sydney } from "../ui";
 import { BrandLoader } from "@/components/brand-loader";
@@ -74,12 +75,12 @@ function describe(details: Record<string, unknown> | null): string {
 
 async function Activity({ searchParams }: PageProps<"/admin/activity">) {
   await requireUser({ roles: ["admin"] });
-  const before = Number((await searchParams).before);
-  const rows = await listActivity(getDb(), Number.isSafeInteger(before) && before > 0 ? before : undefined);
+  const params = await searchParams;
+  const { rows, page, pages, total } = await listActivityPage(getDb(), Number(typeof params.page === "string" ? params.page : 1));
   return (
     <>
       <p className="mb-4 text-sm text-zinc-600">
-        Every important action, newest first. Entries can&apos;t be edited or deleted, even by an administrator.
+        Every important action, newest first ({total.toLocaleString("en-AU")} in all). Entries can&apos;t be edited or deleted, even by an administrator.
       </p>
       <div className="overflow-x-auto rounded-xl border border-zinc-200 bg-surface">
         <table className="w-full text-left text-sm">
@@ -103,11 +104,7 @@ async function Activity({ searchParams }: PageProps<"/admin/activity">) {
           </tbody>
         </table>
       </div>
-      {rows.length === 100 && (
-        <Link href={`/admin/activity?before=${rows.at(-1)!.id}`} className="mt-4 inline-block text-sm text-brand-700 underline">
-          Older entries
-        </Link>
-      )}
+      <Pagination page={page} pages={pages} href={(n) => pageHref("/admin/activity", params, n)} label="Activity pages" />
     </>
   );
 }

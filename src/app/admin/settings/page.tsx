@@ -1,4 +1,5 @@
 import { Suspense } from "react";
+import { DateInput } from "@/components/date-input";
 import { getDb } from "@/db";
 import { settingsHistory } from "@/modules/admin/admin";
 import { requireUser } from "@/modules/auth/server";
@@ -95,7 +96,7 @@ async function Settings({ searchParams }: PageProps<"/admin/settings">) {
           </label>
           <label className="block">
             <span className="mb-1 block text-sm font-medium">Starts on</span>
-            <input name="effectiveFrom" type="date" min={today} required className={field} />
+            <DateInput name="effectiveFrom" min={today} required className={field} />
           </label>
           <label className="block">
             <span className="mb-1 block text-sm font-medium">Reason</span>
@@ -145,7 +146,7 @@ async function Settings({ searchParams }: PageProps<"/admin/settings">) {
             <label className="inline-flex items-center gap-2"><input type="radio" name="registered" value="no" /> No</label>
           </fieldset>
           <label className="block text-sm font-medium">From
-            <input name="effectiveFrom" type="date" required min={today} defaultValue={today} className={field} />
+            <DateInput name="effectiveFrom" required min={today} defaultValue={today} className={field} />
           </label>
           <label className="block text-sm font-medium">Reason
             <input name="reason" maxLength={500} className={field} />

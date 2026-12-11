@@ -87,7 +87,7 @@ async function Overview({ searchParams }: PageProps<"/student">) {
           Saved rooms
         </Link>
       </div>
-      <Journey steps={journey} next={(k) => STUDENT_NEXT[k]} />
+      <Journey id="student" doneTitle="All done. Enjoy your stay." steps={journey} next={(k) => STUDENT_NEXT[k]} />
 
       <dl className="mb-6 grid gap-4 sm:grid-cols-3">
         <Stat icon="heart" label="Saved rooms" value={String(savedCount)} note={savedCount ? "Compare them any time" : "Tap Save on rooms you like"} />

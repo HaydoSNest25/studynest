@@ -1,6 +1,6 @@
 // Finding rooms (milestone 19) and matching them to a student (milestone 20).
 // Only "live" rooms are ever shown: the listing is approved, the host is approved,
-// and every adult in the home has a current clear police check (D-012). Students
+// and the host has a current clear police check (D-012, D-044). Students
 // see the suburb, town and an approximate area, never the street address.
 import { and, asc, desc, eq, gte, inArray, isNull, lte, ne, or, sql } from "drizzle-orm";
 import { z } from "zod";

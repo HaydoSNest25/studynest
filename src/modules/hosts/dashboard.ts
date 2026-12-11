@@ -45,7 +45,7 @@ export function hostJourney(input: {
   roomsSent: boolean;
   roomsLive: number;
   payout: PayoutState | null;
-  /** Whether every adult in the home has a current clear police check. */
+  /** Whether the host has a current clear police check. */
   policeClear: boolean;
 }): JourneyStep[] {
   const approved = input.status === "approved";

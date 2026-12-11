@@ -258,7 +258,7 @@ export async function assertApprovedHost(tx: Db, hostId: string) {
   if (host?.status !== "approved") throw new ListingError("You can add rooms once our team has approved your hosting details.");
 }
 
-// Agreed with Hayden 10 Dec 2026: no room goes live until every adult in the home
+// Agreed with Hayden 10 Dec 2026: no room goes live until the host (D-044; was every adult in the home)
 // has a current clear police check.
 export async function assertPoliceChecks(tx: Db, hostId: string) {
   const [host] = await tx.select({ adults: hostProfiles.adultsInHome }).from(hostProfiles).where(eq(hostProfiles.userId, hostId));

@@ -82,9 +82,9 @@ test("an approved host adds a room, staff approve it, and the host can pause it"
   await staff.goto("/admin/listings?status=submitted");
   await staff.getByRole("link", { name: new RegExp(title) }).click();
   await expect(staff.getByText("7 Sample Avenue")).toBeVisible(); // staff see the private address
-  // Not without a police check for everyone in the home.
+  // Not without a police check for the host.
   await staff.getByRole("button", { name: "Approve", exact: true }).click();
-  await expect(staff.getByRole("alert").filter({ hasText: "current police check" })).toBeVisible();
+  await expect(staff.getByRole("alert").filter({ hasText: "current clear police check" })).toBeVisible();
   const listingUrl = staff.url().split("?")[0]!;
   const [host] = await sql`select id from users where email = ${hostEmail}`;
   await staff.goto(`/admin/hosts/${host!.id}`);

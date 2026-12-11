@@ -29,7 +29,7 @@ test("a student finds a live room, saves it and asks the host a question", async
   await page.getByRole("link", { name: title, exact: true }).click();
   await expect(page.getByRole("heading", { name: title })).toBeVisible();
   await expect(page.getByText("Hosted by Quinn")).toBeVisible();
-  await expect(page.getByText("Police checks for every adult in the home")).toBeVisible();
+  await expect(page.getByText("Host police-checked")).toBeVisible();
   await expect(page.getByText("7 Hidden Lane")).toHaveCount(0);
   await expect(page.getByRole("link", { name: "Create a free student account" })).toBeVisible();
 

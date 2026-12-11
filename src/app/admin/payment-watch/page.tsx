@@ -1,4 +1,5 @@
 import Link from "next/link";
+import { DateInput } from "@/components/date-input";
 import { Suspense } from "react";
 import { PageHeader, Panel } from "@/components/app/app-shell";
 import { Alert } from "@/components/form";
@@ -64,7 +65,7 @@ async function Watch({ searchParams }: PageProps<"/admin/payment-watch">) {
                   <input type="hidden" name="invoiceId" value={i.id} />
                   <label>
                     <span className="mb-1 block font-medium">Paid on<span className="sr-only"> for invoice {number}</span></span>
-                    <input type="date" name="paidOn" required max={today} defaultValue={today} className="rounded-md border border-zinc-300 bg-surface px-2 py-1.5" />
+                    <DateInput name="paidOn" required max={today} defaultValue={today} className="rounded-md border border-zinc-300 bg-surface px-2 py-1.5" />
                   </label>
                   <button type="submit" className="rounded-md bg-brand-600 px-3 py-1.5 font-semibold text-white hover:bg-brand-hover">Mark paid</button>
                 </form>

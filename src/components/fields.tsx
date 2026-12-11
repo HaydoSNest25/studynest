@@ -1,5 +1,6 @@
 // Form fields for the hosting forms. Errors are linked to their field for screen readers.
 import type { ComponentProps, ReactNode } from "react";
+import { DateInput } from "./date-input";
 
 const input =
   "block w-full rounded-md border border-zinc-300 bg-surface px-3 py-2 text-base outline-none focus:border-brand-600 focus:ring-1 focus:ring-brand-600 aria-[invalid=true]:border-red-600";
@@ -21,11 +22,20 @@ const a11y = (id: string, error?: string) => ({
   "aria-describedby": error ? `${id}-error` : undefined,
 });
 
+function dateProps({ type: _type, defaultValue, ...rest }: ComponentProps<"input">) {
+  void _type;
+  return { ...rest, defaultValue: typeof defaultValue === "string" ? defaultValue : undefined };
+}
+
 export function TextField({ name, label, hint, error, ...rest }: { name: string; label: string; hint?: string; error?: string } & ComponentProps<"input">) {
   const id = `f-${name}`;
   return (
     <Wrapper id={id} label={label} hint={hint} error={error}>
-      <input name={name} {...a11y(id, error)} className={input} {...rest} />
+      {rest.type === "date" ? (
+        <DateInput name={name} {...a11y(id, error)} className={input} {...dateProps(rest)} />
+      ) : (
+        <input name={name} {...a11y(id, error)} className={input} {...rest} />
+      )}
     </Wrapper>
   );
 }

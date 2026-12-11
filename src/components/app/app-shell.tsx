@@ -1,6 +1,7 @@
 // The frame around every signed-in page: header with the menu that fits the
 // person's account, a calm grey canvas and a small footer.
 import Link from "next/link";
+import { QuickSignOut } from "./quick-sign-out";
 import { Suspense, type ReactNode } from "react";
 import { getDb } from "@/db";
 import { getCurrentUser } from "@/modules/auth/server";
@@ -41,6 +42,7 @@ async function navItems(): Promise<{ items: Item[]; name: string } | null> {
   }
   if (user.roles.includes("staff") || user.roles.includes("admin")) items.push({ href: "/admin", label: "Admin", icon: "grid", menu: true });
   items.push({ href: "/account", label: "Account and security", icon: "key", menu: true });
+  items.push({ href: "/support", label: "Help and support", icon: "heart", menu: true });
   return { items, name: user.name };
 }
 
@@ -91,6 +93,7 @@ async function Nav() {
                 {i.label}
               </NavLink>
             ))}
+            <div className="mt-1 border-t border-zinc-200 pt-1"><QuickSignOut /></div>
           </nav>
         </details>
       </div>
@@ -108,6 +111,7 @@ async function Nav() {
                 <Badge n={i.badge} />
               </NavLink>
             ))}
+            <div className="border-t border-zinc-200 pt-1"><QuickSignOut className="py-3" /></div>
           </Container>
         </nav>
       </details>

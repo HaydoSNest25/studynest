@@ -191,6 +191,29 @@ export async function scheduleSettingChange(
 
 // ---- Activity log ----
 
+export const ACTIVITY_PAGE = 50;
+
+/** One page of the activity log, newest first, with the total for page links. */
+export async function listActivityPage(db: Database, page: number) {
+  const [{ n } = { n: 0 }] = await db.select({ n: count() }).from(auditLog);
+  const pages = Math.max(1, Math.ceil(n / ACTIVITY_PAGE));
+  const p = Math.min(Math.max(1, Math.floor(page) || 1), pages);
+  const rows = await db
+    .select({
+      id: auditLog.id,
+      occurredAt: auditLog.occurredAt,
+      action: auditLog.action,
+      details: auditLog.details,
+      actorName: users.name,
+    })
+    .from(auditLog)
+    .leftJoin(users, eq(users.id, auditLog.actorUserId))
+    .orderBy(desc(auditLog.id))
+    .limit(ACTIVITY_PAGE)
+    .offset((p - 1) * ACTIVITY_PAGE);
+  return { rows, page: p, pages, total: n };
+}
+
 export async function listActivity(db: Database, beforeId?: number) {
   return db
     .select({

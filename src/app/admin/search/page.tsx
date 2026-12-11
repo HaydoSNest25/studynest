@@ -30,9 +30,9 @@ async function Results({ searchParams }: PageProps<"/admin/search">) {
         {links.length === 0 ? `Nothing found for “${q.text}”.` : `${links.length} result${links.length === 1 ? "" : "s"} for “${q.text}”.`}
       </p>
       {links.length > 0 && (
-        <ul className="divide-y divide-zinc-100 overflow-hidden rounded-2xl border border-zinc-200 bg-surface shadow-sm">
+        <ul className="space-y-3">
           {links.map((l, i) => (
-            <li key={`${l.kind}-${l.href}`} className="animate-rise" style={{ ["--i" as string]: Math.min(i, 10) }}>
+            <li key={`${l.kind}-${l.href}`} className="animate-rise overflow-hidden rounded-xl border border-zinc-200 bg-surface shadow-sm transition hover:border-brand-300" style={{ ["--i" as string]: Math.min(i, 10) }}>
               <Link href={l.href} className="flex items-center gap-4 px-5 py-3 hover:bg-zinc-50">
                 <span className="w-20 shrink-0 text-xs font-semibold tracking-wide text-zinc-500 uppercase">{l.kind}</span>
                 <span className="min-w-0">
