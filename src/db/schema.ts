@@ -1506,3 +1506,26 @@ export const remindersSent = pgTable(
   },
   (t) => [primaryKey({ columns: [t.kind, t.refId] })],
 );
+
+// ---- Error monitoring (D-038) ----
+// Server errors, grouped by what went wrong and where. Free and private: kept in our own
+// database (Vercel Hobby keeps logs for 1 hour only). Messages are scrubbed of emails,
+// long numbers and tokens before saving.
+export const errorEvents = pgTable(
+  "error_events",
+  {
+    id: bigserial("id", { mode: "number" }).primaryKey(),
+    fingerprint: text("fingerprint").notNull(),
+    message: text("message").notNull(),
+    route: text("route").notNull(),
+    kind: text("kind").notNull(),
+    digest: text("digest"),
+    count: integer("count").notNull().default(1),
+    firstSeen: timestamp("first_seen", { withTimezone: true }).notNull().defaultNow(),
+    lastSeen: timestamp("last_seen", { withTimezone: true }).notNull().defaultNow(),
+    resolvedAt: timestamp("resolved_at", { withTimezone: true }),
+    resolvedBy: text("resolved_by").references(() => users.id, { onDelete: "set null" }),
+    notifiedAt: timestamp("notified_at", { withTimezone: true }),
+  },
+  (t) => [uniqueIndex("error_events_fingerprint_uq").on(t.fingerprint), index("error_events_open_idx").on(t.resolvedAt, t.lastSeen)],
+);

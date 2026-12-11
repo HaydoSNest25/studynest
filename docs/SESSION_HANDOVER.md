@@ -45,8 +45,9 @@ D-034 account deletion requests (migration 0030, Admin > Deletion requests).
 D-035 reminder emails + daily cron job (migration 0031, env CRON_SECRET).
 D-036 text size + high contrast + browser bundle guard.
 D-037 logo shimmer loading screen (`BrandLoader`).
-Hayden's 11 Dec list still to build, in order:
-student/host design pass, error monitoring, backup guide, draft privacy policy and terms.
+Design pass: student home has the same journey timeline and number tiles as the host home (`src/components/app/journey.tsx`, `src/modules/students/journey.ts`).
+D-038 error log (Admin > Errors, migration 0032) and nightly encrypted backup workflow (secret BACKUP_PASSPHRASE), guide docs/BACKUP_AND_RESTORE.md.
+Hayden's 11 Dec list is complete. Draft privacy policy and terms for the lawyer (not legal advice, not published): https://claude.ai/artifact/EBtQRgaSiXuU18vYyXGf18
 M25: student overview `/student` has a "What's next" panel (offer to sign, first rent to pay, current
 stay and next rent, open applications). Phase 3 student side is code complete. Open items need
 Hayden or a lawyer: agreement wording approval, bonds, refunds/cancellation policy, Stripe webhooks

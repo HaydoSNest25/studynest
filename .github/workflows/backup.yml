@@ -1,0 +1,55 @@
+# Nightly database backup (D-038). Off until the BACKUP_PASSPHRASE secret is added.
+# Each night at about 4am Sydney it takes a full copy of the database in DATABASE_URL,
+# locks it with BACKUP_PASSPHRASE (AES-256), and keeps it as a private download on this
+# workflow run for 30 days. Restore steps: docs/BACKUP_AND_RESTORE.md.
+name: Back up database
+
+on:
+  schedule:
+    - cron: "0 17 * * *"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: backup-database
+  cancel-in-progress: false
+
+jobs:
+  backup:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - name: Check it's switched on
+        id: on
+        env:
+          PASSPHRASE: ${{ secrets.BACKUP_PASSPHRASE }}
+        run: |
+          if [ -z "$PASSPHRASE" ]; then
+            echo "BACKUP_PASSPHRASE is not set, so no backup was taken. See docs/BACKUP_AND_RESTORE.md."
+            echo "enabled=false" >> "$GITHUB_OUTPUT"
+          else
+            echo "enabled=true" >> "$GITHUB_OUTPUT"
+          fi
+      - name: Copy and lock the database
+        if: steps.on.outputs.enabled == 'true'
+        env:
+          DATABASE_URL: ${{ secrets.DATABASE_URL }}
+          PASSPHRASE: ${{ secrets.BACKUP_PASSPHRASE }}
+        run: |
+          set -euo pipefail
+          stamp=$(date -u +%Y-%m-%dT%H%MZ)
+          docker run --rm -e DATABASE_URL postgres:17-alpine sh -c 'pg_dump "$DATABASE_URL" --format=custom --no-owner --no-privileges' > db.dump
+          test -s db.dump
+          gpg --batch --yes --pinentry-mode loopback --passphrase "$PASSPHRASE" --symmetric --cipher-algo AES256 --output "studynest-$stamp.dump.gpg" db.dump
+          rm db.dump
+          echo "STAMP=$stamp" >> "$GITHUB_ENV"
+      - name: Keep it for 30 days
+        if: steps.on.outputs.enabled == 'true'
+        uses: actions/upload-artifact@v4
+        with:
+          name: studynest-db-${{ env.STAMP }}
+          path: studynest-*.dump.gpg
+          retention-days: 30
+          if-no-files-found: error

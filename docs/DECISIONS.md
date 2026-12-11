@@ -2,6 +2,17 @@
 
 Newest first. Each entry: date, decision, who approved, why, cost.
 
+## D-038 · 11 Dec 2026 · Error monitoring and backups at $0
+- Server errors are recorded in our own database (`error_events`, migration 0032) by Next.js's
+  `onRequestError` hook (`src/instrumentation.ts`). Same problem on the same page = one row with a
+  count. Emails, numbers, keys and tokens are scrubbed before saving. Redirects and "not found" are
+  ignored. Staff see them at Admin > Errors (and in the overview queue) and mark them fixed; the
+  daily job emails the team inbox about new ones. Chosen over Sentry etc. for now: free, no new
+  company holding our data, and Vercel Hobby only keeps logs for 1 hour. Revisit at launch.
+- Nightly encrypted database backup (`.github/workflows/backup.yml`): pg_dump, AES-256 with the
+  `BACKUP_PASSPHRASE` secret, kept 30 days as a private GitHub artifact. Off until Hayden adds the
+  secret. Guide: `docs/BACKUP_AND_RESTORE.md`.
+
 ## D-037 · 11 Dec 2026 · Logo loading screen (Hayden asked)
 - While a page loads, people see the StudyNest mark centred with a teal shimmer sweeping across
   it (`src/components/brand-loader.tsx`, CSS mask over a moving gradient, no JavaScript). It

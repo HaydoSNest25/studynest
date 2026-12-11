@@ -14,6 +14,10 @@ import { agreementForApplication } from "@/modules/agreements/agreements";
 import { listBookingsForStudent } from "@/modules/bookings/bookings";
 import { finishStays } from "@/modules/stays/stays";
 import { STUDENT_SECTION_INFO, STUDY_TYPES } from "./labels";
+import { Journey, Stat } from "@/components/app/journey";
+import { STUDENT_NEXT, studentJourney } from "@/modules/students/journey";
+import { savedListings } from "@/db/schema";
+import { eq, sql } from "drizzle-orm";
 import { ProfilePhotoUploader } from "@/components/photos/profile-photo-uploader";
 import { photoStore } from "@/modules/photos/store";
 import { deleteStudentPhoto, uploadStudentPhoto } from "./actions";
@@ -54,6 +58,15 @@ async function Overview({ searchParams }: PageProps<"/student">) {
   const s = state.student;
   const photoKey = s?.photoKey ?? null;
   const photosOn = Boolean(photoStore());
+  const [{ n: savedCount } = { n: 0 }] = await getDb().select({ n: sql<number>`count(*)::int` }).from(savedListings).where(eq(savedListings.userId, me.id));
+  const journey = studentJourney({
+    profileDone: state.complete,
+    verified: verified.state === "verified",
+    applied: apps.length > 0,
+    offered: Boolean(offer),
+    booked: stays.some((r) => r.b.status !== "cancelled"),
+    staying: stays.some((r) => r.b.status === "confirmed" || r.b.status === "completed"),
+  });
   return (
     <>
       <PageHeader
@@ -74,6 +87,14 @@ async function Overview({ searchParams }: PageProps<"/student">) {
           Saved rooms
         </Link>
       </div>
+      <Journey steps={journey} next={(k) => STUDENT_NEXT[k]} />
+
+      <dl className="mb-6 grid gap-4 sm:grid-cols-3">
+        <Stat icon="heart" label="Saved rooms" value={String(savedCount)} note={savedCount ? "Compare them any time" : "Tap Save on rooms you like"} />
+        <Stat icon="file" label="Applications waiting" value={String(open)} note={open ? "Hosts usually reply within a few days" : "None waiting on a host"} />
+        <Stat icon="bed" label="Bookings" value={String(stays.filter((r) => r.b.status !== "cancelled").length)} note={current ? `Current stay ends ${longDate(current.b.endsOn)}` : "Your stays show here"} />
+      </dl>
+
       {typeof params.saved === "string" && params.saved in STUDENT_SECTION_INFO && (
         <div className="mb-6">
           <Alert tone="info">Saved: {STUDENT_SECTION_INFO[params.saved as StudentSection].title}.</Alert>
