@@ -2,6 +2,23 @@
 
 Newest first. Each entry: date, decision, who approved, why, cost.
 
+## D-061 · 12 Dec 2026 · Languages on public pages (Google Cloud Translation, free tier)
+- Hayden approved Google Cloud Translation on the free tier (500,000 characters a month, then US$20 per
+  million). Switched on with GOOGLE_TRANSLATE=on; uses GOOGLE_TRANSLATE_KEY or the Maps server key with the
+  Cloud Translation API allowed. Without it, no language menu shows.
+- Public pages only (the site header's language menu): 17 languages chosen for the largest student groups in
+  Australia, including Arabic and Urdu right to left. Signed-in areas stay English for now, because sending
+  messages, profiles or bookings to Google would share personal data.
+- How: the page loads in English, then the browser swaps visible text (and placeholder, aria-label, alt, title)
+  for translations from /api/translate. Anything marked translate="no" is never sent: the brand name, the
+  org pay page (/pay/[token]) and shared reference letters (/references/[code]).
+- Cost control: every string is cached in `translations` (migration 0044) so it is paid for once; a monthly
+  budget in `translation_usage` (GOOGLE_TRANSLATE_MONTHLY_CAP, default 450,000) stops new translations before
+  the free allowance runs out, and visitors then see English with a note. Rate limit 300 requests per 10
+  minutes per address. Google is called with the key in a header, plain-text format.
+- A notice bar says the page was translated automatically, words may be wrong and the English version applies,
+  with "Show in English". The choice is remembered in the browser only (no cookie).
+
 ## D-060 · 11 Dec 2026 · Ad spaces and partner links (batch D3)
 - Direct-sold ads only for now: staff type in each ad (advertiser, headline, one line, button words, https link,
   dates, agreed price in cents for the record; invoiced outside the app). Three spaces: home page, room search

@@ -58,3 +58,7 @@ jobs:
           BETTER_AUTH_SECRET: ci-only-secret-not-used-anywhere-else-0123
           BETTER_AUTH_URL: http://localhost:3000
           EMAIL_FROM: "StudyNest <no-reply@localhost>"
+          # Shows the language menu; the e2e test answers translation calls itself, so this
+          # dummy key never reaches Google.
+          GOOGLE_TRANSLATE: "on"
+          GOOGLE_TRANSLATE_KEY: AIzaDummyKeyForTestsOnly0000000000000

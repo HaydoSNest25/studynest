@@ -4,6 +4,7 @@ import Link from "next/link";
 import { Suspense } from "react";
 import { getCurrentUser } from "@/modules/auth/server";
 import { ButtonLink, Container } from "./ui";
+import { LanguageSlot } from "./i18n/language-slot";
 
 export const NAV = [
   { href: "/rooms", label: "Find a room" },
@@ -16,7 +17,7 @@ export const NAV = [
 
 export function Logo({ className = "" }: { className?: string }) {
   return (
-    <Link href="/" className={`inline-flex items-center gap-2.5 font-display text-xl font-bold tracking-tight text-brand-700 ${className}`}>
+    <Link href="/" translate="no" className={`inline-flex shrink-0 items-center gap-2.5 whitespace-nowrap font-display text-xl font-bold tracking-tight text-brand-700 ${className}`}>
       <Image src="/brand/studynest-mark.svg" alt="" width={40} height={40} priority />
       StudyNest
     </Link>
@@ -31,17 +32,22 @@ export function SiteHeader() {
       </a>
       <Container className="flex h-18 items-center justify-between gap-6 py-3">
         <Logo />
-        <nav aria-label="Main" className="hidden items-center gap-6 xl:flex">
+        <nav aria-label="Main" className="hidden items-center gap-x-6 gap-y-1 xl:flex">
           {NAV.filter((item) => item.href !== "/contact").map((item) => (
             <Link key={item.href} href={item.href} className="text-[15px] font-medium text-zinc-700 hover:text-brand-700">
               {item.label}
             </Link>
           ))}
         </nav>
-        <div className="hidden items-center gap-3 lg:flex">
-          <Suspense fallback={<SignedOutLinks />}>
-            <AccountLinks />
+        <div className="ms-auto flex items-center gap-3 xl:ms-0">
+          <Suspense fallback={null}>
+            <LanguageSlot />
           </Suspense>
+          <div className="hidden items-center gap-3 lg:flex">
+            <Suspense fallback={<SignedOutLinks />}>
+              <AccountLinks />
+            </Suspense>
+          </div>
         </div>
         {/* Mobile menu: a native disclosure, works without JavaScript. */}
         <details className="group xl:hidden">
@@ -83,8 +89,8 @@ function homeFor(roles: readonly string[]) {
 function SignedOutLinks() {
   return (
     <>
-      <Link href="/sign-in" className="text-[15px] font-medium text-zinc-700 hover:text-brand-700">Sign in</Link>
-      <ButtonLink href="/sign-up" className="px-5 py-2.5 text-[15px]">Create account</ButtonLink>
+      <Link href="/sign-in" className="whitespace-nowrap text-[15px] font-medium text-zinc-700 hover:text-brand-700">Sign in</Link>
+      <ButtonLink href="/sign-up" className="whitespace-nowrap px-5 py-2.5 text-[15px]">Create account</ButtonLink>
     </>
   );
 }
