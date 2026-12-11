@@ -1,7 +1,8 @@
 import Link from "next/link";
 import { Suspense } from "react";
 import { PageHeader, Panel } from "@/components/app/app-shell";
-import { Icon, type IconName } from "@/components/app/icons";
+import { Icon } from "@/components/app/icons";
+import { StepCard, StepProgress } from "@/components/app/step-shell";
 import { Alert } from "@/components/form";
 import { getDb } from "@/db";
 import { formatAud } from "@/lib/money";
@@ -13,7 +14,7 @@ import { listForStudent, UNDECIDED } from "@/modules/applications/applications";
 import { agreementForApplication } from "@/modules/agreements/agreements";
 import { listBookingsForStudent } from "@/modules/bookings/bookings";
 import { finishStays } from "@/modules/stays/stays";
-import { STUDENT_SECTION_INFO, STUDY_TYPES } from "./labels";
+import { STUDENT_SECTION_ICONS, STUDENT_SECTION_INFO, STUDY_TYPES } from "./labels";
 import { Journey, Stat } from "@/components/app/journey";
 import { STUDENT_NEXT, studentJourney } from "@/modules/students/journey";
 import { savedListings } from "@/db/schema";
@@ -25,7 +26,6 @@ import { BrandLoader } from "@/components/brand-loader";
 
 const longDate = (iso: string) => new Intl.DateTimeFormat("en-AU", { day: "numeric", month: "long", year: "numeric", timeZone: "UTC" }).format(new Date(`${iso}T00:00:00Z`));
 
-const ICONS: Record<StudentSection, IconName> = { about: "user", study: "sparkle", needs: "home", living: "bed", emergency: "shield" };
 
 export default function StudentHome(props: PageProps<"/student">) {
   return (
@@ -124,7 +124,7 @@ async function Overview({ searchParams }: PageProps<"/student">) {
                 : "Show you're a student with your uni or TAFE email, or a document. Hosts look for the badge."}
           </p>
           {(verified.state !== "verified" || verified.renewSoon) && (
-            <Link href="/student/verify" className="rounded-md px-4 py-2 text-sm font-semibold text-brand-700 ring-1 ring-brand-200 hover:bg-brand-50">
+            <Link href="/student/verify" className="rounded-full px-4 py-2 text-sm font-semibold text-brand-700 ring-1 ring-brand-200 hover:bg-brand-50">
               {docWaiting ? "See details" : verified.state === "verified" ? "Confirm again" : "Verify now"}
             </Link>
           )}
@@ -138,40 +138,26 @@ async function Overview({ searchParams }: PageProps<"/student">) {
               ? `Checked: rent up to ${formatAud(Math.floor((assessment.weeklyIncomeCents * assessment.maxRentPercent) / 100))} a week counts as covered.`
               : "Optional. Our team checks your proof of income, then deletes it. Hosts see only “Rent covered” or “Rent is a stretch”."}
           </p>
-          <Link href="/student/income" className="rounded-md px-4 py-2 text-sm font-semibold text-brand-700 ring-1 ring-brand-200 hover:bg-brand-50">
+          <Link href="/student/income" className="rounded-full px-4 py-2 text-sm font-semibold text-brand-700 ring-1 ring-brand-200 hover:bg-brand-50">
             {assessment ? "See details" : "Add proof of income"}
           </Link>
         </div>
       </Panel>
 
       <Panel className="mb-6" title={<>Your profile <span className="font-normal text-zinc-500">({done} of {STUDENT_SECTIONS.length} done)</span></>}>
-        <div className="mb-4 h-2 overflow-hidden rounded-full bg-zinc-100" aria-hidden>
-          <div className="h-full rounded-full bg-brand-600 transition-all" style={{ width: `${(done / STUDENT_SECTIONS.length) * 100}%` }} />
-        </div>
+        <StepProgress done={done} total={STUDENT_SECTIONS.length} />
         <ol className="grid gap-3 sm:grid-cols-2">
-          {STUDENT_SECTIONS.map((section) => {
-            const info = STUDENT_SECTION_INFO[section];
-            const complete = state.sections[section];
-            return (
-              <li key={section}>
-                <Link
-                  href={`/student/${section}`}
-                  className="flex h-full items-start gap-3 rounded-xl border border-zinc-200 p-4 transition hover:border-brand-300 hover:bg-brand-50/40"
-                >
-                  <span className={`flex size-10 shrink-0 items-center justify-center rounded-xl ${complete ? "bg-brand-600 text-white" : "bg-brand-50 text-brand-700"}`}>
-                    <Icon name={complete ? "check" : ICONS[section]} />
-                  </span>
-                  <span className="min-w-0 flex-1">
-                    <span className="block font-semibold text-zinc-900">{info.title}</span>
-                    <span className="block text-sm text-zinc-600">{info.summary}</span>
-                    <span className={`mt-1 block text-sm font-medium ${complete ? "text-brand-700" : "text-amber-700"}`}>{complete ? "Done" : "To do"}</span>
-                  </span>
-                  <span className="sr-only">{complete ? "Edit" : "Start"} {info.title}</span>
-                  <span aria-hidden className="self-center text-sm font-medium text-brand-700">{complete ? "Edit" : "Start"}</span>
-                </Link>
-              </li>
-            );
-          })}
+          {STUDENT_SECTIONS.map((section) => (
+            <li key={section}>
+              <StepCard
+                href={`/student/${section}`}
+                title={STUDENT_SECTION_INFO[section].title}
+                summary={STUDENT_SECTION_INFO[section].summary}
+                done={state.sections[section]}
+                icon={STUDENT_SECTION_ICONS[section]}
+              />
+            </li>
+          ))}
         </ol>
       </Panel>
 

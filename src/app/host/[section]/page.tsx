@@ -10,6 +10,9 @@ import { SECTION_INFO } from "../labels";
 import { yesNoValue } from "@/components/fields";
 import { SectionForm } from "./section-form";
 import { BrandLoader } from "@/components/brand-loader";
+import { StepShell } from "@/components/app/step-shell";
+import { BUTTON } from "@/components/fields";
+import { SECTION_ICONS } from "../labels";
 
 export default function SectionPage(props: PageProps<"/host/[section]">) {
   return (
@@ -55,32 +58,26 @@ async function Content({ params, searchParams }: PageProps<"/host/[section]">) {
   // Documents come once the host has told us how they're allowed to host (D-016).
   const showDocuments = section === "permission" && h?.authority != null && h.authorityConfirmedAt != null;
   const proofs = showDocuments ? await listProofs(getDb(), me.id) : [];
+  const steps = SECTIONS.map((k) => ({ key: k, title: SECTION_INFO[k].title, href: `/host/${k}`, done: state.sections[k], icon: SECTION_ICONS[k] }));
   return (
     <>
-      <Link href="/host" className="text-sm text-brand-700 underline">Back to your hosting</Link>
-      <p className="mt-4 text-sm font-medium text-zinc-500">
-        Step {SECTIONS.indexOf(section) + 1} of {SECTIONS.length}
-      </p>
-      <div className="mt-2 flex gap-1.5" aria-hidden>
-        {SECTIONS.map((s, i) => (
-          <span key={s} className={`h-1.5 flex-1 rounded-full ${i <= SECTIONS.indexOf(section) ? "bg-brand-600" : "bg-zinc-200"}`} />
-        ))}
-      </div>
-      <h1 className="mt-4 mb-2 font-display text-3xl font-bold tracking-tight">{info.title}</h1>
-      <p className="mb-6 text-zinc-600"><strong>Why we ask:</strong> {info.why}</p>
-      <div className="rounded-xl border border-zinc-200 bg-surface p-6">
+      <StepShell back={{ href: "/host", label: "Back to your hosting" }} steps={steps} current={section} why={info.why}>
         <SectionForm section={section} defaults={defaults} />
-      </div>
+      </StepShell>
       {error && (
-        <p role="alert" className="mt-6 rounded-md bg-red-50 px-4 py-3 text-sm text-red-800">{error}</p>
+        <p role="alert" className="mx-auto mt-6 max-w-3xl rounded-xl bg-red-50 px-4 py-3 text-sm text-red-800">{error}</p>
       )}
-      {showDocuments && <ProofDocuments groups={state.proofs} proofs={proofs} editable={state.editable} />}
       {showDocuments && (
-        <div className="mt-6 flex flex-wrap gap-3">
-          <Link href="/host/safety" className="rounded-md bg-brand-600 px-5 py-2.5 font-medium text-white hover:bg-brand-hover">
+        <div className="mx-auto max-w-3xl">
+          <ProofDocuments groups={state.proofs} proofs={proofs} editable={state.editable} />
+        </div>
+      )}
+      {showDocuments && (
+        <div className="mx-auto mt-6 flex max-w-3xl flex-wrap gap-3">
+          <Link href="/host/safety" className={BUTTON.primary}>
             Next: {SECTION_INFO.safety.title}
           </Link>
-          <Link href="/host" className="rounded-md px-5 py-2.5 font-medium text-brand-700 ring-1 ring-brand-200 hover:bg-brand-50">
+          <Link href="/host" className={BUTTON.secondary}>
             Back to your hosting
           </Link>
         </div>

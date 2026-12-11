@@ -1,5 +1,8 @@
+import type { IconName } from "@/components/app/icons";
 import type { ListingStatus } from "@/modules/listings/listings";
 import type { HostStatus, Section } from "@/modules/hosts/onboarding";
+
+export const SECTION_ICONS: Record<Section, IconName> = { about: "user", home: "home", permission: "key", safety: "shield" };
 
 export const SECTION_INFO: Record<Section, { title: string; summary: string; why: string }> = {
   about: {

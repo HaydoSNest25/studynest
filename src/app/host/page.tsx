@@ -4,10 +4,11 @@ import { Alert } from "@/components/form";
 import { getDb } from "@/db";
 import { requireUser } from "@/modules/auth/server";
 import { PageHeader, Panel } from "@/components/app/app-shell";
-import { Icon, type IconName } from "@/components/app/icons";
+import { Icon } from "@/components/app/icons";
 import { hostDashboard, hostJourney } from "@/modules/hosts/dashboard";
 import { Journey, Stat } from "@/components/app/journey";
-import { getHostOnboarding, SECTIONS, type HostStatus, type Section } from "@/modules/hosts/onboarding";
+import { StepCard, StepProgress } from "@/components/app/step-shell";
+import { getHostOnboarding, SECTIONS, type HostStatus } from "@/modules/hosts/onboarding";
 import { formatAud } from "@/lib/money";
 import { currentFeeRates } from "@/modules/host-earnings/fee-rates";
 import { getPlatformSetting, listHostListings, reconfirmState } from "@/modules/listings/listings";
@@ -21,14 +22,13 @@ import { deleteHostPhoto } from "./profile-photo/actions";
 import { HostPhotoUploader } from "./profile-photo/uploader";
 import { listBackgroundChecks, summariseChecks, type CheckSummary } from "@/modules/background-checks/background-checks";
 import { submitHostApplication } from "./actions";
-import { LISTING_STATUS, SECTION_INFO, STATUS_INFO } from "./labels";
+import { LISTING_STATUS, SECTION_ICONS, SECTION_INFO, STATUS_INFO } from "./labels";
 import { addListing } from "./listings/actions";
 import { beginIdentityCheck, checkIdentityStatus } from "./identity/actions";
 import { beginPayoutSetup, checkPayoutStatus } from "./payouts/actions";
 
 type HostListing = Awaited<ReturnType<typeof listHostListings>>[number];
 
-const SECTION_ICONS: Record<Section, IconName> = { about: "user", home: "home", permission: "key", safety: "shield" };
 const PILL: Record<HostStatus, string> = {
   draft: "bg-zinc-100 text-zinc-700 ring-zinc-200",
   submitted: "bg-amber-50 text-amber-800 ring-amber-200",
@@ -128,44 +128,19 @@ async function Overview({ searchParams }: PageProps<"/host">) {
           <Icon name="chevron" className="size-5 text-zinc-400 transition group-open:rotate-90" />
         </summary>
         <div className="px-5 pb-5 sm:px-6 sm:pb-6">
-          <div className="mb-4 h-2 overflow-hidden rounded-full bg-zinc-100" aria-hidden>
-            <div className="h-full rounded-full bg-brand-600 transition-all" style={{ width: `${(done / SECTIONS.length) * 100}%` }} />
-          </div>
+          <StepProgress done={done} total={SECTIONS.length} />
           <ol className="grid gap-3 sm:grid-cols-2">
-            {SECTIONS.map((section) => {
-              const info = SECTION_INFO[section];
-              const complete = state.sections[section];
-              const body = (
-                <>
-                  <span className={`flex size-10 shrink-0 items-center justify-center rounded-xl ${complete ? "bg-brand-600 text-white" : "bg-brand-50 text-brand-700"}`}>
-                    <Icon name={complete ? "check" : SECTION_ICONS[section]} />
-                  </span>
-                  <span className="min-w-0 flex-1">
-                    <span className="block font-semibold text-zinc-900">{info.title}</span>
-                    <span className="block text-sm text-zinc-600">{info.summary}</span>
-                    <span className={`mt-1 block text-sm font-medium ${complete ? "text-brand-700" : "text-amber-700"}`}>
-                      {complete ? "Done" : "To do"}
-                    </span>
-                  </span>
-                </>
-              );
-              return (
-                <li key={section}>
-                  {state.editable ? (
-                    <Link
-                      href={`/host/${section}`}
-                      className="flex h-full items-start gap-3 rounded-xl border border-zinc-200 p-4 transition hover:border-brand-300 hover:bg-brand-50/40"
-                    >
-                      {body}
-                      <span className="sr-only">{complete ? "Edit" : "Start"} {info.title}</span>
-                      <span aria-hidden className="self-center text-sm font-medium text-brand-700">{complete ? "Edit" : "Start"}</span>
-                    </Link>
-                  ) : (
-                    <div className="flex h-full items-start gap-3 rounded-xl border border-zinc-200 p-4">{body}</div>
-                  )}
-                </li>
-              );
-            })}
+            {SECTIONS.map((section) => (
+              <li key={section}>
+                <StepCard
+                  href={state.editable ? `/host/${section}` : undefined}
+                  title={SECTION_INFO[section].title}
+                  summary={SECTION_INFO[section].summary}
+                  done={state.sections[section]}
+                  icon={SECTION_ICONS[section]}
+                />
+              </li>
+            ))}
           </ol>
         </div>
       </details>

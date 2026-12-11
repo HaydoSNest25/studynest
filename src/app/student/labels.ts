@@ -1,4 +1,7 @@
+import type { IconName } from "@/components/app/icons";
 import type { StudentSection } from "@/modules/students/profile";
+
+export const STUDENT_SECTION_ICONS: Record<StudentSection, IconName> = { about: "user", study: "school", needs: "home", living: "bed", emergency: "shield" };
 
 export const STUDENT_SECTION_INFO: Record<StudentSection, { title: string; summary: string; why: string }> = {
   about: {

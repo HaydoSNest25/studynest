@@ -9,7 +9,10 @@
 - PR 42 (batch B) merged. Then: gender, pronouns and same-gender households (D-055, migration 0040)
   and the sign-in/sign-up redesign (split photo layout, AuthCard in src/components/form.tsx).
 - PR 43 merged. Supply and demand analytics (D-056, no migration) + sign-up tile wording.
-- Next: profile/onboarding step redesign (Hayden), then batch C (staff levels,
+- PR 44 merged. Profile and onboarding step redesign (no migration): shared StepShell/StepCard/
+  StepProgress in src/components/app/step-shell.tsx, tile-style Choice/Checkboxes/Consent and
+  BUTTON in src/components/fields.tsx, used by student and host section pages and overviews.
+- Next: batch C (staff levels,
   task assignment, de-identified export), batch D (chat, ad slots, affiliates, reviews + references),
   languages (Google Cloud Translation, free tier, Hayden approved).
 
