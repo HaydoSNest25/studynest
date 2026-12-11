@@ -3,7 +3,8 @@ import { AssignBox } from "../../tasks/task-ui";
 import { notFound } from "next/navigation";
 import { Suspense } from "react";
 import { ComposeForm } from "@/components/messages/compose-form";
-import { Thread } from "@/components/messages/thread";
+import { toChat } from "@/components/messages/thread";
+import { LiveThread } from "@/components/messages/live-thread";
 import { getDb } from "@/db";
 import { requireStaff } from "@/modules/auth/server";
 import { openConversation } from "@/modules/messaging/messaging";
@@ -55,7 +56,9 @@ async function Conversation({ params, searchParams }: PageProps<"/admin/messages
         </form>
       </div>
       <div className="mb-6">
-        <Thread messages={data.messages} viewerId={me.id} teamIsMe />
+        <div className="rounded-2xl border border-zinc-200 bg-zinc-50/60 p-3 sm:p-4">
+          <LiveThread conversationId={c.id} initial={toChat(data.messages)} viewerId={me.id} teamIsMe readBefore={data.readBefore} theirRead={data.theirRead} otherLabel={member?.name ?? "them"} />
+        </div>
       </div>
       <div className="rounded-xl border border-zinc-200 bg-surface p-5">
         <ComposeForm

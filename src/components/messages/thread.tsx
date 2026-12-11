@@ -55,3 +55,8 @@ export function Thread({
     </ol>
   );
 }
+
+/** Messages as plain data for the live chat (dates as text). */
+export function toChat(messages: ThreadMessage[]) {
+  return messages.map((m) => ({ ...m, createdAt: m.createdAt.toISOString(), hiddenAt: m.hiddenAt?.toISOString() ?? null }));
+}

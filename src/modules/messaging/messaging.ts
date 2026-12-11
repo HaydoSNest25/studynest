@@ -138,34 +138,77 @@ export async function sendMessage(db: Database, sender: Viewer, conversationId: 
   });
 }
 
+const messageView = {
+  id: messages.id,
+  body: messages.body,
+  masked: messages.masked,
+  fromStaff: messages.fromStaff,
+  senderId: messages.senderId,
+  senderName: users.name,
+  hiddenAt: messages.hiddenAt,
+  createdAt: messages.createdAt,
+};
+
+async function loadMessages(db: Database, c: Conversation, staffView: boolean, afterId = 0) {
+  const rows = await db
+    .select(messageView)
+    .from(messages)
+    .leftJoin(users, eq(users.id, messages.senderId))
+    .where(and(eq(messages.conversationId, c.id), gt(messages.id, afterId)))
+    .orderBy(messages.id);
+  return staffView ? rows : rows.filter((m) => !m.hiddenAt);
+}
+
+/**
+ * How far the other side has read, for "Seen" under your own messages. A member sees
+ * the team's position on support threads and the other member's on enquiries; staff
+ * see the member's.
+ */
+async function otherSideRead(db: Database, c: Conversation, viewer: Viewer, staffView: boolean): Promise<number> {
+  const other: string | null | undefined = staffView
+    ? (c.hostId ?? c.studentId)
+    : c.kind === "support"
+      ? null
+      : c.hostId === viewer.id
+        ? c.studentId
+        : c.hostId;
+  if (other === undefined) return 0;
+  const [row] = await db
+    .select({ id: conversationReads.lastReadMessageId })
+    .from(conversationReads)
+    .where(and(eq(conversationReads.conversationId, c.id), other === null ? isNull(conversationReads.userId) : eq(conversationReads.userId, other)));
+  return row?.id ?? 0;
+}
+
 /** The conversation and its messages, marking them read for the viewer. Hidden messages show only to staff. */
 export async function openConversation(db: Database, viewer: Viewer, conversationId: number) {
   const [c] = await db.select().from(conversations).where(eq(conversations.id, conversationId));
   if (!c || !canSee(c, viewer)) return null;
   const staffView = isStaff(viewer) && c.hostId !== viewer.id && c.studentId !== viewer.id;
-  const rows = await db
-    .select({
-      id: messages.id,
-      body: messages.body,
-      masked: messages.masked,
-      fromStaff: messages.fromStaff,
-      senderId: messages.senderId,
-      senderName: users.name,
-      hiddenAt: messages.hiddenAt,
-      createdAt: messages.createdAt,
-    })
-    .from(messages)
-    .leftJoin(users, eq(users.id, messages.senderId))
-    .where(eq(messages.conversationId, conversationId))
-    .orderBy(messages.id);
-  const visible = staffView ? rows : rows.filter((m) => !m.hiddenAt);
-  const last = rows.at(-1);
+  // Where the viewer had read up to before opening, for the "New" divider.
+  const [before] = await db
+    .select({ id: conversationReads.lastReadMessageId })
+    .from(conversationReads)
+    .where(and(eq(conversationReads.conversationId, c.id), staffView ? isNull(conversationReads.userId) : eq(conversationReads.userId, viewer.id)));
+  const visible = await loadMessages(db, c, staffView);
+  const last = visible.at(-1);
   if (last) await markRead(db, conversationId, staffView ? null : viewer.id, last.id);
   const people = await db
     .select({ id: users.id, name: users.name })
     .from(users)
     .where(inArray(users.id, [c.hostId, c.studentId].filter((x): x is string => !!x)));
-  return { conversation: c, messages: visible, staffView, people };
+  return { conversation: c, messages: visible, staffView, people, readBefore: before?.id ?? 0, theirRead: await otherSideRead(db, c, viewer, staffView) };
+}
+
+/** New messages since `afterId`, for live updates while a conversation is open. Marks them read. */
+export async function messagesSince(db: Database, viewer: Viewer, conversationId: number, afterId: number) {
+  const [c] = await db.select().from(conversations).where(eq(conversations.id, conversationId));
+  if (!c || !canSee(c, viewer)) return null;
+  const staffView = isStaff(viewer) && c.hostId !== viewer.id && c.studentId !== viewer.id;
+  const fresh = await loadMessages(db, c, staffView, afterId);
+  const last = fresh.at(-1);
+  if (last) await markRead(db, conversationId, staffView ? null : viewer.id, last.id);
+  return { messages: fresh, status: c.status, theirRead: await otherSideRead(db, c, viewer, staffView) };
 }
 
 /** A member's conversations, newest first, with unread counts. */
@@ -183,6 +226,11 @@ export async function listMemberConversations(db: Database, userId: string) {
       status: conversations.status,
       lastMessageAt: conversations.lastMessageAt,
       unread,
+      // The latest visible message, shortened, for the inbox preview.
+      preview: sql<string | null>`(select left(m.body, 140) from ${messages} m
+        where m.conversation_id = "conversations"."id" and m.hidden_at is null order by m.id desc limit 1)`,
+      lastFromMe: sql<boolean>`coalesce((select m.sender_id = ${userId} from ${messages} m
+        where m.conversation_id = "conversations"."id" and m.hidden_at is null order by m.id desc limit 1), false)`,
     })
     .from(conversations)
     .where(or(eq(conversations.hostId, userId), eq(conversations.studentId, userId)))

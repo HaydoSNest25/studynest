@@ -2,6 +2,18 @@
 
 Newest first. Each entry: date, decision, who approved, why, cost.
 
+## D-058 · 11 Dec 2026 · Chat upgrade (Hayden asked for "world-class" chat)
+- Open conversations update live: the page checks `/api/messages/[id]?after=` every 4 seconds while the
+  tab is visible, every 20 seconds after two quiet minutes, and stops while the tab is hidden. No new
+  service or websocket (keeps to free hosting); new messages are announced to screen readers.
+- "Seen by …" under your latest message once the other side has opened it (team position on support
+  threads, the other member on enquiries); "Sent" until then. Messages read live count as read.
+- Day dividers, grouped runs from the same sender, a "New" divider at the first unread message, and the
+  chat opens there. Inbox shows the latest message, "You:" for your own, and short times.
+- Composer: Enter sends and Shift+Enter adds a line (phones keep Enter for new lines), grows as you type,
+  character count near the limit, and quick replies for hosts answering enquiries (inserted to edit,
+  never sent automatically). Screening of contact details, swearing and rent bidding is unchanged.
+
 ## D-057 · 11 Dec 2026 · Team levels, staff tasks and de-identified security export (Hayden asked)
 - Levels: Owner, Admin, Staff. "owner" is a new role that always comes with "admin". Only an owner
   can make or remove admins and owners; admins can't change an owner's roles or suspend them; there is

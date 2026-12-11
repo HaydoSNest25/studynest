@@ -4,7 +4,8 @@ import { Suspense } from "react";
 import { Icon } from "@/components/app/icons";
 import { Alert } from "@/components/form";
 import { ComposeForm } from "@/components/messages/compose-form";
-import { Thread } from "@/components/messages/thread";
+import { toChat } from "@/components/messages/thread";
+import { LiveThread } from "@/components/messages/live-thread";
 import { getDb } from "@/db";
 import { requireUser } from "@/modules/auth/server";
 import { openConversation } from "@/modules/messaging/messaging";
@@ -41,26 +42,15 @@ async function Conversation({ params, searchParams }: PageProps<"/student/messag
       </p>
       {typeof q.error === "string" && <Alert>{q.error}</Alert>}
       {q.reported && <Alert tone="info">Thanks. Our team will look at that message.</Alert>}
-      <div className="mb-6 rounded-2xl border border-zinc-200 bg-surface p-4 shadow-sm sm:p-6">
-        <Thread
-          messages={data.messages}
+      <div className="mb-4 rounded-2xl border border-zinc-200 bg-zinc-50/60 p-3 shadow-sm sm:p-4">
+        <LiveThread
+          conversationId={c.id}
+          initial={toChat(data.messages)}
           viewerId={me.id}
-          actions={(m) => (
-            <details className="mt-1 text-sm">
-              <summary className="cursor-pointer text-zinc-500 hover:text-zinc-800">Report</summary>
-              <form action={reportFromStudent} className="mt-2 flex flex-wrap items-end gap-2">
-                <input type="hidden" name="messageId" value={m.id} />
-                <input type="hidden" name="conversationId" value={c.id} />
-                <label className="block">
-                  <span className="sr-only">What&apos;s wrong with this message?</span>
-                  <input name="reason" required minLength={5} maxLength={1000} placeholder="What's wrong?" className="rounded-md border border-zinc-300 px-3 py-1.5" />
-                </label>
-                <button type="submit" className="rounded-md px-3 py-1.5 font-medium text-red-700 ring-1 ring-red-300 hover:bg-red-50">
-                  Report message
-                </button>
-              </form>
-            </details>
-          )}
+          readBefore={data.readBefore}
+          theirRead={data.theirRead}
+          otherLabel={c.kind === "support" ? "the team" : "the host"}
+          report={reportFromStudent}
         />
       </div>
       {c.status === "closed" ? (
