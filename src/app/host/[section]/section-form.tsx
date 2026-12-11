@@ -1,7 +1,7 @@
 "use client";
 import { useActionState } from "react";
 import { Alert } from "@/components/form";
-import { SECTIONS, type Section } from "@/modules/hosts/onboarding";
+import { SECTIONS, type Section } from "@/modules/hosts/sections";
 import { saveHostSection } from "../actions";
 import { Choice, Select, TextArea, TextField, YES_NO } from "@/components/fields";
 import { AUTHORITY, PROPERTY_TYPES } from "../labels";

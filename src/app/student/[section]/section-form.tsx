@@ -2,7 +2,7 @@
 import { useActionState } from "react";
 import { Alert } from "@/components/form";
 import { Checkboxes, Choice, Select, TextArea, TextField, YES_NO } from "@/components/fields";
-import { STUDENT_SECTIONS, type StudentSection } from "@/modules/students/profile";
+import { STUDENT_SECTIONS, type StudentSection } from "@/modules/students/sections";
 import { saveStudentProfileSection } from "../actions";
 import { ACCESS_NEED } from "@/modules/access/labels";
 import { RHYTHMS, STAY_TYPES, STUDY_TYPES, VIBES } from "../labels";

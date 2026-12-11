@@ -140,6 +140,65 @@
   }
 }
 
+/*
+ * Text size and high contrast (D-036), chosen in the footer or by the device. Every size
+ * on the site is in rem, so changing the root size scales the whole page.
+ */
+:root[data-text="large"] {
+  font-size: 112.5%;
+}
+:root[data-text="larger"] {
+  font-size: 125%;
+}
+@media screen {
+  :root[data-contrast="more"] {
+    --foreground: #000000;
+    --color-zinc-200: #71717a;
+    --color-zinc-300: #52525b;
+    --color-zinc-400: #3f3f46;
+    --color-zinc-500: #27272a;
+    --color-zinc-600: #18181b;
+    --color-zinc-700: #09090b;
+    --color-brand-700: #014750;
+    --color-amber-700: #713f12;
+    --color-red-700: #7f1d1d;
+  }
+  :root[data-contrast="more"][data-theme="dark"] {
+    --foreground: #ffffff;
+    --color-zinc-200: #7d8a92;
+    --color-zinc-300: #a3aeb5;
+    --color-zinc-400: #d3d9dd;
+    --color-zinc-500: #e6eaec;
+    --color-zinc-600: #f3f5f6;
+    --color-zinc-700: #fafbfb;
+    --color-brand-700: #9fe1e9;
+    --color-amber-700: #f9e0ae;
+    --color-red-700: #fad1d1;
+  }
+  /* Links inside text are always underlined in high contrast. */
+  :root[data-contrast="more"] :is(p, li, dd) a {
+    text-decoration: underline;
+    text-underline-offset: 2px;
+  }
+  :root[data-contrast="more"] :focus-visible {
+    outline-width: 3px;
+  }
+}
+@media screen and (prefers-color-scheme: dark) {
+  :root[data-contrast="more"]:not([data-theme="light"]) {
+    --foreground: #ffffff;
+    --color-zinc-200: #7d8a92;
+    --color-zinc-300: #a3aeb5;
+    --color-zinc-400: #d3d9dd;
+    --color-zinc-500: #e6eaec;
+    --color-zinc-600: #f3f5f6;
+    --color-zinc-700: #fafbfb;
+    --color-brand-700: #9fe1e9;
+    --color-amber-700: #f9e0ae;
+    --color-red-700: #fad1d1;
+  }
+}
+
 body {
   accent-color: var(--color-brand-600); /* radio buttons and checkboxes */
   background: var(--background);

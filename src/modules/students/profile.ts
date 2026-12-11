@@ -10,8 +10,8 @@ import { accommodationType, auditLog, campuses, dailyRhythm, homeVibe, profiles,
 export class StudentError extends Error {}
 
 export type StudentProfile = typeof studentProfiles.$inferSelect;
-export type StudentSection = "about" | "study" | "needs" | "living" | "emergency";
-export const STUDENT_SECTIONS: StudentSection[] = ["about", "study", "needs", "living", "emergency"];
+import { STUDENT_SECTIONS, type StudentSection } from "./sections";
+export { STUDENT_SECTIONS, type StudentSection };
 
 const text = (min: number, max: number, message: string) =>
   z.string().trim().min(min, message).max(max, `Please keep this under ${max} characters.`);

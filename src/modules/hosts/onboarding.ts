@@ -23,8 +23,8 @@ export class HostError extends Error {}
 
 export type HostStatus = (typeof hostStatus.enumValues)[number];
 export type HostProfile = typeof hostProfiles.$inferSelect;
-export type Section = "about" | "home" | "permission" | "safety";
-export const SECTIONS: Section[] = ["about", "home", "permission", "safety"];
+import { SECTIONS, type Section } from "./sections";
+export { SECTIONS, type Section };
 
 // Hosts can edit while drafting or after staff ask for changes. Once submitted the
 // answers are frozen so staff review exactly what was sent.
