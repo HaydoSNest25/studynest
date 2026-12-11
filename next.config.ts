@@ -105,12 +105,14 @@ const nextConfig: NextConfig = {
   async headers() {
     return [
       // Everything except the map frame gets the strict headers.
-      { source: "/((?!maps/area|maps/rooms|api/host-proofs/|api/student-docs/|api/income-docs/).*)", headers: securityHeaders },
+      { source: "/((?!maps/area|maps/rooms|maps/supply|api/host-proofs/|api/student-docs/|api/income-docs/|api/careers-cv/).*)", headers: securityHeaders },
       { source: "/maps/area", headers: mapFrameHeaders },
       { source: "/maps/rooms", headers: mapFrameHeaders },
+      { source: "/maps/supply", headers: mapFrameHeaders },
       { source: "/api/host-proofs/:id", headers: proofDocumentHeaders },
       { source: "/api/student-docs/:id", headers: proofDocumentHeaders },
       { source: "/api/income-docs/:id", headers: proofDocumentHeaders },
+      { source: "/api/careers-cv/:id", headers: proofDocumentHeaders },
     ];
   },
 };

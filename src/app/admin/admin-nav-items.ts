@@ -30,7 +30,7 @@ export const ADMIN_NAV: { heading: string; items: Item[] }[] = [
     heading: "Rooms",
     items: [
       { href: "/admin/listings", label: "Listings", icon: "bed", need: "listings" },
-      { href: "/admin/supply", label: "Supply by town", icon: "map", need: "campuses" },
+      { href: "/admin/supply", label: "Supply and demand", icon: "map", need: "campuses" },
       { href: "/admin/campuses", label: "Campuses", icon: "pin", need: "campuses" },
     ],
   },
