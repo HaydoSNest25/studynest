@@ -7,6 +7,8 @@ import { DisplaySettings } from "./display-settings";
 import { Container } from "./ui";
 
 const EXTRA = [
+  { href: "/about", label: "About" },
+  { href: "/careers", label: "Careers" },
   { href: "/support", label: "Help and support" },
   { href: "/cookies", label: "Cookies" },
 ];

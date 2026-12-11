@@ -3,7 +3,7 @@ import { expect, test } from "./fixtures";
 test("home page loads with security headers and stays out of search engines", async ({ page }) => {
   const response = await page.goto("/");
   expect(response?.status()).toBe(200);
-  await expect(page.getByRole("heading", { level: 1 })).toContainText("spare room");
+  await expect(page.getByRole("heading", { level: 1 })).toContainText("gets you");
   const headers = response!.headers();
   expect(headers["x-frame-options"]).toBe("DENY");
   expect(headers["x-content-type-options"]).toBe("nosniff");

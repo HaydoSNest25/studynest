@@ -10,4 +10,4 @@ export function siteConfig() {
   };
 }
 
-export const PUBLIC_PAGES = ["/", "/hosts", "/students", "/how-it-works", "/faq", "/contact"] as const;
+export const PUBLIC_PAGES = ["/", "/hosts", "/students", "/how-it-works", "/faq", "/contact", "/rooms", "/about", "/careers", "/support"] as const;

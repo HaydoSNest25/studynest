@@ -274,6 +274,13 @@
       "when": 1796970859117,
       "tag": "0038_travel_times",
       "breakpoints": true
+    },
+    {
+      "idx": 39,
+      "version": "7",
+      "when": 1796977045422,
+      "tag": "0039_careers",
+      "breakpoints": true
     }
   ]
 }

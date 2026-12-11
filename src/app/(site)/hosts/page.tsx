@@ -1,7 +1,10 @@
 import type { Metadata } from "next";
 import { connection } from "next/server";
 import { Suspense } from "react";
-import { ButtonLink, Card, CheckList, Eyebrow, Heading, Lead, NumberedSteps, Section } from "@/components/ui";
+import { ButtonLink, Card, CheckList, Container, Eyebrow, Heading, Lead, NumberedSteps, Section } from "@/components/ui";
+import { PhotoHero } from "@/components/photo-hero";
+import { PhotoCredits } from "@/components/stock-photo";
+import { PHOTOS } from "@/lib/photos";
 import { currentFeeRates } from "@/modules/host-earnings/fee-rates";
 import { EarningsCalculator } from "./earnings-calculator";
 
@@ -15,7 +18,7 @@ export const metadata: Metadata = {
 export default function HostsPage() {
   return (
     <>
-      <Section tone="tint">
+      <PhotoHero photo={PHOTOS.kitchenFriends} accent="amber">
         <Eyebrow>Become a host</Eyebrow>
         <Heading level={1}>Share your home. Support a student. Earn extra income.</Heading>
         <Lead className="mt-6">
@@ -26,7 +29,7 @@ export default function HostsPage() {
           <ButtonLink href="/sign-up">Register as a host</ButtonLink>
           <ButtonLink href="#calculator" variant="secondary">Estimate your earnings</ButtonLink>
         </div>
-      </Section>
+      </PhotoHero>
 
       <Section>
         <div className="grid gap-12 lg:grid-cols-2">
@@ -75,6 +78,7 @@ export default function HostsPage() {
           ]}
         />
       </Section>
+      <Container className="pb-8"><PhotoCredits photos={[PHOTOS.kitchenFriends]} /></Container>
     </>
   );
 }

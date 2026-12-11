@@ -23,6 +23,7 @@ export const ADMIN_NAV: { heading: string; items: Item[] }[] = [
       { href: "/admin/users", label: "All accounts", icon: "users", need: "admin" },
       { href: "/admin/hosts", label: "Hosts", icon: "home", need: "hosts" },
       { href: "/admin/students", label: "Students", icon: "school", need: "students" },
+      { href: "/admin/careers", label: "Careers", icon: "building", need: "careers" },
     ],
   },
   {

@@ -18,6 +18,7 @@ export const PERMISSION_INFO: Record<Permission, { label: string; detail: string
   privacy: { label: "Privacy", detail: "Account deletion requests" },
   campuses: { label: "Campuses and supply", detail: "Campus list and supply by town" },
   tech: { label: "Tech and security", detail: "Error log and security monitor" },
+  careers: { label: "Careers", detail: "Job posts and job applications (CVs)" },
 };
 
 type Who = { id: string; roles: readonly Role[] };
