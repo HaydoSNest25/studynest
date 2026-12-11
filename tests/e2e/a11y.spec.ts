@@ -33,7 +33,7 @@ for (const scheme of ["light", "dark"] as const) {
     await page.emulateMedia({ colorScheme: scheme });
 
     const found = [];
-    for (const path of ["/", "/hosts", "/students", "/how-it-works", "/faq", "/contact", "/sign-in", "/sign-up", "/rooms"]) {
+    for (const path of ["/", "/hosts", "/students", "/how-it-works", "/faq", "/contact", "/about", "/careers", "/sign-in", "/sign-up", "/rooms"]) {
       found.push(...(await audit(page, path)));
     }
 

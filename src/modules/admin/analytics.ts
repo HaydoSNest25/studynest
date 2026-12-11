@@ -64,7 +64,7 @@ export async function marketplace(db: Database) {
 }
 
 export type AttentionItem = { key: AttentionKey; label: string; count: number; href: string; urgent?: boolean };
-export type AttentionKey = "safety" | "problems" | "watch" | "hosts" | "photos" | "listings" | "spotChecks" | "studentDocs" | "income" | "support" | "reports" | "enquiries" | "deletions" | "errors" | "listingReports" | "listingReportsUrgent";
+export type AttentionKey = "safety" | "problems" | "watch" | "hosts" | "photos" | "listings" | "spotChecks" | "studentDocs" | "income" | "support" | "reports" | "enquiries" | "deletions" | "errors" | "listingReports" | "listingReportsUrgent" | "careers";
 
 /**
  * Everything waiting on staff, most urgent first. Feeds the dashboard queue and
@@ -78,13 +78,14 @@ export async function attention(db: Database, now = new Date()): Promise<Attenti
     pendingStudentDocuments(db),
     studentsWithIncomeWaiting(db),
     paymentWatch(db, now),
-    db.execute<{ open: number; safety: number; spot: number; deletions: number; errors: number; lr: number; lrUrgent: number }>(sql`
+    db.execute<{ open: number; safety: number; spot: number; deletions: number; errors: number; lr: number; lrUrgent: number; jobs: number }>(sql`
       select count(*)::int as open, (count(*) filter (where category = 'safety'))::int as safety,
         (select count(*)::int from listings where spot_check_pending) as spot,
         (select count(*)::int from deletion_requests where status = 'requested') as deletions,
         (select count(*)::int from error_events where resolved_at is null) as errors,
         (select count(*)::int from listing_reports where status = 'open') as lr,
-        (select count(*)::int from listing_reports where status = 'open' and reason in ('unsafe', 'scam', 'discrimination')) as "lrUrgent"
+        (select count(*)::int from listing_reports where status = 'open' and reason in ('unsafe', 'scam', 'discrimination')) as "lrUrgent",
+        (select count(*)::int from job_applications where status = 'new') as jobs
       from booking_issues where status = 'open'`),
   ]);
   const i = [...issues][0];
@@ -103,6 +104,7 @@ export async function attention(db: Database, now = new Date()): Promise<Attenti
     { key: "support", label: "Messages to answer", count: m.unreadSupport, href: "/admin/messages?show=unread" },
     { key: "reports", label: "Reported messages", count: m.openReports, href: "/admin/messages/reports" },
     { key: "enquiries", label: "New website enquiries", count: c.newEnquiries, href: "/admin/enquiries?status=new" },
+    { key: "careers", label: "New job applications", count: Number(i?.jobs ?? 0), href: "/admin/careers" },
     { key: "deletions", label: "Account deletion requests", count: Number(i?.deletions ?? 0), href: "/admin/deletions" },
     { key: "listingReports", label: "Other rooms reported", count: Number(i?.lr ?? 0) - Number(i?.lrUrgent ?? 0), href: "/admin/listing-reports" },
     { key: "errors", label: "Server errors to look at", count: Number(i?.errors ?? 0), href: "/admin/errors" },
@@ -122,6 +124,7 @@ export function navCounts(items: AttentionItem[]): Record<string, number> {
     "/admin/messages": sum("support", "reports"),
     "/admin/enquiries": sum("enquiries"),
     "/admin/deletions": sum("deletions"),
+    "/admin/careers": sum("careers"),
     "/admin/errors": sum("errors"),
     "/admin/listing-reports": sum("listingReports", "listingReportsUrgent"),
   };

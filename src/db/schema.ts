@@ -1631,7 +1631,7 @@ export const listingReports = pgTable(
 
 // ---- Staff permissions (D-047) ----
 // Admins can do everything. Staff only do the jobs an admin has ticked for them.
-export const staffPermission = pgEnum("staff_permission", ["hosts", "listings", "students", "money", "messages", "enquiries", "privacy", "campuses", "tech"]);
+export const staffPermission = pgEnum("staff_permission", ["hosts", "listings", "students", "money", "messages", "enquiries", "privacy", "campuses", "tech", "careers"]);
 
 export const staffPermissions = pgTable(
   "staff_permissions",
@@ -1740,4 +1740,48 @@ export const travelTimes = pgTable(
     index("travel_times_computed_idx").on(t.computedAt),
     check("travel_times_mode", sql`${t.mode} in ('walk', 'bike', 'drive', 'transit')`),
   ],
+);
+
+// Careers (D-054). Jobs are written in Admin > Careers and shown on /careers while open.
+export const jobStatus = pgEnum("job_status", ["draft", "open", "closed"]);
+export const jobPosts = pgTable(
+  "job_posts",
+  {
+    id: bigserial("id", { mode: "number" }).primaryKey(),
+    slug: text("slug").notNull().unique(),
+    title: text("title").notNull(),
+    location: text("location").notNull(),
+    workType: text("work_type").notNull(),
+    summary: text("summary").notNull(),
+    description: text("description").notNull(),
+    status: jobStatus("status").notNull().default("draft"),
+    closesOn: date("closes_on"),
+    createdBy: text("created_by").references(() => users.id, { onDelete: "set null" }),
+    createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
+    updatedAt: timestamp("updated_at", { withTimezone: true }).notNull().defaultNow(),
+  },
+  (t) => [index("job_posts_status_idx").on(t.status)],
+);
+
+// Applications for a job. The CV file is kept privately and deleted once the
+// application is decided (declined or hired) or withdrawn; the record stays.
+export const jobApplicationStatus = pgEnum("job_application_status", ["new", "reviewing", "shortlisted", "declined", "hired"]);
+export const jobApplications = pgTable(
+  "job_applications",
+  {
+    id: bigserial("id", { mode: "number" }).primaryKey(),
+    jobId: bigint("job_id", { mode: "number" }).notNull().references(() => jobPosts.id, { onDelete: "cascade" }),
+    name: text("name").notNull(),
+    email: text("email").notNull(),
+    phone: text("phone"),
+    note: text("note").notNull(),
+    cvKey: text("cv_key"),
+    cvType: text("cv_type"),
+    status: jobApplicationStatus("status").notNull().default("new"),
+    staffNote: text("staff_note"),
+    lastReplyAt: timestamp("last_reply_at", { withTimezone: true }),
+    createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
+    updatedAt: timestamp("updated_at", { withTimezone: true }).notNull().defaultNow(),
+  },
+  (t) => [index("job_applications_job_idx").on(t.jobId, t.status)],
 );

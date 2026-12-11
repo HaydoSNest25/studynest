@@ -2,6 +2,19 @@
 
 Newest first. Each entry: date, decision, who approved, why, cost.
 
+## D-054 · 11 Dec 2026 · Photos, About and Careers (Hayden asked; free Unsplash photos approved)
+- Public pages use free-licence Unsplash photos, hotlinked from images.unsplash.com as Unsplash's
+  terms require, with photographer credits on each page (`src/lib/photos.ts`). CSP img-src allows
+  images.unsplash.com on public pages only. No team page (Hayden); About covers mission and values.
+- Careers: jobs are written in Admin > Careers (new staff job "careers"), shown on /careers while
+  open and before their closing date. Anyone can apply without an account: name, email, optional
+  phone, note, CV (PDF or .docx only, checked by its bytes, 4 MB), consent tick, CAPTCHA when on,
+  bot trap and the upload rate limit. Max 2 applications per email per job per day.
+- CVs are private files (same store as other private documents), shown only to staff with the
+  careers job. The CV is deleted when an application is marked "not progressing" or "hired", or
+  when the job is deleted; the application record stays. Replies are emailed from the admin page
+  and logged; a reply is sent before the record changes, so a failed email changes nothing.
+
 ## D-053 · 11 Dec 2026 · Travel times (approved by Hayden: Google Routes, free tier only)
 - Room pages show walking, cycling, public transport and driving times to the student's campus,
   any campus, or (signed-in students) a typed address such as a placement.

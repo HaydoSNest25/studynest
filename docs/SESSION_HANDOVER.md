@@ -1,6 +1,16 @@
 # Session handover
 
-## Latest: 11 Dec 2026 evening, 6:36pm list batch A
+## Latest: 11 Dec 2026 evening, 6:36pm list batch B
+- PR 41 (batch A) merged. Hayden to run Migrate (0036-0038), enable Routes API on the server key,
+  set GOOGLE_ROUTES=on.
+- Batch B: landing page redesign with Unsplash photos, photo heroes on Students/Hosts, About page,
+  Careers (public list + job page + apply form, Admin > Careers, D-054, migration 0039), sitemap now
+  lists About/Careers/Rooms/Support and open jobs, footer links About and Careers.
+- Next: supply analytics (heat map, state/region/campus, charts, export), then batch C (staff levels,
+  task assignment, de-identified export), batch D (chat, ad slots, affiliates, reviews + references),
+  languages (Google Cloud Translation, free tier, Hayden approved).
+
+## 11 Dec 2026 evening, 6:36pm list batch A
 Calendar popover now portals to body with fixed positioning (never clipped), search bar folds to a summary
 line (`collapsible-search.tsx`) and the last search is remembered per tab (`search-memory.tsx`), one compact
 `SiteFooter` everywhere (`compact` in app shell), social links in `src/lib/company.ts` SOCIAL, pointer cursor

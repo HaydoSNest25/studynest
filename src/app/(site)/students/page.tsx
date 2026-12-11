@@ -1,5 +1,8 @@
 import type { Metadata } from "next";
-import { ButtonLink, Card, CheckList, Eyebrow, Heading, Lead, NumberedSteps, Section } from "@/components/ui";
+import { ButtonLink, Card, CheckList, Container, Eyebrow, Heading, Lead, NumberedSteps, Section } from "@/components/ui";
+import { PhotoHero } from "@/components/photo-hero";
+import { PhotoCredits } from "@/components/stock-photo";
+import { PHOTOS } from "@/lib/photos";
 
 export const metadata: Metadata = {
   title: "Student accommodation across Australia | StudyNest",
@@ -11,7 +14,7 @@ export const metadata: Metadata = {
 export default function StudentsPage() {
   return (
     <>
-      <Section tone="tint">
+      <PhotoHero photo={PHOTOS.studentDesk}>
         <Eyebrow>For students</Eyebrow>
         <Heading level={1}>A room that feels like a home, wherever you study.</Heading>
         <Lead className="mt-6">
@@ -21,7 +24,7 @@ export default function StudentsPage() {
         <div className="mt-8">
           <ButtonLink href="/sign-up">Create a free account</ButtonLink>
         </div>
-      </Section>
+      </PhotoHero>
 
       <Section>
         <div className="grid gap-6 md:grid-cols-3">
@@ -82,6 +85,7 @@ export default function StudentsPage() {
           </Card>
         </div>
       </Section>
+      <Container className="pb-8"><PhotoCredits photos={[PHOTOS.studentDesk]} /></Container>
     </>
   );
 }

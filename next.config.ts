@@ -21,7 +21,8 @@ const contentSecurityPolicy = [
   "default-src 'self'",
   `${SCRIPT_POLICY}${CAPTCHA_ORIGIN}${isDev ? " 'unsafe-eval'" : ""}`,
   "style-src 'self' 'unsafe-inline'",
-  "img-src 'self' blob: data:",
+  // Stock photos are shown straight from Unsplash's image servers, as Unsplash's terms require.
+  "img-src 'self' blob: data: https://images.unsplash.com",
   "font-src 'self'",
   "connect-src 'self'",
   `frame-src 'self'${CAPTCHA_ORIGIN}`,
