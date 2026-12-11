@@ -3,7 +3,7 @@ import Link from "next/link";
 import { Suspense } from "react";
 import { Icon } from "@/components/app/icons";
 import { Logo } from "@/components/site-header";
-import { ThemeSwitch } from "@/components/theme-switch";
+import { DisplaySettings } from "@/components/display-settings";
 import { getDb } from "@/db";
 import { attention, navCounts } from "@/modules/admin/analytics";
 import { getCurrentUser } from "@/modules/auth/server";
@@ -71,8 +71,8 @@ export default function AdminLayout({ children }: LayoutProps<"/admin">) {
         <header className="sticky top-0 z-30 flex h-16 items-center gap-4 border-b border-zinc-200/80 bg-surface px-5 sm:px-8 print:hidden">
           <QuickSearch />
           <div className="ml-auto flex items-center gap-3">
-            <div className="hidden md:block">
-              <ThemeSwitch />
+            <div className="hidden xl:block">
+              <DisplaySettings />
             </div>
             <Suspense fallback={null}>
               <Who />

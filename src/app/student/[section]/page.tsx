@@ -7,10 +7,11 @@ import { requireUser } from "@/modules/auth/server";
 import { getStudentProfile, listCampuses, STUDENT_SECTIONS, type StudentSection } from "@/modules/students/profile";
 import { STUDENT_SECTION_INFO } from "../labels";
 import { StudentSectionForm } from "./section-form";
+import { BrandLoader } from "@/components/brand-loader";
 
 export default function StudentSectionPage(props: PageProps<"/student/[section]">) {
   return (
-    <Suspense fallback={<p className="text-zinc-600">Loading…</p>}>
+    <Suspense fallback={<BrandLoader />}>
       <Content {...props} />
     </Suspense>
   );

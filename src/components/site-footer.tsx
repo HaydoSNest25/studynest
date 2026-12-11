@@ -1,6 +1,6 @@
 import Link from "next/link";
 import { Logo, NAV } from "./site-header";
-import { ThemeSwitch } from "./theme-switch";
+import { DisplaySettings } from "./display-settings";
 import { Container } from "./ui";
 
 export function SiteFooter() {
@@ -25,7 +25,7 @@ export function SiteFooter() {
       <Container>
         <div className="mt-10 flex flex-wrap items-center justify-between gap-4">
           <p className="text-xs text-zinc-500">© StudyNest. Wagga Wagga, NSW.</p>
-          <ThemeSwitch />
+          <DisplaySettings />
         </div>
       </Container>
     </footer>

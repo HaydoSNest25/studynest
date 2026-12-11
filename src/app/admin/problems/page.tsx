@@ -6,6 +6,7 @@ import { getDb } from "@/db";
 import { requireUser } from "@/modules/auth/server";
 import { ISSUE_LABEL, listIssuesForStaff } from "@/modules/stays/stays";
 import { resolveIssueAction } from "./actions";
+import { BrandLoader } from "@/components/brand-loader";
 
 const when = (d: Date) => new Intl.DateTimeFormat("en-AU", { dateStyle: "medium", timeStyle: "short", timeZone: "Australia/Sydney" }).format(d);
 
@@ -13,7 +14,7 @@ export default function ProblemsPage(props: PageProps<"/admin/problems">) {
   return (
     <>
       <PageHeader title="Problems" intro="Problems hosts and students report on a booking. Safety first: if someone may be in danger, call them and, if needed, 000. Refunds are arranged with the host in their own Stripe account." />
-      <Suspense fallback={<p className="text-zinc-600">Loading…</p>}>
+      <Suspense fallback={<BrandLoader />}>
         <List {...props} />
       </Suspense>
     </>

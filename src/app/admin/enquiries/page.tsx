@@ -5,11 +5,12 @@ import { listEnquiries, type EnquiryStatus } from "@/modules/admin/admin";
 import { requireUser } from "@/modules/auth/server";
 import { AdminPage, Badge, sydney, Tab } from "../ui";
 import { STATUS_LABELS, TOPIC_LABELS } from "./labels";
+import { BrandLoader } from "@/components/brand-loader";
 
 export default function EnquiriesPage({ searchParams }: PageProps<"/admin/enquiries">) {
   return (
     <AdminPage title="Enquiries">
-      <Suspense fallback={<p className="text-zinc-600">Loading…</p>}>
+      <Suspense fallback={<BrandLoader />}>
         <Inbox searchParams={searchParams} />
       </Suspense>
     </AdminPage>

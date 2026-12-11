@@ -5,12 +5,13 @@ import { getDb } from "@/db";
 import { requireUser } from "@/modules/auth/server";
 import { listBookingsForStaff } from "@/modules/bookings/bookings";
 import { finishStays } from "@/modules/stays/stays";
+import { BrandLoader } from "@/components/brand-loader";
 
 export default function AdminBookingsPage() {
   return (
     <>
       <PageHeader title="Bookings" intro="Every booking, newest stay first. Short stays show their NSW short-term rental registration on the booking page." />
-      <Suspense fallback={<p className="text-zinc-600">Loading…</p>}>
+      <Suspense fallback={<BrandLoader />}>
         <List />
       </Suspense>
     </>

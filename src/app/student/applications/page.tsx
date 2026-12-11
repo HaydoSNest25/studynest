@@ -9,6 +9,7 @@ import { listForStudent, STATUS_LABEL, UNDECIDED } from "@/modules/applications/
 import { agreementForApplication } from "@/modules/agreements/agreements";
 import { requireUser } from "@/modules/auth/server";
 import { withdrawApplicationAction } from "./actions";
+import { BrandLoader } from "@/components/brand-loader";
 
 const shortDate = (iso: string) => new Intl.DateTimeFormat("en-AU", { day: "numeric", month: "short", year: "numeric", timeZone: "UTC" }).format(new Date(`${iso}T00:00:00Z`));
 
@@ -16,7 +17,7 @@ export default function ApplicationsPage(props: PageProps<"/student/applications
   return (
     <>
       <PageHeader title="Your applications" intro="Rooms you've applied for. Hosts see your profile, your Student verified badge and whether the rent fits what you can afford. Never your documents or income." />
-      <Suspense fallback={<p className="text-zinc-600">Loading…</p>}>
+      <Suspense fallback={<BrandLoader />}>
         <List {...props} />
       </Suspense>
     </>

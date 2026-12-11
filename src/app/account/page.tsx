@@ -15,6 +15,7 @@ import { openRequestFor } from "@/modules/accounts/deletion";
 import { users } from "@/db/schema";
 import { eq } from "drizzle-orm";
 import { nameLocked } from "@/modules/auth/account";
+import { BrandLoader } from "@/components/brand-loader";
 
 export const metadata: Metadata = { title: "Your account · StudyNest" };
 
@@ -22,7 +23,7 @@ const roleNames: Record<Role, string> = { student: "Student", host: "Host", staf
 
 export default function AccountPage({ searchParams }: PageProps<"/account">) {
   return (
-    <Suspense fallback={<p className="text-zinc-600">Loading…</p>}>
+    <Suspense fallback={<BrandLoader />}>
       <Details searchParams={searchParams} />
     </Suspense>
   );

@@ -10,6 +10,7 @@ import { EmailCodes, TextCodes } from "./other-steps";
 import { getDb } from "@/db";
 import { maskEmail, methodsFor } from "@/modules/auth/second-step";
 import { smsSender } from "@/modules/sms/server";
+import { BrandLoader } from "@/components/brand-loader";
 
 export const metadata: Metadata = { title: "Sign-in security · StudyNest" };
 
@@ -19,7 +20,7 @@ export default function SecurityPage() {
       <Link href="/account" className="text-sm font-medium text-brand-700 hover:underline">← Your account</Link>
       <div className="mt-3" />
       <PageHeader title="Sign-in security" intro="A second step at sign-in keeps your account safe even if your password leaks. Turn on one or more." />
-      <Suspense fallback={<p className="text-sm text-zinc-600">Loading…</p>}>
+      <Suspense fallback={<BrandLoader />}>
         <Settings />
       </Suspense>
     </>

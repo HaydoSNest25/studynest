@@ -5,6 +5,7 @@ import type { Role } from "@/modules/auth/roles";
 import { requireUser } from "@/modules/auth/server";
 import { updateRole, updateUserStatus } from "../actions";
 import { AdminPage, Badge, Notice, SmallButton, sydney } from "../ui";
+import { BrandLoader } from "@/components/brand-loader";
 
 const ROLES: Role[] = ["student", "host", "staff", "admin"];
 const ROLE_LABELS: Record<Role, string> = { student: "Student", host: "Host", staff: "Staff", admin: "Admin" };
@@ -12,7 +13,7 @@ const ROLE_LABELS: Record<Role, string> = { student: "Student", host: "Host", st
 export default function UsersPage(props: PageProps<"/admin/users">) {
   return (
     <AdminPage title="Users">
-      <Suspense fallback={<p className="text-zinc-600">Loading…</p>}>
+      <Suspense fallback={<BrandLoader />}>
         <Users {...props} />
       </Suspense>
     </AdminPage>

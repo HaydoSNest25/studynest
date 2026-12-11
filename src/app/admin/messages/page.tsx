@@ -4,6 +4,7 @@ import { getDb } from "@/db";
 import { requireUser } from "@/modules/auth/server";
 import { listSupportConversations, messagingCounts } from "@/modules/messaging/messaging";
 import { AdminPage, Badge, sydney, Tab } from "../ui";
+import { BrandLoader } from "@/components/brand-loader";
 
 const FILTERS = { open: "Open", unread: "Needs a reply", closed: "Closed" } as const;
 type Filter = keyof typeof FILTERS;
@@ -11,7 +12,7 @@ type Filter = keyof typeof FILTERS;
 export default function MessagesPage(props: PageProps<"/admin/messages">) {
   return (
     <AdminPage title="Messages">
-      <Suspense fallback={<p className="text-zinc-600">Loading…</p>}>
+      <Suspense fallback={<BrandLoader />}>
         <Inbox {...props} />
       </Suspense>
     </AdminPage>

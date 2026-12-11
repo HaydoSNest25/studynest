@@ -5,6 +5,7 @@ import { getDb } from "@/db";
 import { openDeletionRequests } from "@/modules/accounts/deletion";
 import { requireUser } from "@/modules/auth/server";
 import { completeDeletionAction, refuseDeletionAction } from "./actions";
+import { BrandLoader } from "@/components/brand-loader";
 
 const when = (d: Date) => new Intl.DateTimeFormat("en-AU", { dateStyle: "medium", timeZone: "Australia/Sydney" }).format(d);
 const DAY = 86_400_000;
@@ -18,7 +19,7 @@ export default function DeletionsPage(props: PageProps<"/admin/deletions">) {
         title="Deletion requests"
         intro="People who asked for their account to be deleted. Action each within 30 days. Deleting removes their details, photos, documents and sign-ins. Bookings, payments, agreements, reviews and messages stay as records with the name removed."
       />
-      <Suspense fallback={<p className="text-zinc-600">Loading…</p>}>
+      <Suspense fallback={<BrandLoader />}>
         <List {...props} />
       </Suspense>
     </>

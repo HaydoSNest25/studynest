@@ -5,11 +5,12 @@ import { requireUser } from "@/modules/auth/server";
 import { listOpenReports } from "@/modules/messaging/messaging";
 import { AdminPage, Badge, Notice, SmallButton, sydney } from "../../ui";
 import { decideReport } from "../actions";
+import { BrandLoader } from "@/components/brand-loader";
 
 export default function ReportsPage(props: PageProps<"/admin/messages/reports">) {
   return (
     <AdminPage title="Reported messages" actions={<Link href="/admin/messages" className="text-sm text-brand-700 underline">All messages</Link>}>
-      <Suspense fallback={<p className="text-zinc-600">Loading…</p>}>
+      <Suspense fallback={<BrandLoader />}>
         <Reports {...props} />
       </Suspense>
     </AdminPage>

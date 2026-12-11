@@ -17,6 +17,7 @@ import { STUDENT_SECTION_INFO, STUDY_TYPES } from "./labels";
 import { ProfilePhotoUploader } from "@/components/photos/profile-photo-uploader";
 import { photoStore } from "@/modules/photos/store";
 import { deleteStudentPhoto, uploadStudentPhoto } from "./actions";
+import { BrandLoader } from "@/components/brand-loader";
 
 const longDate = (iso: string) => new Intl.DateTimeFormat("en-AU", { day: "numeric", month: "long", year: "numeric", timeZone: "UTC" }).format(new Date(`${iso}T00:00:00Z`));
 
@@ -24,7 +25,7 @@ const ICONS: Record<StudentSection, IconName> = { about: "user", study: "sparkle
 
 export default function StudentHome(props: PageProps<"/student">) {
   return (
-    <Suspense fallback={<p className="text-zinc-600">Loading…</p>}>
+    <Suspense fallback={<BrandLoader />}>
       <Overview {...props} />
     </Suspense>
   );

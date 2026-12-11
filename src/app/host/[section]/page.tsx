@@ -9,10 +9,11 @@ import { ProofDocuments } from "../proofs/documents";
 import { SECTION_INFO } from "../labels";
 import { yesNoValue } from "@/components/fields";
 import { SectionForm } from "./section-form";
+import { BrandLoader } from "@/components/brand-loader";
 
 export default function SectionPage(props: PageProps<"/host/[section]">) {
   return (
-    <Suspense fallback={<p className="text-zinc-600">Loading…</p>}>
+    <Suspense fallback={<BrandLoader />}>
       <Content {...props} />
     </Suspense>
   );

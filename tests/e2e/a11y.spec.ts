@@ -90,3 +90,22 @@ for (const scheme of ["light", "dark"] as const) {
     expect(found).toEqual([]);
   });
 }
+
+// Text size and high contrast (D-036): the switches work, survive a reload, and the
+// page still passes checks with them on, in light and dark.
+for (const scheme of ["light", "dark"] as const) {
+  test(`large text and high contrast pass accessibility checks (${scheme})`, async ({ page }) => {
+    await page.emulateMedia({ colorScheme: scheme, reducedMotion: "reduce" });
+    await page.goto("/");
+    const footer = page.getByRole("contentinfo");
+    await footer.getByRole("button", { name: "Largest text" }).click();
+    await footer.getByRole("button", { name: "High contrast" }).click();
+    await page.reload();
+    await expect(page.locator("html")).toHaveAttribute("data-text", "larger");
+    await expect(page.locator("html")).toHaveAttribute("data-contrast", "more");
+    await expect(page.getByRole("contentinfo").getByRole("button", { name: "High contrast" })).toHaveAttribute("aria-pressed", "true");
+    const found = [];
+    for (const path of ["/", "/rooms", "/sign-up", "/contact"]) found.push(...(await audit(page, path)));
+    expect(found).toEqual([]);
+  });
+}

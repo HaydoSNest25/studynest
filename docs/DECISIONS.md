@@ -2,6 +2,25 @@
 
 Newest first. Each entry: date, decision, who approved, why, cost.
 
+## D-037 · 11 Dec 2026 · Logo loading screen (Hayden asked)
+- While a page loads, people see the StudyNest mark centred with a teal shimmer sweeping across
+  it (`src/components/brand-loader.tsx`, CSS mask over a moving gradient, no JavaScript). It
+  replaces the plain "Loading…" text on 33 pages and stays still for people who ask their device
+  for less motion. Screen readers hear "Loading…".
+
+## D-036 · 11 Dec 2026 · Text size, high contrast and a lighter site (Hayden asked)
+- Footer (public, signed-in and admin) has Text size (A, A+, A++ = 100/112.5/125%), a High
+  contrast switch and the colour theme. Choices stay on the device; high contrast also follows
+  the device's "more contrast" setting. Darker greys, underlined links in text, thicker focus ring.
+  Axe checks pass with large text and high contrast on, in light and dark.
+- Speed: a client form imported a module that pulled the whole database schema into the browser.
+  Fixed (section lists moved to `sections.ts` files); browser code went from 1.6 MB to 1.0 MB
+  before compression. `src/app/client-bundle.test.ts` now fails if any browser file reaches
+  database code again.
+- The before-paint scripts (theme, text size, contrast) live in a plain module,
+  `src/components/display-scripts.ts`: imported from a client file, joining them rendered an
+  error stub instead of the script.
+
 ## D-035 · 11 Dec 2026 · Reminder emails and a daily job (Hayden asked for email alerts)
 - Already sent as things happen: new messages, applications, offers, signed agreements, rent
   paid, decisions, sign-in codes, account changes.

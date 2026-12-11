@@ -6,7 +6,7 @@ import { getDb } from "@/db";
 import { getCurrentUser } from "@/modules/auth/server";
 import { unreadCount } from "@/modules/messaging/messaging";
 import { Logo } from "../site-header";
-import { ThemeSwitch } from "../theme-switch";
+import { DisplaySettings } from "../display-settings";
 import { Container } from "../ui";
 import { Icon, type IconName } from "./icons";
 import { NavLink } from "./nav-link";
@@ -117,7 +117,7 @@ export function AppShell({ children, width = "max-w-4xl" }: { children: ReactNod
               <Link href="/faq" className="hover:text-brand-700">FAQ</Link>
               <Link href="/contact" className="hover:text-brand-700">Contact us</Link>
             </nav>
-            <ThemeSwitch />
+            <DisplaySettings />
           </div>
         </Container>
       </footer>

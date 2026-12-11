@@ -14,6 +14,7 @@ import { ACCOMMODATION_TYPES, BATHROOM, FURNISHING, KITCHEN, LISTING_STATUS, PAR
 import { finishSpotCheckAction, reviewListingApplication, spotCheckChangesAction } from "../../actions";
 import { autoApprovalChecks } from "@/modules/listings/auto-approve";
 import { AdminPage, Badge, Notice, sydney } from "../../ui";
+import { BrandLoader } from "@/components/brand-loader";
 
 const yesNo = (v: boolean | null | undefined) => (v == null ? "—" : v ? "Yes" : "No");
 const box = "rounded-xl border border-zinc-200 bg-surface p-6";
@@ -30,7 +31,7 @@ function Item({ label, children }: { label: string; children: ReactNode }) {
 export default function ListingReviewPage(props: PageProps<"/admin/listings/[id]">) {
   return (
     <AdminPage title="Listing" actions={<Link href="/admin/listings" className="text-sm text-brand-700 underline">Back to listings</Link>}>
-      <Suspense fallback={<p className="text-zinc-600">Loading…</p>}>
+      <Suspense fallback={<BrandLoader />}>
         <Detail {...props} />
       </Suspense>
     </AdminPage>

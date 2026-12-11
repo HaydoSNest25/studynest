@@ -6,9 +6,8 @@ import { useEffect, useState } from "react";
 // (localStorage), never sent to us. THEME_SCRIPT applies it before the page
 // paints, so there is no flash of the wrong colours.
 type Theme = "system" | "light" | "dark";
-const KEY = "studynest-theme";
 
-export const THEME_SCRIPT = `try{var t=localStorage.getItem("${KEY}");if(t==="light"||t==="dark")document.documentElement.dataset.theme=t}catch(e){}`;
+import { THEME_KEY as KEY } from "./display-scripts";
 
 function apply(theme: Theme) {
   const root = document.documentElement;

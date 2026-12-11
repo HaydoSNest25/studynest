@@ -7,11 +7,12 @@ import { requireUser } from "@/modules/auth/server";
 import { updateEnquiryStatus } from "../../actions";
 import { AdminPage, Badge, Notice, SmallButton, sydney } from "../../ui";
 import { STATUS_LABELS, TOPIC_LABELS } from "../labels";
+import { BrandLoader } from "@/components/brand-loader";
 
 export default function EnquiryPage(props: PageProps<"/admin/enquiries/[id]">) {
   return (
     <AdminPage title="Enquiry" actions={<Link href="/admin/enquiries" className="text-sm text-brand-700 underline">Back to inbox</Link>}>
-      <Suspense fallback={<p className="text-zinc-600">Loading…</p>}>
+      <Suspense fallback={<BrandLoader />}>
         <Detail {...props} />
       </Suspense>
     </AdminPage>
