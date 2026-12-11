@@ -19,6 +19,8 @@ import { earliestNoticeEnd, finishStays, ISSUE_LABEL, issuesForBooking, reviewOp
 import { getPaymentDetails, methodsAvailable, METHOD_LABEL } from "@/modules/bookings/offline";
 import { answerer, changesForBooking } from "@/modules/bookings/rates";
 import { answerChangeAction, confirmReceivedAction, proposeFeeAction, proposeRentAction, saysPaidAction, setMethodAction, withdrawChangeAction } from "../actions";
+import { logRepairAction, updateRepairAction } from "../maintenance-actions";
+import { CATEGORY_LABEL, requestsForBooking, responseTimes, STATUS_LABEL as REPAIR_STATUS, URGENCY_HINT, URGENCY_LABEL } from "@/modules/maintenance/maintenance";
 import { cancelBookingAction, checkPaymentAction, giveNoticeAction, raiseIssueAction, reviewAction, setPayerAction } from "../actions";
 
 const field = "block w-full max-w-sm rounded-md border border-zinc-300 bg-surface px-3 py-2";
@@ -52,6 +54,7 @@ async function BookingView({ params, searchParams }: PageProps<"/bookings/[id]">
   const mine = myReviews.find((r) => r.authorRole === side);
   const theirs = myReviews.find((r) => r.authorRole !== side && r.publishAfter <= new Date() && !r.hiddenAt);
   const issues = await issuesForBooking(getDb(), me, b.id);
+  const repairs = await requestsForBooking(getDb(), me, b.id);
   const canNotice = side && b.status === "confirmed" && b.plan === "weekly" && !b.noticeAt && b.endsOn > today;
   const earliest = earliestNoticeEnd(b, noticeWeeks, today);
   const details = role === "host" ? null : await getPaymentDetails(getDb(), b.hostId);
@@ -82,6 +85,8 @@ async function BookingView({ params, searchParams }: PageProps<"/bookings/[id]">
         {q.notice && <Alert tone="info">Notice given. The stay now ends on {longDate(b.endsOn)}, and later rent has been cancelled. We&apos;ve emailed the other person.</Alert>}
         {q.cancelled && <Alert tone="info">Booking cancelled. Nothing was charged.</Alert>}
         {q.reviewed && <Alert tone="info">Thanks for your review. It will show once the other person has reviewed too, or 14 days after the stay.</Alert>}
+        {q.repair && <Alert tone="info">Repair logged and sent to your host. They arrange and pay for repairs. If anyone is in danger, call 000.</Alert>}
+        {q.repaired && <Alert tone="info">Status updated. We&apos;ve let the student know.</Alert>}
         {q.problem && <Alert tone="info">Thanks for telling us. Our team will be in touch. If anyone is in danger, call 000.</Alert>}
       </div>
 
@@ -338,10 +343,90 @@ async function BookingView({ params, searchParams }: PageProps<"/bookings/[id]">
         </section>
       )}
 
+      {(repairs.length > 0 || (side === "student" && b.status === "confirmed")) && (
+        <section id="repairs" aria-labelledby="repairs-title" className="mt-6 rounded-2xl border border-zinc-200 bg-surface p-6 shadow-sm">
+          <h2 id="repairs-title" className="mb-1 text-lg font-semibold">Repairs and maintenance</h2>
+          <p className="mb-4 text-sm text-zinc-600">
+            {side === "host"
+              ? "Your student logs repairs here. You arrange and pay for them, and update the status so they know where it's at. StudyNest can see these requests but doesn't manage repairs."
+              : "Repairs are your host's responsibility. Log it here so your host has it in writing and can keep you updated. StudyNest can see these requests but isn't a property manager and doesn't arrange repairs."}
+            {" "}<strong>For gas leaks, fire or danger, call 000 first.</strong>
+          </p>
+          {side === "student" && b.status === "confirmed" && (
+            <form action={logRepairAction} className="mb-5 space-y-3">
+              <input type="hidden" name="bookingId" value={b.id} />
+              <div className="grid gap-3 sm:grid-cols-2">
+                <label className="block">
+                  <span className="mb-1 block text-sm font-medium">What needs fixing?</span>
+                  <select name="category" required defaultValue="" className={field}>
+                    <option value="" disabled>Choose one</option>
+                    {Object.entries(CATEGORY_LABEL).map(([k, v]) => <option key={k} value={k}>{v}</option>)}
+                  </select>
+                </label>
+                <fieldset>
+                  <legend className="mb-1 block text-sm font-medium">How urgent?</legend>
+                  <div className="space-y-1">
+                    {(Object.keys(URGENCY_LABEL) as (keyof typeof URGENCY_LABEL)[]).map((k) => (
+                      <label key={k} className="flex items-start gap-2 text-sm">
+                        <input type="radio" name="urgency" value={k} required className="mt-1" />
+                        <span><span className="font-medium">{URGENCY_LABEL[k]}</span> <span className="text-zinc-600">· {URGENCY_HINT[k]}</span></span>
+                      </label>
+                    ))}
+                  </div>
+                </fieldset>
+              </div>
+              <label className="block">
+                <span className="mb-1 block text-sm font-medium">Describe the problem</span>
+                <textarea name="description" required minLength={10} maxLength={2000} rows={3} className="block w-full rounded-md border border-zinc-300 bg-surface px-3 py-2" />
+              </label>
+              <button type="submit" className="rounded-md bg-brand-600 px-4 py-2 font-semibold text-white hover:bg-brand-700">Send to my host</button>
+            </form>
+          )}
+          {repairs.length > 0 && (
+            <ul className="space-y-3">
+              {repairs.map((r) => {
+                const t = responseTimes(r);
+                return (
+                  <li key={r.id} className="rounded-xl p-4 text-sm ring-1 ring-zinc-200">
+                    <div className="flex flex-wrap items-center gap-2">
+                      <p className="font-medium">{CATEGORY_LABEL[r.category]}</p>
+                      <span className={`rounded-full px-2 py-0.5 text-xs font-semibold ${r.urgency === "urgent" ? "bg-red-50 text-red-800 ring-1 ring-red-200" : "bg-zinc-100 text-zinc-700"}`}>{URGENCY_LABEL[r.urgency]}</span>
+                      <span className={`rounded-full px-2 py-0.5 text-xs font-semibold ${r.status === "resolved" ? "bg-emerald-50 text-emerald-800 ring-1 ring-emerald-200" : "bg-brand-50 text-brand-800 ring-1 ring-brand-200"}`}>{REPAIR_STATUS[r.status]}</span>
+                      <span className="text-xs text-zinc-600">Logged {r.createdAt.toLocaleDateString("en-AU", { day: "numeric", month: "short", timeZone: "Australia/Sydney" })}{t.toFix !== null ? ` · fixed in ${t.toFix} days` : ""}</span>
+                    </div>
+                    <p className="mt-2 whitespace-pre-wrap text-zinc-700">{r.description}</p>
+                    {r.hostNote && <p className="mt-2 text-zinc-700"><span className="font-medium">Host:</span> {r.hostNote}</p>}
+                    {side === "host" && r.status !== "resolved" && (
+                      <form action={updateRepairAction} className="mt-3 flex flex-wrap items-end gap-2">
+                        <input type="hidden" name="bookingId" value={b.id} />
+                        <input type="hidden" name="requestId" value={r.id} />
+                        <label className="block">
+                          <span className="mb-1 block text-xs font-medium">Status</span>
+                          <select name="status" required defaultValue={r.status === "open" ? "acknowledged" : r.status === "acknowledged" ? "in_progress" : "resolved"} className={field}>
+                            {r.status === "open" && <option value="acknowledged">I&apos;ve seen it</option>}
+                            {r.status !== "in_progress" && <option value="in_progress">Being fixed</option>}
+                            <option value="resolved">Fixed</option>
+                          </select>
+                        </label>
+                        <label className="block min-w-48 flex-1">
+                          <span className="mb-1 block text-xs font-medium">Note for the student (optional)</span>
+                          <input name="note" maxLength={1000} className={field} />
+                        </label>
+                        <button type="submit" className="rounded-md border border-zinc-300 px-3 py-2 font-semibold hover:bg-zinc-50">Update</button>
+                      </form>
+                    )}
+                  </li>
+                );
+              })}
+            </ul>
+          )}
+        </section>
+      )}
+
       {side && (
         <section id="problem" aria-labelledby="problem-title" className="mt-6 rounded-2xl border border-zinc-200 bg-surface p-6 shadow-sm">
           <h2 id="problem-title" className="mb-1 text-lg font-semibold">Report a problem</h2>
-          <p className="mb-4 text-sm text-zinc-600">Tell our team about anything that needs help: payments, the room, behaviour or safety. <strong>If anyone is in danger, call 000 first.</strong></p>
+          <p className="mb-4 text-sm text-zinc-600">Tell our team about payments, behaviour, safety or a listing that isn&apos;t as described. Repairs go to the host under Repairs and maintenance. <strong>If anyone is in danger, call 000 first.</strong></p>
           <form action={raiseIssueAction} className="space-y-3">
             <input type="hidden" name="bookingId" value={b.id} />
             <label className="block">

@@ -2,6 +2,37 @@
 
 Newest first. Each entry: date, decision, who approved, why, cost.
 
+## D-052 · 11 Dec 2026 · Structured house rules and curfews (Hayden asked)
+- Listings can set quiet hours, a guests rule and, for a room in the host's own home only, a
+  curfew of 9pm or later (up to 2am). Granny flats and self-contained places are usually
+  tenancies, where a landlord can't control when a tenant comes and goes, so curfews are refused
+  there (form and database check). Hosts are told strict curfews put adult students off.
+- All rules show on the listing before anyone applies and are written into the agreement.
+- On the lawyer list: confirm curfew wording for lodgers in each state.
+
+## D-051 · 11 Dec 2026 · Price check (Hayden asked, "like car sales")
+- Compares a room's weekly rent with approved StudyNest rooms of the same type and bills setup:
+  same town first, widening to the state, then Australia, needing at least 5 similar rooms. If
+  there aren't 5, it says so rather than guess.
+- Good price = at or below the 25th percentile, Fair = up to the 75th, Above average = over it.
+  The room page shows the range, the middle price, the percentile and how common an own
+  bathroom, furniture and parking are among similar rooms. Cards show the badge only.
+- Guidance only, never a valuation; hosts set their own prices. `src/modules/pricing/price-check.ts`.
+
+## D-050 · 11 Dec 2026 · Marketplace, not property manager (Hayden)
+- Slogan "Search. Match. Move In." used across the site. Copy now says StudyNest is a marketplace:
+  hosts choose their students and handle the home and repairs; StudyNest provides search,
+  matching, checks, agreements and payments. FAQ explains who fixes things and that approval is
+  the host's call. The fee is called the "service fee" in public copy (setting key unchanged).
+
+## D-049 · 11 Dec 2026 · Maintenance requests (Hayden asked)
+- Students on a confirmed stay log repairs (category, urgency, description) on the booking. The
+  host is emailed (urgent flagged) and moves the request forward: seen, being fixed, fixed, with a
+  note the student is emailed. Requests never move backwards.
+- StudyNest staff see all requests at Admin > Repairs (view only) with host response and fix
+  times, for accountability only. There is no staff action and no work-queue count on purpose:
+  managing repairs would make StudyNest a property manager. Rate limit 10 a day. Migration 0036.
+
 ## D-048 · 11 Dec 2026 · Security monitor and address blocking (Hayden asked)
 - `security_events` records failed sign-ins (with a one-way fingerprint of the email, never the
   email), wrong sign-in codes, rate-limit refusals, refused staff actions, blocked addresses trying

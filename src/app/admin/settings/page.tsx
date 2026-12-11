@@ -13,7 +13,7 @@ import { aud } from "@/components/rooms/labels";
 import { featuredPriceHistory, featuredWeekPrice } from "@/modules/featured/featured";
 import { updateFeaturedPrice } from "../marketplace-actions";
 
-const LABELS = { management_fee_bps: "Management fee", gst_rate_bps: "GST rate" } as const;
+const LABELS = { management_fee_bps: "Service fee", gst_rate_bps: "GST rate" } as const;
 const pct = (bps: number) => `${(bps / 100).toFixed(bps % 100 ? 2 : 0)}%`;
 const field = "mt-1 block w-full rounded-lg border border-zinc-300 bg-surface px-3 py-2 font-normal outline-none focus:border-brand-600 focus:ring-2 focus:ring-brand-600/30";
 
@@ -43,7 +43,7 @@ async function Settings({ searchParams }: PageProps<"/admin/settings">) {
   const fee = current("management_fee_bps");
   const gst = current("gst_rate_bps");
   const tiles: { label: string; value: string; note: string; href: string; icon: IconName }[] = [
-    { label: "Management fee", value: fee ? pct(fee.valueBps) : "Not set", note: "Including GST, taken from rent", href: "#fees", icon: "wallet" },
+    { label: "Service fee", value: fee ? pct(fee.valueBps) : "Not set", note: "Including GST, taken from rent", href: "#fees", icon: "wallet" },
     { label: "GST rate", value: gst ? pct(gst.valueBps) : "Not set", note: gstRegistered ? "Registered for GST" : "Not registered for GST", href: "#gst", icon: "receipt" },
     { label: "Featured rooms", value: featuredPrice ? `${aud(featuredPrice)}/wk` : "Off", note: featuredPrice ? "Paid placement in search" : "Set a price to switch on", href: "#featured", icon: "star" },
     { label: "Places per host", value: String(roomLimit), note: "Boarding house threshold", href: "#places", icon: "home" },
@@ -78,7 +78,7 @@ async function Settings({ searchParams }: PageProps<"/admin/settings">) {
       <h2 className="mb-3 text-xs font-semibold tracking-wider text-zinc-500 uppercase">Money</h2>
       <div className="mb-10 grid gap-6 lg:grid-cols-2">
       <section id="fees" className={card}>
-        <h3 className="mb-1 text-lg font-bold">Management fee and GST rate</h3>
+        <h3 className="mb-1 text-lg font-bold">Service fee and GST rate</h3>
         <p className="mb-4 text-sm text-zinc-600">
           Changes start at midnight Sydney time on the date you choose. They can&apos;t be undone or backdated, only replaced by a newer change.
         </p>
@@ -86,7 +86,7 @@ async function Settings({ searchParams }: PageProps<"/admin/settings">) {
           <label className="block">
             <span className="mb-1 block text-sm font-medium">Setting</span>
             <select name="key" className={field} defaultValue="management_fee_bps">
-              <option value="management_fee_bps">Management fee (incl. GST)</option>
+              <option value="management_fee_bps">Service fee (incl. GST)</option>
               <option value="gst_rate_bps">GST rate</option>
             </select>
           </label>

@@ -187,7 +187,7 @@ export async function hideReview(db: Database, staff: Viewer, input: z.infer<typ
 
 export const ISSUE_LABEL = {
   payment: "Rent or payments",
-  condition: "The room or home (repairs, cleanliness, not as listed)",
+  condition: "The room or home isn't as listed",
   behaviour: "How someone is behaving",
   safety: "Safety",
   other: "Something else",

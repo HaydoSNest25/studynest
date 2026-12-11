@@ -2,6 +2,7 @@
 // Only "live" rooms are ever shown: the listing is approved, the host is approved,
 // and the host has a current clear police check (D-012, D-044). Students
 // see the suburb, town and an approximate area, never the street address.
+import { priceCheck, pricePool, type PriceBand } from "@/modules/pricing/price-check";
 import { and, asc, desc, eq, gte, inArray, isNull, lte, ne, or, sql } from "drizzle-orm";
 import { z } from "zod";
 import type { Database } from "@/db/client";
@@ -222,7 +223,11 @@ export type SearchResult = {
   listing: Listing;
   hostFirstName: string | null;
   coverPhotoId: number | null;
+  /** Up to the first 3 photos, for the card's quick carousel. */
+  previewPhotoIds: number[];
   photoCount: number;
+  /** Price check band (D-051), when there are enough similar rooms to compare. */
+  priceBand: PriceBand | null;
   distanceKm: number | null;
   match: MatchResult | null;
   saved: boolean;
@@ -277,14 +282,18 @@ export async function searchListings(
     : new Set<number>();
 
   const campus = f.campus ? (opts.campus?.id === f.campus ? opts.campus : ((await db.select().from(campuses).where(and(eq(campuses.id, f.campus), eq(campuses.active, true))))[0] ?? null)) : null;
+  const pool = live.length ? await pricePool(db) : [];
   const results: SearchResult[] = live.map((r) => {
+    const check = priceCheck(r.listing, pool);
     const mine = photos.filter((p) => p.listingId === r.listing.id);
     const distance = campusDistanceKm(r.listing, campus);
     return {
       listing: r.listing,
       hostFirstName: r.hostFirstName,
       coverPhotoId: mine[0]?.id ?? null,
+      previewPhotoIds: mine.slice(0, 3).map((p) => p.id),
       photoCount: mine.length,
+      priceBand: check.ok ? check.band : null,
       distanceKm: distance,
       match: matchListing(opts.student ?? null, r.listing, distance),
       saved: savedIds.has(r.listing.id),

@@ -3,7 +3,7 @@ import { ButtonLink, Eyebrow, Heading, Lead, Section } from "@/components/ui";
 
 export const metadata: Metadata = {
   title: "Frequently asked questions | StudyNest",
-  description: "Answers for hosts and students about StudyNest's managed student accommodation across Australia.",
+  description: "Answers for hosts and students about StudyNest, the student accommodation marketplace across Australia.",
   alternates: { canonical: "/faq" },
 };
 
@@ -11,10 +11,11 @@ const groups: { title: string; items: { q: string; a: string }[] }[] = [
   {
     title: "For hosts",
     items: [
-      { q: "How much does it cost to list my room?", a: "Nothing. Registering and listing are free. StudyNest earns a management fee only when rent is successfully paid. The current fee is shown in the earnings calculator on the Become a host page." },
-      { q: "Who decides which student stays with me?", a: "You do. We suggest students who suit your household, and you can ask questions before saying yes." },
-      { q: "How do I get paid?", a: "Students pay rent through StudyNest, and we pay you on a regular schedule after the management fee. You don't need to collect money yourself." },
-      { q: "What if something goes wrong?", a: "Contact StudyNest. We help with problems early, from small misunderstandings to ending an arrangement properly if it isn't working." },
+      { q: "How much does it cost to list my room?", a: "Nothing. Registering and listing are free. StudyNest earns a service fee only when rent is paid. The current fee is shown in the earnings calculator on the Become a host page." },
+      { q: "Who decides which student stays with me?", a: "You do. Students apply, you see how well they fit and whether the rent is covered, and you decide who to offer the room to. StudyNest never chooses for you." },
+      { q: "How do I get paid?", a: "Students pay rent online into your own Stripe account, and StudyNest's service fee is taken on the way. Bank transfer and Centrepay can go straight to you." },
+      { q: "What if something goes wrong?", a: "Talk to your student first. If you can't sort it out, or anyone feels unsafe, report it in StudyNest and our team will help. We can explain options and step in on safety, scams and disputes, but we don't manage your property." },
+      { q: "Is StudyNest my property manager?", a: "No. StudyNest is a marketplace, not a property manager or real estate agent. You look after your home, repairs and house rules, and the agreement is between you and your student." },
       { q: "Do I need to declare the income?", a: "Hosting income may need to be declared for tax. Every situation is different, so please check with your accountant or the ATO." },
     ],
   },
@@ -22,9 +23,10 @@ const groups: { title: string; items: { q: string; a: string }[] }[] = [
     title: "For students",
     items: [
       { q: "Where is StudyNest available?", a: "We're launching across Australia in 2027, starting in towns with universities, TAFE campuses and placement providers." },
-      { q: "Do I need a rental history?", a: "No. Many students are renting for the first time. We look at the whole picture, not just past rentals." },
-      { q: "How do I pay rent?", a: "Through StudyNest, on the schedule in your agreement. You'll always know what you're paying and when." },
-      { q: "Who do I talk to if I have a problem?", a: "StudyNest. Supporting students during their stay is a core part of what we do." },
+      { q: "Do I need a rental history?", a: "No, StudyNest doesn't require one, and many students are renting for the first time. Each host decides who to offer their room to, so a host may still ask about references or past rentals." },
+      { q: "How do I pay rent?", a: "Online through StudyNest, on the schedule in your agreement, or by bank transfer or Centrepay if your host offers it. You'll always know what you're paying and when." },
+      { q: "Who fixes things if something breaks?", a: "Your host. Repairs and maintenance are the host's job. Raise a maintenance request from your booking in StudyNest: it goes to your host and keeps a dated record. If it's urgent or unsafe, call your host too, and 000 in an emergency." },
+      { q: "Who do I talk to if I have a problem?", a: "For the room and the home, your host. For anything that isn't right between you and your host, a safety concern or a suspected scam, report it in StudyNest or press Message us and our team will help." },
     ],
   },
   {

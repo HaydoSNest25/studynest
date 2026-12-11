@@ -471,6 +471,11 @@ export const listings = pgTable(
     petsAllowed: boolean("pets_allowed"),
     smokingAllowed: boolean("smoking_allowed"),
     houseRules: text("house_rules"),
+    // Structured house rules (D-052). Times are "HH:MM", 24-hour. Curfew only for rooms in the host's home.
+    quietFrom: text("quiet_from"),
+    quietTo: text("quiet_to"),
+    guests: text("guests"),
+    curfew: text("curfew"),
     accessibility: text("accessibility"),
     accessFeatures: accessFeature("access_features").array(),
     nearby: text("nearby"),
@@ -497,6 +502,9 @@ export const listings = pgTable(
   },
   (t) => [
     index("listings_host_idx").on(t.hostId),
+    check("listings_guests_values", sql`${t.guests} is null or ${t.guests} in ('none', 'daytime', 'overnight_notice', 'overnight_ok')`),
+    check("listings_times_format", sql`coalesce(${t.quietFrom}, '00:00') ~ '^([01][0-9]|2[0-3]):[0-5][0-9]$' and coalesce(${t.quietTo}, '00:00') ~ '^([01][0-9]|2[0-3]):[0-5][0-9]$' and coalesce(${t.curfew}, '00:00') ~ '^([01][0-9]|2[0-3]):[0-5][0-9]$'`),
+    check("listings_curfew_lodgers_only", sql`${t.curfew} is null or ${t.accommodationType} = 'room_in_home'`),
     index("listings_status_idx").on(t.status, t.submittedAt),
     index("listings_town_idx").on(t.town),
     check("listings_places_range", sql`${t.studentPlaces} between 1 and 10`),
@@ -1677,4 +1685,36 @@ export const blockedIps = pgTable(
     createdAt: createdAt(),
   },
   (t) => [check("blocked_ips_ip_length", sql`length(${t.ip}) <= 64`), check("blocked_ips_reason_present", sql`length(trim(${t.reason})) > 0`)],
+);
+
+// ---- Maintenance requests (D-049) ----
+// Students ask their host for repairs. The host handles them; StudyNest only keeps the
+// record and can see it (we aren't a property manager).
+export const maintenanceCategory = pgEnum("maintenance_category", ["plumbing", "electrical", "appliance", "heating_cooling", "pests", "locks_security", "internet", "furniture", "other"]);
+export const maintenanceUrgency = pgEnum("maintenance_urgency", ["urgent", "soon", "routine"]);
+export const maintenanceStatus = pgEnum("maintenance_status", ["open", "acknowledged", "in_progress", "resolved"]);
+
+export const maintenanceRequests = pgTable(
+  "maintenance_requests",
+  {
+    id: bigserial("id", { mode: "number" }).primaryKey(),
+    bookingId: bigint("booking_id", { mode: "number" }).notNull().references(() => bookings.id, { onDelete: "cascade" }),
+    studentId: text("student_id").notNull().references(() => users.id, { onDelete: "cascade" }),
+    hostId: text("host_id").notNull().references(() => users.id, { onDelete: "cascade" }),
+    category: maintenanceCategory("category").notNull(),
+    urgency: maintenanceUrgency("urgency").notNull(),
+    description: text("description").notNull(),
+    status: maintenanceStatus("status").notNull().default("open"),
+    hostNote: text("host_note"),
+    createdAt: createdAt(),
+    acknowledgedAt: timestamp("acknowledged_at", { withTimezone: true }),
+    resolvedAt: timestamp("resolved_at", { withTimezone: true }),
+    updatedAt: timestamp("updated_at", { withTimezone: true }).notNull().defaultNow(),
+  },
+  (t) => [
+    index("maintenance_booking_idx").on(t.bookingId, t.createdAt),
+    index("maintenance_open_idx").on(t.status, t.createdAt),
+    check("maintenance_description_length", sql`length(${t.description}) between 10 and 2000`),
+    check("maintenance_note_length", sql`length(coalesce(${t.hostNote}, '')) <= 1000`),
+  ],
 );

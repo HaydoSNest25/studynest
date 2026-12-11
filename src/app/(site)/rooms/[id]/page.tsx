@@ -1,6 +1,10 @@
 import type { Metadata } from "next";
 import { shortStayRule } from "@/lib/state-rules";
 import Link from "next/link";
+import { PhotoGallery } from "@/components/rooms/photo-gallery";
+import { PriceCheckPanel } from "@/components/rooms/price-check";
+import { priceCheck, pricePool } from "@/modules/pricing/price-check";
+import { houseRuleLines } from "@/modules/listings/house-rules";
 import { notFound } from "next/navigation";
 import { Suspense } from "react";
 import { Icon } from "@/components/app/icons";
@@ -58,7 +62,9 @@ async function Room({ params }: PageProps<"/rooms/[id]">) {
     ? await Promise.all([getStudentProfile(db, user!.id), listSaved(db, user!.id), applyBlockers(db, user!.id), openApplicationFor(db, user!.id, id)])
     : [null, [], [], null];
   const l = room.listing;
-  const reviews = await reviewsForListing(db, l.id);
+  const [reviews, pool] = await Promise.all([reviewsForListing(db, l.id), pricePool(db)]);
+  const price = priceCheck(l, pool);
+  const rules = houseRuleLines(l);
   const distance = profile?.campus ? campusDistanceKm(l, profile.campus) : null;
   const match = matchListing(profile?.student ?? null, l, distance);
   const title = l.title ?? "Room";
@@ -79,14 +85,7 @@ async function Room({ params }: PageProps<"/rooms/[id]">) {
       </div>
 
       {room.photos.length > 0 ? (
-        <ul className="mt-6 grid gap-2 sm:grid-cols-2 lg:grid-cols-3" aria-label="Photos">
-          {room.photos.map((p, i) => (
-            <li key={p.id} className={i === 0 ? "sm:col-span-2 sm:row-span-2" : ""}>
-              {/* eslint-disable-next-line @next/next/no-img-element */}
-              <img src={`/api/listing-photos/${p.id}`} alt={`Photo ${i + 1} of ${room.photos.length}`} width={p.width} height={p.height} className="h-full w-full rounded-xl object-cover" loading={i < 3 ? "eager" : "lazy"} />
-            </li>
-          ))}
-        </ul>
+        <PhotoGallery photos={room.photos.map((p) => ({ id: p.id, width: p.width, height: p.height }))} />
       ) : (
         <p className="mt-6 rounded-xl bg-zinc-100 p-6 text-center text-zinc-600">No photos yet.</p>
       )}
@@ -109,6 +108,8 @@ async function Room({ params }: PageProps<"/rooms/[id]">) {
             </dl>
           </section>
 
+          <PriceCheckPanel check={price} price={l.weeklyPriceCents} type={l.accommodationType ? STAY_TYPE[l.accommodationType] : "Room"} />
+
           {l.description && (
             <section aria-labelledby="about-title">
               <h2 id="about-title" className="mb-2 text-xl font-semibold">About this place</h2>
@@ -130,10 +131,13 @@ async function Room({ params }: PageProps<"/rooms/[id]">) {
             </dl>
           </section>
 
-          {l.houseRules && (
+          {rules.length > 0 && (
             <section aria-labelledby="rules-title">
               <h2 id="rules-title" className="mb-2 text-xl font-semibold">House rules</h2>
-              <p className="whitespace-pre-wrap text-zinc-700">{l.houseRules}</p>
+              <ul className="space-y-1.5 text-zinc-700">
+                {rules.map((r) => <li key={r} className="flex gap-2 whitespace-pre-wrap"><Icon name="check" className="mt-1 size-4 shrink-0 text-brand-700" />{r}</li>)}
+              </ul>
+              <p className="mt-2 text-sm text-zinc-600">These rules go into the agreement you both sign.</p>
             </section>
           )}
           {(l.accessibility || l.accessFeatures?.length) && (

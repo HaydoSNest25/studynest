@@ -51,7 +51,7 @@ const DIRECTION: Record<Exclude<LedgerKind, "correction">, 1 | -1> = {
 
 export const KIND_LABEL: Record<LedgerKind, string> = {
   rent_received: "Rent received",
-  management_fee: "StudyNest management fee",
+  management_fee: "StudyNest service fee",
   police_check_fee: "Police check fee",
   police_check_refund: "Police check fee refund",
   correction: "Correction",

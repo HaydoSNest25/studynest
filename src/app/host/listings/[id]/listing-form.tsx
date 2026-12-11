@@ -2,6 +2,7 @@
 import { useActionState, type ReactNode } from "react";
 import { Alert } from "@/components/form";
 import { Checkboxes, Choice, Select, TextArea, TextField, YES_NO } from "@/components/fields";
+import { GUESTS } from "@/modules/listings/house-rules";
 import { ACCESS_OFFER } from "@/modules/access/labels";
 import { ACCOMMODATION_TYPES, BATHROOM, FURNISHING, KITCHEN, PARKING } from "../../labels";
 import { saveListingForm } from "../actions";
@@ -94,7 +95,20 @@ export function ListingForm({ id, defaults, maxPlaces }: { id: number; defaults:
           <Choice name="petsAllowed" legend="Can students bring a pet?" options={YES_NO} defaultValue={v.petsAllowed} error={e.petsAllowed} />
           <Choice name="smokingAllowed" legend="Is smoking allowed outside?" options={YES_NO} defaultValue={v.smokingAllowed} error={e.smokingAllowed} />
         </div>
-        <TextArea name="houseRules" label="Other house rules (optional)" hint="Quiet hours, guests, shared chores." rows={3} maxLength={2000} defaultValue={v.houseRules} error={e.houseRules} />
+        <div className="grid gap-x-4 sm:grid-cols-2">
+          <TextField name="quietFrom" label="Quiet hours start (optional)" type="time" defaultValue={v.quietFrom} error={e.quietFrom} />
+          <TextField name="quietTo" label="Quiet hours end (optional)" type="time" defaultValue={v.quietTo} error={e.quietTo} />
+        </div>
+        <Select name="guests" label="Guests (optional)" options={GUESTS} defaultValue={v.guests} error={e.guests} />
+        <TextField
+          name="curfew"
+          label="Curfew (optional, rooms in your home only)"
+          hint="Home-by time, 9pm or later. Not allowed for granny flats or self-contained places. Students are adults, and strict curfews put many of them off, so only set one if it really matters."
+          type="time"
+          defaultValue={v.curfew}
+          error={e.curfew}
+        />
+        <TextArea name="houseRules" label="Other house rules (optional)" hint="Shared chores, kitchen times, anything else. These go into the agreement." rows={3} maxLength={2000} defaultValue={v.houseRules} error={e.houseRules} />
       </Group>
 
       <button type="submit" disabled={pending} className="rounded-md bg-brand-600 px-5 py-2.5 font-medium text-white hover:bg-brand-hover disabled:opacity-50">

@@ -147,7 +147,7 @@ export function EarningsCalculator({ rates }: { rates: FeeRates }) {
           <strong>This is an estimate, not a promise of income.</strong> What you earn depends on demand in your area, the
           price agreed, how many weeks your room is occupied, and your own costs. Figures are before income tax; hosting
           income may need to be declared to the ATO, so talk to your accountant. The fee shown is StudyNest&apos;s
-          current management fee and may change for new agreements.
+          current service fee and may change for new agreements.
         </p>
       </div>
     </div>

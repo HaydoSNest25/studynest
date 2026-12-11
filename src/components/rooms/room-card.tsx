@@ -4,6 +4,8 @@ import type { SearchResult } from "@/modules/search/search";
 import { stateFromPostcode } from "@/lib/au-states";
 import { aud, BATHROOM, FURNISHING, PARKING, STAY_TYPE } from "./labels";
 import { toggleSavedRoom } from "./save-actions";
+import { CardPhotos } from "./card-photos";
+import { BAND_LABEL } from "@/modules/pricing/price-check";
 
 export function SaveButton({ listingId, saved, back, title }: { listingId: number; saved: boolean; back: string; title: string }) {
   return (
@@ -38,19 +40,17 @@ export function RoomCard({ r, canSave, back, featuredUntil }: { r: SearchResult;
   return (
     <li className={`group relative flex flex-col overflow-hidden rounded-2xl border bg-surface shadow-sm transition hover:-translate-y-0.5 hover:shadow-lg motion-reduce:transform-none ${featuredUntil ? "border-amber-300 ring-1 ring-amber-200" : "border-zinc-200"}`}>
       <div className="relative aspect-[4/3] overflow-hidden bg-zinc-100">
-        {r.coverPhotoId ? (
-          // Plain img: private photo served by our own checked route (live rooms only).
-          // eslint-disable-next-line @next/next/no-img-element
-          <img src={`/api/listing-photos/${r.coverPhotoId}`} alt="" className="h-full w-full object-cover transition duration-300 group-hover:scale-105 motion-reduce:transform-none" loading="lazy" />
+        {r.previewPhotoIds.length > 0 ? (
+          <CardPhotos ids={r.previewPhotoIds} href={`/rooms/${l.id}`} title={title} total={r.photoCount} />
         ) : (
           <div className="flex h-full items-center justify-center text-zinc-400"><Icon name="bed" className="size-10" /></div>
         )}
-        <div className="absolute inset-x-0 bottom-0 h-20 bg-gradient-to-t from-black/55 to-transparent" aria-hidden />
-        <p className="absolute bottom-3 left-3 text-white drop-shadow">
+        <div className="pointer-events-none absolute inset-x-0 bottom-0 z-[2] h-20 bg-gradient-to-t from-black/55 to-transparent" aria-hidden />
+        <p className="pointer-events-none absolute bottom-3 left-3 z-[2] text-white drop-shadow">
           <span className="text-xl font-bold">{l.weeklyPriceCents ? aud(l.weeklyPriceCents) : "Price on request"}</span>
           {l.weeklyPriceCents ? <span className="text-sm font-medium"> a week</span> : null}
         </p>
-        <div className="absolute left-3 top-3 flex flex-wrap gap-1.5">
+        <div className="pointer-events-none absolute left-3 top-3 z-10 flex flex-wrap gap-1.5">
           {featuredUntil && (
             <span className="inline-flex items-center gap-1 rounded-full bg-amber-100 px-2.5 py-1 text-xs font-bold text-amber-900 shadow-sm">
               <Icon name="star" className="size-3.5" />Featured<span className="font-medium"> · paid</span>
@@ -61,7 +61,7 @@ export function RoomCard({ r, canSave, back, featuredUntil }: { r: SearchResult;
           )}
         </div>
         {r.photoCount > 1 && (
-          <span className="absolute bottom-3 right-3 rounded-full bg-black/55 px-2 py-0.5 text-xs font-medium text-white">{r.photoCount} photos</span>
+          <span className="pointer-events-none absolute bottom-3 right-3 z-[2] rounded-full bg-black/55 px-2 py-0.5 text-xs font-medium text-white">{r.photoCount} photos</span>
         )}
       </div>
       <div className="flex flex-1 flex-col p-4">
@@ -77,6 +77,11 @@ export function RoomCard({ r, canSave, back, featuredUntil }: { r: SearchResult;
         </p>
         {facts.length > 0 && <p className="mt-1 text-sm text-zinc-600">{facts.join(" · ")}</p>}
         {r.distanceKm !== null && <p className="mt-1 text-sm text-zinc-600">About {r.distanceKm} km from campus (straight line)</p>}
+        {r.priceBand && (
+          <p className={`mt-2 inline-flex w-fit items-center gap-1 rounded-full px-2 py-0.5 text-xs font-bold ring-1 ${r.priceBand === "good" ? "bg-emerald-50 text-emerald-900 ring-emerald-200" : r.priceBand === "fair" ? "bg-brand-50 text-brand-900 ring-brand-200" : "bg-amber-50 text-amber-900 ring-amber-200"}`}>
+            <Icon name="chart" className="size-3.5" />{BAND_LABEL[r.priceBand]}<span className="sr-only"> compared with similar rooms</span>
+          </p>
+        )}
         {r.match && r.match.good.length > 0 && (
           <ul className="mt-2 space-y-0.5 text-sm text-brand-800">
             {r.match.good.slice(0, 2).map((g) => (

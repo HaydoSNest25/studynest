@@ -16,7 +16,7 @@ const site = siteConfig();
 export const metadata: Metadata = {
   metadataBase: site.url,
   title: "StudyNest",
-  description: "Managed student accommodation across Australia. Launching 2027.",
+  description: "Search. Match. Move In. Student rooms with checked hosts across Australia. Launching 2027.",
   robots: site.indexable ? undefined : { index: false, follow: false },
   openGraph: { siteName: "StudyNest", locale: "en_AU", type: "website" },
 };
