@@ -1,6 +1,6 @@
 import { Suspense } from "react";
 import { getDb } from "@/db";
-import { requireUser } from "@/modules/auth/server";
+import { requireStaff } from "@/modules/auth/server";
 import { listCampuses } from "@/modules/students/profile";
 import { AdminPage, Badge, Notice, SmallButton } from "../ui";
 import { createCampus, relocateCampus, toggleCampus } from "./actions";
@@ -19,7 +19,7 @@ export default function CampusesPage(props: PageProps<"/admin/campuses">) {
 }
 
 async function Campuses({ searchParams }: PageProps<"/admin/campuses">) {
-  await requireUser({ roles: ["staff", "admin"] });
+  await requireStaff("campuses");
   const rows = await listCampuses(getDb(), false);
   return (
     <>

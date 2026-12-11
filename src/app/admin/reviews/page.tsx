@@ -2,7 +2,7 @@ import { Suspense } from "react";
 import { PageHeader } from "@/components/app/app-shell";
 import { Alert } from "@/components/form";
 import { getDb } from "@/db";
-import { requireUser } from "@/modules/auth/server";
+import { requireStaff } from "@/modules/auth/server";
 import { recentReviewsForStaff } from "@/modules/stays/stays";
 import { hideReviewAction } from "../problems/actions";
 import { BrandLoader } from "@/components/brand-loader";
@@ -21,7 +21,7 @@ export default function ReviewsPage(props: PageProps<"/admin/reviews">) {
 }
 
 async function List({ searchParams }: PageProps<"/admin/reviews">) {
-  await requireUser({ roles: ["staff", "admin"] });
+  await requireStaff("messages");
   const q = await searchParams;
   const rows = await recentReviewsForStaff(getDb());
   return (

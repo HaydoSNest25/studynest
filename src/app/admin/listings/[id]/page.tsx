@@ -4,7 +4,7 @@ import { notFound } from "next/navigation";
 import { Suspense, type ReactNode } from "react";
 import { getDb } from "@/db";
 import { formatAud } from "@/lib/money";
-import { requireUser } from "@/modules/auth/server";
+import { requireStaff } from "@/modules/auth/server";
 import { getListingForReview } from "@/modules/listings/listings";
 import { listPhotos } from "@/modules/photos/listing-photos";
 import { AreaMap } from "@/components/maps/area-map";
@@ -39,7 +39,7 @@ export default function ListingReviewPage(props: PageProps<"/admin/listings/[id]
 }
 
 async function Detail({ params, searchParams }: PageProps<"/admin/listings/[id]">) {
-  const me = await requireUser({ roles: ["staff", "admin"] });
+  const me = await requireStaff("listings");
   const id = Number((await params).id);
   if (!Number.isSafeInteger(id)) notFound();
   const mapsKey = mapsBrowserKey();

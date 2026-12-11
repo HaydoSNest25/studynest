@@ -8,6 +8,8 @@ import { getDb } from "@/db";
 import { attention, navCounts } from "@/modules/admin/analytics";
 import { getCurrentUser } from "@/modules/auth/server";
 import { AdminNav } from "./admin-nav";
+import { ADMIN_NAV } from "./admin-nav-items";
+import { allowedPermissions } from "@/modules/security/permissions";
 import { QuickSearch } from "./quick-search";
 
 export const metadata: Metadata = { title: "Admin · StudyNest", robots: { index: false, follow: false } };
@@ -16,8 +18,15 @@ export const metadata: Metadata = { title: "Admin · StudyNest", robots: { index
 async function NavWithCounts() {
   const me = await getCurrentUser();
   const staff = me && (me.roles.includes("staff") || me.roles.includes("admin")) && me.hasAuthenticator;
-  const counts = staff ? navCounts(await attention(getDb()).catch(() => [])) : {};
-  return <AdminNav counts={counts} />;
+  const allowed: string[] = staff ? [...(await allowedPermissions(getDb(), me))] : [];
+  if (staff && me.roles.includes("admin")) allowed.push("admin");
+  const all = staff ? navCounts(await attention(getDb()).catch(() => [])) : {};
+  // Only count work in pages this person can open.
+  const counts = Object.fromEntries(Object.entries(all).filter(([href]) => {
+    const item = ADMIN_NAV.flatMap((g) => g.items).find((i) => i.href === href);
+    return !item?.need || allowed.includes(item.need);
+  }));
+  return <AdminNav counts={counts} allowed={allowed} />;
 }
 
 async function Who() {
@@ -60,7 +69,7 @@ export default function AdminLayout({ children }: LayoutProps<"/admin">) {
           <div className="lg:mt-6">
             {/* The menu reads the address (to light up the current page), so it streams in. */}
             <Suspense fallback={<div className="h-10 lg:h-[36rem]" />}>
-              <Suspense fallback={<AdminNav counts={{}} />}>
+              <Suspense fallback={<AdminNav counts={{}} allowed={[]} />}>
                 <NavWithCounts />
               </Suspense>
             </Suspense>

@@ -7,7 +7,7 @@ import { getDb } from "@/db";
 import { getCurrentUser } from "@/modules/auth/server";
 import { unreadCount } from "@/modules/messaging/messaging";
 import { Logo } from "../site-header";
-import { companyLine } from "@/lib/company";
+import { ACKNOWLEDGEMENT, companyLine } from "@/lib/company";
 import { DisplaySettings } from "../display-settings";
 import { Container } from "../ui";
 import { Icon, type IconName } from "./icons";
@@ -138,6 +138,7 @@ export function AppShell({ children, width = "max-w-4xl" }: { children: ReactNod
       </main>
       <footer className="border-t border-zinc-200 bg-surface py-6 text-sm text-zinc-500 print:hidden">
         <Container className="flex flex-wrap items-center justify-between gap-3">
+          <p className="basis-full text-xs leading-relaxed">{ACKNOWLEDGEMENT}</p>
           <p>© {companyLine()}</p>
           <div className="flex flex-wrap items-center gap-5">
             <nav aria-label="Help" className="flex gap-5">

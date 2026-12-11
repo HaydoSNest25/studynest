@@ -3,7 +3,7 @@ import { DateInput } from "@/components/date-input";
 import { notFound } from "next/navigation";
 import { Suspense, type ReactNode } from "react";
 import { getDb } from "@/db";
-import { requireUser } from "@/modules/auth/server";
+import { requireStaff } from "@/modules/auth/server";
 import { getHostForReview } from "@/modules/hosts/onboarding";
 import { AUTHORITY, ID_DOCUMENTS, ID_METHODS, PROPERTY_TYPES, STATUS_INFO, statusTone } from "../../../host/labels";
 import { getPayoutAccount, payoutState } from "@/modules/payouts/payouts";
@@ -59,7 +59,7 @@ export default function HostReviewPage(props: PageProps<"/admin/hosts/[id]">) {
 }
 
 async function Detail({ params, searchParams }: PageProps<"/admin/hosts/[id]">) {
-  const me = await requireUser({ roles: ["staff", "admin"] });
+  const me = await requireStaff("hosts");
   const userId = decodeURIComponent((await params).id);
   const db = getDb();
   const h = await getHostForReview(db, userId);

@@ -4,56 +4,8 @@
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { useEffect, useRef } from "react";
-import { Icon, type IconName } from "@/components/app/icons";
-
-type Item = { href: string; label: string; icon: IconName; exact?: boolean };
-
-export const ADMIN_NAV: { heading: string; items: Item[] }[] = [
-  { heading: "", items: [{ href: "/admin", label: "Overview", icon: "grid", exact: true }] },
-  {
-    heading: "Work queue",
-    items: [
-      { href: "/admin/problems", label: "Problems", icon: "alert" },
-      { href: "/admin/listing-reports", label: "Listing reports", icon: "eye" },
-      { href: "/admin/payment-watch", label: "Payment watch", icon: "eye" },
-      { href: "/admin/messages", label: "Messages", icon: "message" },
-      { href: "/admin/enquiries", label: "Enquiries", icon: "inbox" },
-      { href: "/admin/deletions", label: "Deletion requests", icon: "trash" },
-    ],
-  },
-  {
-    heading: "People",
-    items: [
-      { href: "/admin/users", label: "All accounts", icon: "users" },
-      { href: "/admin/hosts", label: "Hosts", icon: "home" },
-      { href: "/admin/students", label: "Students", icon: "school" },
-    ],
-  },
-  {
-    heading: "Rooms",
-    items: [
-      { href: "/admin/listings", label: "Listings", icon: "bed" },
-      { href: "/admin/supply", label: "Supply by town", icon: "map" },
-      { href: "/admin/campuses", label: "Campuses", icon: "pin" },
-    ],
-  },
-  {
-    heading: "Bookings and money",
-    items: [
-      { href: "/admin/bookings", label: "Bookings", icon: "receipt" },
-      { href: "/admin/agreements", label: "Agreements", icon: "file" },
-      { href: "/admin/settings", label: "Fees and rates", icon: "sliders" },
-    ],
-  },
-  {
-    heading: "Records",
-    items: [
-      { href: "/admin/reviews", label: "Reviews", icon: "star" },
-      { href: "/admin/activity", label: "Activity log", icon: "activity" },
-      { href: "/admin/errors", label: "Errors", icon: "alert" },
-    ],
-  },
-];
+import { Icon } from "@/components/app/icons";
+import { ADMIN_NAV, type Item } from "./admin-nav-items";
 
 function isActive(path: string, item: Item) {
   return item.exact ? path === item.href : path === item.href || path.startsWith(`${item.href}/`);
@@ -69,11 +21,12 @@ function Count({ n }: { n?: number }) {
   );
 }
 
-function Links({ counts, onNavigate }: { counts: Record<string, number>; onNavigate?: () => void }) {
+function Links({ counts, allowed, onNavigate }: { counts: Record<string, number>; allowed: string[]; onNavigate?: () => void }) {
   const path = usePathname();
+  const groups = ADMIN_NAV.map((g) => ({ ...g, items: g.items.filter((i) => !i.need || allowed.includes(i.need)) })).filter((g) => g.items.length > 0);
   return (
     <div className="flex flex-col gap-5">
-      {ADMIN_NAV.map((group) => (
+      {groups.map((group) => (
         <div key={group.heading || "top"}>
           {group.heading && <p className="mb-1.5 px-3 text-[11px] font-semibold tracking-wider text-zinc-500 uppercase">{group.heading}</p>}
           <ul className="flex flex-col gap-0.5">
@@ -104,7 +57,7 @@ function Links({ counts, onNavigate }: { counts: Record<string, number>; onNavig
   );
 }
 
-export function AdminNav({ counts }: { counts: Record<string, number> }) {
+export function AdminNav({ counts, allowed }: { counts: Record<string, number>; allowed: string[] }) {
   const menu = useRef<HTMLDetailsElement>(null);
   const path = usePathname();
   // Close the phone menu after moving to another page.
@@ -115,7 +68,7 @@ export function AdminNav({ counts }: { counts: Record<string, number> }) {
   return (
     <>
       <nav aria-label="Admin" className="hidden lg:block">
-        <Links counts={counts} />
+        <Links counts={counts} allowed={allowed} />
       </nav>
       <details ref={menu} className="lg:hidden">
         <summary className="flex cursor-pointer list-none items-center gap-2 rounded-lg px-3 py-2 text-sm font-medium text-zinc-700 ring-1 ring-zinc-200 [&::-webkit-details-marker]:hidden">
@@ -124,7 +77,7 @@ export function AdminNav({ counts }: { counts: Record<string, number> }) {
           <Count n={waiting} />
         </summary>
         <nav aria-label="Admin (phone)" className="animate-rise absolute inset-x-3 top-full z-40 mt-1 max-h-[75vh] overflow-y-auto rounded-xl border border-zinc-200 bg-surface p-3 shadow-lg">
-          <Links counts={counts} />
+          <Links counts={counts} allowed={allowed} />
         </nav>
       </details>
     </>

@@ -1,7 +1,7 @@
 import Link from "next/link";
 import { Suspense } from "react";
 import { getDb } from "@/db";
-import { requireUser } from "@/modules/auth/server";
+import { requireStaff } from "@/modules/auth/server";
 import { listSupportConversations, messagingCounts } from "@/modules/messaging/messaging";
 import { AdminPage, Badge, sydney, Tab } from "../ui";
 import { BrandLoader } from "@/components/brand-loader";
@@ -20,7 +20,7 @@ export default function MessagesPage(props: PageProps<"/admin/messages">) {
 }
 
 async function Inbox({ searchParams }: PageProps<"/admin/messages">) {
-  await requireUser({ roles: ["staff", "admin"] });
+  await requireStaff("messages");
   const q = await searchParams;
   const filter: Filter = typeof q.show === "string" && q.show in FILTERS ? (q.show as Filter) : "open";
   const db = getDb();

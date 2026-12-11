@@ -1,4 +1,6 @@
 import Link from "next/link";
+import { ADMIN_NAV } from "./admin-nav-items";
+import { allowedPermissions, PERMISSION_INFO, type Permission } from "@/modules/security/permissions";
 import { Suspense } from "react";
 import { Icon, type IconName } from "@/components/app/icons";
 import { getDb } from "@/db";
@@ -8,10 +10,10 @@ import { attention, marketplace, trends } from "@/modules/admin/analytics";
 import { requireUser } from "@/modules/auth/server";
 import { WeeklyBars } from "./bar-chart";
 
-export default function AdminHome() {
+export default function AdminHome({ searchParams }: PageProps<"/admin">) {
   return (
     <Suspense fallback={<Skeleton />}>
-      <Overview />
+      <Overview searchParams={searchParams} />
     </Suspense>
   );
 }
@@ -37,12 +39,18 @@ function greeting(now: Date) {
 
 type Kpi = { label: string; value: string; note?: string; href: string; icon: IconName };
 
-async function Overview() {
+async function Overview({ searchParams }: Pick<PageProps<"/admin">, "searchParams">) {
   const me = await requireUser({ roles: ["staff", "admin"] });
+  const denied = (await searchParams).denied;
+  const allowed: string[] = [...(await allowedPermissions(getDb(), me)), ...(me.roles.includes("admin") ? ["admin"] : [])];
+  const canOpen = (href: string) => {
+    const item = ADMIN_NAV.flatMap((g) => g.items).find((i) => href === i.href || href.startsWith(`${i.href}?`));
+    return !item?.need || allowed.includes(item.need);
+  };
   const db = getDb();
   const now = new Date();
   const [queue, mk, counts, t] = await Promise.all([attention(db, now), marketplace(db), dashboardCounts(db), trends(db)]);
-  const waiting = queue.filter((q) => q.count > 0);
+  const waiting = queue.filter((q) => q.count > 0 && canOpen(q.href));
   const kpis: Kpi[] = [
     { label: "Rooms live", value: String(mk.liveListings), note: `${counts.placesLive} student places`, href: "/admin/supply", icon: "bed" },
     { label: "Stays under way or booked", value: String(mk.activeBookings), note: `${mk.awaitingPayment} waiting for first rent`, href: "/admin/bookings", icon: "receipt" },
@@ -56,6 +64,11 @@ async function Overview() {
 
   return (
     <div className="space-y-8">
+      {typeof denied === "string" && (
+        <p role="alert" className="rounded-xl border border-amber-200 bg-amber-50 px-4 py-3 text-sm text-amber-900">
+          That area isn&apos;t one of your jobs{denied in PERMISSION_INFO ? ` (${PERMISSION_INFO[denied as Permission].label})` : ""}. Ask an admin to tick it for you in All accounts.
+        </p>
+      )}
       <div className="animate-rise flex flex-wrap items-end justify-between gap-4">
         <div>
           <p className="text-sm text-zinc-500">

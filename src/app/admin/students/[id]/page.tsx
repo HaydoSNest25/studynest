@@ -8,7 +8,7 @@ import { formatAud } from "@/lib/money";
 import { assessmentHistory, INCOME_DOC_LABEL, listIncomeDocuments } from "@/modules/affordability/affordability";
 import { CATEGORY_LABEL, FREQUENCY_LABEL } from "@/modules/affordability/calc";
 import { listForStudent, STATUS_LABEL } from "@/modules/applications/applications";
-import { requireUser } from "@/modules/auth/server";
+import { requireStaff } from "@/modules/auth/server";
 import { getPlatformSetting } from "@/modules/listings/listings";
 import { getStudentProfile } from "@/modules/students/profile";
 import { listVerifications, verificationState } from "@/modules/students/verification";
@@ -30,7 +30,7 @@ export default function StudentPage(props: PageProps<"/admin/students/[id]">) {
 }
 
 async function Student({ params, searchParams }: PageProps<"/admin/students/[id]">) {
-  const me = await requireUser({ roles: ["staff", "admin"] });
+  const me = await requireStaff("students");
   const id = decodeURIComponent((await params).id);
   const db = getDb();
   const [u] = await db.select({ id: users.id, name: users.name, email: users.email }).from(users).where(eq(users.id, id));

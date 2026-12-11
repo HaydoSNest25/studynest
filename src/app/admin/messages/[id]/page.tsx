@@ -4,7 +4,7 @@ import { Suspense } from "react";
 import { ComposeForm } from "@/components/messages/compose-form";
 import { Thread } from "@/components/messages/thread";
 import { getDb } from "@/db";
-import { requireUser } from "@/modules/auth/server";
+import { requireStaff } from "@/modules/auth/server";
 import { openConversation } from "@/modules/messaging/messaging";
 import { AdminPage, Badge, Notice, SmallButton } from "../../ui";
 import { changeConversationStatus, replyAsTeam } from "../actions";
@@ -21,7 +21,7 @@ export default function TeamConversationPage(props: PageProps<"/admin/messages/[
 }
 
 async function Conversation({ params, searchParams }: PageProps<"/admin/messages/[id]">) {
-  const me = await requireUser({ roles: ["staff", "admin"] });
+  const me = await requireStaff("messages");
   const id = Number((await params).id);
   if (!Number.isSafeInteger(id)) notFound();
   const data = await openConversation(getDb(), me, id);

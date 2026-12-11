@@ -4,7 +4,7 @@ import Link from "next/link";
 import { Suspense } from "react";
 import { getDb } from "@/db";
 import { listEnquiries, type EnquiryStatus } from "@/modules/admin/admin";
-import { requireUser } from "@/modules/auth/server";
+import { requireStaff } from "@/modules/auth/server";
 import { AdminPage, Badge, sydney, Tab } from "../ui";
 import { STATUS_LABELS, TOPIC_LABELS } from "./labels";
 import { BrandLoader } from "@/components/brand-loader";
@@ -20,7 +20,7 @@ export default function EnquiriesPage({ searchParams }: PageProps<"/admin/enquir
 }
 
 async function Inbox({ searchParams }: Pick<PageProps<"/admin/enquiries">, "searchParams">) {
-  await requireUser({ roles: ["staff", "admin"] });
+  await requireStaff("enquiries");
   const params = await searchParams;
   const raw = params.status;
   const status = raw === "new" || raw === "in_progress" || raw === "closed" ? raw : undefined;

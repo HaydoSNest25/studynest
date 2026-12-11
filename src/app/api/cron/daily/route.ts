@@ -7,7 +7,8 @@ import { emailSender } from "@/modules/email/server";
 import { sendReminders } from "@/modules/reminders/reminders";
 import { finishStays } from "@/modules/stays/stays";
 import { takeUnnotified } from "@/modules/monitoring/errors";
-import { errorDigestEmail } from "@/modules/email/templates";
+import { errorDigestEmail, securityDigestEmail } from "@/modules/email/templates";
+import { pruneSecurityEvents, securityAlerts, securityCounts } from "@/modules/security/events";
 import { teamNotifier } from "@/modules/email/server";
 
 function authorised(header: string | null, secret: string) {
@@ -28,6 +29,14 @@ export async function GET(request: Request) {
   const team = teamNotifier("Error digest not sent");
   const fresh = team ? await takeUnnotified(db) : [];
   if (team && fresh.length) await team.send(errorDigestEmail(team.to, fresh, new URL("/admin/errors", siteConfig().url).toString())).catch(() => {});
+  // Security summary (D-048): sent when something looks off; old events are tidied.
+  await pruneSecurityEvents(db);
+  if (team) {
+    const [alerts, counts] = await Promise.all([securityAlerts(db), securityCounts(db)]);
+    if (alerts.length || counts.sign_in_failed >= 20 || counts.blocked_ip > 0 || counts.permission_denied > 0) {
+      await team.send(securityDigestEmail(team.to, alerts, counts, new URL("/admin/security", siteConfig().url).toString())).catch(() => {});
+    }
+  }
   console.info(`Daily job: ${reminders.sent} reminders sent, ${reminders.failed} failed`);
   return Response.json({ ok: true, reminders });
 }

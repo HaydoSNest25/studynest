@@ -1,4 +1,6 @@
 import "server-only";
+import { hasPermission, type Permission } from "@/modules/security/permissions";
+import { recordSecurityEvent } from "@/modules/security/events";
 import { and, eq } from "drizzle-orm";
 import { cookies, headers } from "next/headers";
 import { redirect } from "next/navigation";
@@ -85,6 +87,18 @@ export async function getCurrentUser(): Promise<CurrentUser | null> {
  * visitors to sign in, refuses people without one of `roles`, and sends staff
  * and admins without an authenticator app to set one up.
  */
+/**
+ * A staff page or action: admins always pass; staff need the job ticked for them (D-047).
+ * Refusals are recorded in the security monitor.
+ */
+export async function requireStaff(permission: Permission) {
+  const user = await requireUser({ roles: ["staff", "admin"] });
+  const { db } = getAuthSystem();
+  if (await hasPermission(db, user, permission)) return user;
+  await recordSecurityEvent(db, { type: "permission_denied", userId: user.id, path: permission });
+  redirect(`/admin?denied=${permission}`);
+}
+
 export async function requireUser(options: { roles?: Role[]; allowMissingTwoFactor?: boolean } = {}) {
   const user = await getCurrentUser();
   if (!user) redirect("/sign-in");

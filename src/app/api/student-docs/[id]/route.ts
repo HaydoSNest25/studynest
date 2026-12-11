@@ -1,4 +1,5 @@
 import { getDb } from "@/db";
+import { hasPermission } from "@/modules/security/permissions";
 import { getCurrentUser } from "@/modules/auth/server";
 import { studentDocFileForStaff } from "@/modules/students/verification";
 import { photoStore } from "@/modules/photos/store";
@@ -11,7 +12,9 @@ export async function GET(_request: Request, ctx: RouteContext<"/api/student-doc
   const user = await getCurrentUser();
   if (!user || !Number.isSafeInteger(id) || id <= 0) return new Response("Not found", { status: 404 });
   // Staff powers count only once their authenticator app is on, as everywhere else.
-  const roles = user.hasAuthenticator ? user.roles : user.roles.filter((r) => r !== "staff" && r !== "admin");
+  let roles = user.hasAuthenticator ? user.roles : user.roles.filter((r) => r !== "staff" && r !== "admin");
+  // Staff also need the "students" job ticked (D-047).
+  if (!(await hasPermission(getDb(), { id: user.id, roles }, "students"))) roles = roles.filter((r) => r !== "staff" && r !== "admin");
   const proof = await studentDocFileForStaff(getDb(), { id: user.id, roles }, id);
   const store = photoStore();
   if (!proof || !store) return new Response("Not found", { status: 404 });

@@ -2,6 +2,28 @@
 
 Newest first. Each entry: date, decision, who approved, why, cost.
 
+## D-048 · 11 Dec 2026 · Security monitor and address blocking (Hayden asked)
+- `security_events` records failed sign-ins (with a one-way fingerprint of the email, never the
+  email), wrong sign-in codes, rate-limit refusals, refused staff actions, blocked addresses trying
+  again, and staff/admin sign-ins. Kept 180 days, tidied by the daily job.
+- Alerts: 10+ failed sign-ins from one address in an hour (password guessing); 5+ accounts from one
+  address (stolen password list); 5+ wrong codes for one account; 3+ refused staff actions by one
+  person in a day; blocked addresses still trying. Shown at Admin > Security and emailed in the
+  daily summary when anything looks off.
+- Staff with the Tech job can block an address for 1, 7, 30 days or until removed; blocked
+  addresses can't sign in or sign up. Audited.
+- Extra headers: Cross-Origin-Opener-Policy and Cross-Origin-Resource-Policy same-origin,
+  tighter Permissions-Policy.
+- Acknowledgement of Country (Hayden's wording) in every footer.
+
+## D-047 · 11 Dec 2026 · Staff jobs (permissions) (Hayden asked)
+- Admins can do everything. Staff only do jobs an admin ticks in All accounts: Hosts, Rooms,
+  Students, Money, Messages and safety, Enquiries, Privacy, Campuses and supply, Tech and security.
+  Users and roles, Fees and rates, Agreements wording and the activity log stay admin only.
+- Checked on every staff page, action and staff-only file; menus and work counts only show what
+  the person can open. Refusals are recorded in the security monitor.
+- Existing staff were given every job by migration 0035 so nothing broke; new staff start with none.
+
 ## D-046 · 11 Dec 2026 · Help page and "Message us" button (Hayden asked)
 - `/support` lists urgent lines (000, Police Assistance Line, Lifeline, 1800RESPECT), each state's
   renting body, housing crisis (Link2home NSW + the federal list for other states), mental health,

@@ -2,7 +2,7 @@
 import { redirect } from "next/navigation";
 import { z } from "zod";
 import { getDb } from "@/db";
-import { requireUser } from "@/modules/auth/server";
+import { requireStaff } from "@/modules/auth/server";
 import { HostPhotoError, reviewHostPhoto } from "@/modules/hosts/host-photo";
 import { photoStore } from "@/modules/photos/store";
 import { ProofError, proofReviewSchema, reviewProof } from "@/modules/hosts/property-proofs";
@@ -25,7 +25,7 @@ function back(userId: string, outcome: { ok?: string; error?: string }): never {
 }
 
 export async function recordPoliceCheck(form: FormData) {
-  const me = await requireUser({ roles: ["staff", "admin"] });
+  const me = await requireStaff("hosts");
   const userId = String(form.get("userId") ?? "");
   const parsed = manualCheckSchema.safeParse(Object.fromEntries(form));
   if (!parsed.success) back(userId, { error: parsed.error.issues[0]!.message });
@@ -39,7 +39,7 @@ export async function recordPoliceCheck(form: FormData) {
 }
 
 export async function withdrawPoliceCheck(form: FormData) {
-  const me = await requireUser({ roles: ["staff", "admin"] });
+  const me = await requireStaff("hosts");
   const userId = String(form.get("userId") ?? "");
   const checkId = z.coerce.number().int().positive().parse(form.get("checkId"));
   try {
@@ -52,7 +52,7 @@ export async function withdrawPoliceCheck(form: FormData) {
 }
 
 export async function decideHostPhoto(form: FormData) {
-  const me = await requireUser({ roles: ["staff", "admin"] });
+  const me = await requireStaff("hosts");
   const userId = String(form.get("userId") ?? "");
   const approve = form.get("decision") === "approve";
   try {
@@ -67,7 +67,7 @@ export async function decideHostPhoto(form: FormData) {
 // ---- Money (ledger) ----
 
 export async function recordPoliceFee(form: FormData) {
-  const me = await requireUser({ roles: ["staff", "admin"] });
+  const me = await requireStaff("money");
   const userId = String(form.get("userId") ?? "");
   const parsed = policeFeeSchema.safeParse(Object.fromEntries(form));
   if (!parsed.success) back(userId, { error: parsed.error.issues[0]!.message });
@@ -81,7 +81,7 @@ export async function recordPoliceFee(form: FormData) {
 }
 
 export async function refundPoliceFee(form: FormData) {
-  const me = await requireUser({ roles: ["staff", "admin"] });
+  const me = await requireStaff("money");
   const userId = String(form.get("userId") ?? "");
   const entryId = z.coerce.number().int().positive().parse(form.get("entryId"));
   const parsed = refundSchema.safeParse(Object.fromEntries(form));
@@ -96,7 +96,7 @@ export async function refundPoliceFee(form: FormData) {
 }
 
 export async function correctLedgerEntry(form: FormData) {
-  const me = await requireUser({ roles: ["staff", "admin"] });
+  const me = await requireStaff("money");
   const userId = String(form.get("userId") ?? "");
   const entryId = z.coerce.number().int().positive().parse(form.get("entryId"));
   const parsed = correctionSchema.safeParse(Object.fromEntries(form));
@@ -113,7 +113,7 @@ export async function correctLedgerEntry(form: FormData) {
 // ---- Right-to-host documents (D-016): recording the outcome deletes the file ----
 
 export async function decideProof(form: FormData) {
-  const me = await requireUser({ roles: ["staff", "admin"] });
+  const me = await requireStaff("hosts");
   const userId = String(form.get("userId") ?? "");
   const parsed = proofReviewSchema.safeParse(Object.fromEntries(form));
   if (!parsed.success) back(userId, { error: parsed.error.issues[0]!.message });

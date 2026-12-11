@@ -1,6 +1,6 @@
 import { Suspense } from "react";
 import { getDb } from "@/db";
-import { requireUser } from "@/modules/auth/server";
+import { requireStaff } from "@/modules/auth/server";
 import Link from "next/link";
 import { studentsWithIncomeWaiting } from "@/modules/affordability/affordability";
 import { pendingStudentDocuments, recentStudentChecks, STUDENT_DOC_LABEL } from "@/modules/students/verification";
@@ -23,7 +23,7 @@ export default function StudentsPage(props: PageProps<"/admin/students">) {
 }
 
 async function Students({ searchParams }: PageProps<"/admin/students">) {
-  const me = await requireUser({ roles: ["staff", "admin"] });
+  const me = await requireStaff("students");
   const db = getDb();
   const [pending, recent, income] = await Promise.all([pendingStudentDocuments(db), recentStudentChecks(db), studentsWithIncomeWaiting(db)]);
   return (

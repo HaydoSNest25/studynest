@@ -4,7 +4,7 @@ import { Suspense } from "react";
 import { PageHeader } from "@/components/app/app-shell";
 import { BookingList } from "@/components/bookings/booking-list";
 import { getDb } from "@/db";
-import { requireUser } from "@/modules/auth/server";
+import { requireStaff } from "@/modules/auth/server";
 import { listBookingsForStaff } from "@/modules/bookings/bookings";
 import { finishStays } from "@/modules/stays/stays";
 import { BrandLoader } from "@/components/brand-loader";
@@ -22,7 +22,7 @@ export default function AdminBookingsPage({ searchParams }: PageProps<"/admin/bo
 
 async function List({ searchParams }: Pick<PageProps<"/admin/bookings">, "searchParams">) {
   const params = await searchParams;
-  await requireUser({ roles: ["staff", "admin"] });
+  await requireStaff("money");
   await finishStays(getDb());
   const pg = paginate(await listBookingsForStaff(getDb()), params.page);
   return (

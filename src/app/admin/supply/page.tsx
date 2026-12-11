@@ -2,7 +2,7 @@ import { Suspense } from "react";
 import { getDb } from "@/db";
 import { formatAud } from "@/lib/money";
 import { supplyByTown } from "@/modules/admin/supply";
-import { requireUser } from "@/modules/auth/server";
+import { requireStaff } from "@/modules/auth/server";
 import { AdminPage } from "../ui";
 import { BrandLoader } from "@/components/brand-loader";
 
@@ -20,7 +20,7 @@ const th = "px-4 py-3 text-left text-xs font-semibold tracking-wide text-zinc-50
 const td = "px-4 py-3 tabular-nums";
 
 async function Report() {
-  await requireUser({ roles: ["staff", "admin"] });
+  await requireStaff("campuses");
   const rows = await supplyByTown(getDb());
   const total = rows.reduce(
     (t, r) => ({ places: t.places + r.placesLive, hosts: t.hosts + r.hostsApproved, pipeline: t.pipeline + r.hostsInProgress + r.hostsToReview }),

@@ -5,7 +5,7 @@ import { Suspense } from "react";
 import { getDb } from "@/db";
 import { listingStatus } from "@/db/schema";
 import { formatAud } from "@/lib/money";
-import { requireUser } from "@/modules/auth/server";
+import { requireStaff } from "@/modules/auth/server";
 import { listListings, reconfirmState } from "@/modules/listings/listings";
 import { LISTING_STATUS } from "../../host/labels";
 import { AdminPage, Badge, sydney, Tab } from "../ui";
@@ -24,7 +24,7 @@ export default function ListingsPage({ searchParams }: PageProps<"/admin/listing
 }
 
 async function List({ searchParams }: Pick<PageProps<"/admin/listings">, "searchParams">) {
-  await requireUser({ roles: ["staff", "admin"] });
+  await requireStaff("listings");
   const params = await searchParams;
   const spot = params.spot === "1";
   const status = spot ? undefined : TABS.find((s) => s === params.status);

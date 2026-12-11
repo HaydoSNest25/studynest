@@ -2,7 +2,7 @@
 import { redirect } from "next/navigation";
 import { getDb } from "@/db";
 import { siteConfig } from "@/lib/site";
-import { requireUser } from "@/modules/auth/server";
+import { requireStaff } from "@/modules/auth/server";
 import { emailSender } from "@/modules/email/server";
 import { newMessageEmail } from "@/modules/email/templates";
 import {
@@ -18,7 +18,7 @@ import type { ComposeState } from "@/components/messages/compose-form";
 // Team side of messaging. Every action re-checks the staff role on the server.
 // Emails say there's a new message and link to it; they never quote it.
 
-const staff = () => requireUser({ roles: ["staff", "admin"] });
+const staff = () => requireStaff("messages");
 
 export async function replyAsTeam(previous: ComposeState, form: FormData): Promise<ComposeState> {
   const me = await staff();

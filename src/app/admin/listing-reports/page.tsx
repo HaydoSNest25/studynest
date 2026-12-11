@@ -3,7 +3,7 @@ import { Suspense } from "react";
 import { PageHeader } from "@/components/app/app-shell";
 import { BrandLoader } from "@/components/brand-loader";
 import { getDb } from "@/db";
-import { requireUser } from "@/modules/auth/server";
+import { requireStaff } from "@/modules/auth/server";
 import { openListingReports, recentClosedReports, REPORT_REASONS } from "@/modules/listing-reports/listing-reports";
 import { closeReportAction } from "../marketplace-actions";
 import { Badge, Notice } from "../ui";
@@ -23,7 +23,7 @@ export default function ListingReportsPage(props: PageProps<"/admin/listing-repo
 }
 
 async function List({ searchParams }: PageProps<"/admin/listing-reports">) {
-  await requireUser({ roles: ["staff", "admin"] });
+  await requireStaff("listings");
   const db = getDb();
   const [open, closed] = await Promise.all([openListingReports(db), recentClosedReports(db)]);
   return (

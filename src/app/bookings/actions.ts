@@ -1,7 +1,7 @@
 "use server";
 import { redirect } from "next/navigation";
 import { getDb } from "@/db";
-import { requireUser } from "@/modules/auth/server";
+import { requireUser, requireStaff } from "@/modules/auth/server";
 import { BookingError, confirmPayment, getBooking, payerSchema, setPayer } from "@/modules/bookings/bookings";
 import { checkoutClient } from "@/modules/bookings/server";
 import { stripeLogDetail } from "@/modules/payouts/stripe";
@@ -159,7 +159,7 @@ export async function proposeRentAction(form: FormData) {
 }
 
 export async function proposeFeeAction(form: FormData) {
-  const me = await requireUser({ roles: ["staff", "admin"] });
+  const me = await requireStaff("money");
   await stayAction(form, "rates", async () => {
     const p = feeChangeSchema.safeParse(Object.fromEntries(form));
     if (!p.success) return fail(p.error.issues[0]!.message);

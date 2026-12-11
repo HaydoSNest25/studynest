@@ -4,6 +4,7 @@
 import { lt, sql } from "drizzle-orm";
 import type { Database } from "@/db/client";
 import { actionLimits } from "@/db/schema";
+import { recordSecurityEvent } from "./events";
 
 export const LIMITS = {
   contact: { max: 5, seconds: 60 * 60, message: "You've sent a few enquiries already. Please wait an hour, or email us." },
@@ -41,7 +42,13 @@ export async function allow(db: Database, action: LimitedAction, who: string, no
     .returning({ count: actionLimits.count });
   // Tidy rows from old windows now and then (about 1 call in 50).
   if (Math.random() < 0.02) await db.delete(actionLimits).where(lt(actionLimits.windowStart, new Date(now.getTime() - 2 * 24 * 60 * 60 * 1000)));
-  return (row?.count ?? 1) <= max;
+  const used = row?.count ?? 1;
+  // The first refusal in a window shows in the security monitor (D-048).
+  if (used === max + 1) {
+    const isIp = /^[0-9a-fA-F:.]{3,64}$/.test(who) && /[.:]/.test(who);
+    await recordSecurityEvent(db, { type: "rate_limited", ip: isIp ? who : null, userId: isIp ? null : who, path: action }, now);
+  }
+  return used <= max;
 }
 
 /** Like allow(), but throws (by default a RateLimitError) with a friendly message. */
