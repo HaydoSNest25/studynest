@@ -1,4 +1,6 @@
 import type { Metadata } from "next";
+import { Suspense } from "react";
+import { ChatLauncher } from "@/components/chat/chat-launcher";
 import { Inter, Plus_Jakarta_Sans } from "next/font/google";
 import { DISPLAY_SCRIPT, THEME_SCRIPT } from "@/components/display-scripts";
 import { siteConfig } from "@/lib/site";
@@ -26,7 +28,12 @@ export default function RootLayout({ children }: LayoutProps<"/">) {
       <head>
         <script dangerouslySetInnerHTML={{ __html: THEME_SCRIPT + DISPLAY_SCRIPT }} />
       </head>
-      <body className="min-h-full flex flex-col font-sans">{children}</body>
+      <body className="min-h-full flex flex-col font-sans">
+        {children}
+        <Suspense fallback={null}>
+          <ChatLauncher />
+        </Suspense>
+      </body>
     </html>
   );
 }

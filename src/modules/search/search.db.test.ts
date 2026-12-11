@@ -64,14 +64,14 @@ beforeAll(async () => {
   await host("pat");
   await host("rob", { police: "expired" });
   await host("sue", { status: "submitted" });
-  await host("val", { adults: 2 }); // only the host is checked: household not clear
+  await host("val", { adults: 2 }); // two adults, only the host checked: clear since D-044 (room kept as draft so lists stay small)
   cheap = await listing("pat", { title: "Cheap room", weeklyPriceCents: 20000 });
   dear = await listing("pat", { title: "Ensuite room", weeklyPriceCents: 32000, bathroom: "ensuite", parking: "off_street", billsIncluded: false });
   flat = await listing("pat", { title: "Granny flat", accommodationType: "granny_flat", weeklyPriceCents: 30000, town: "Albury", petsAllowed: true, accessFeatures: ["step_free", "wheelchair", "assistance_animal"] });
   unchecked = await listing("rob", { title: "Police check lapsed" });
   draft = await listing("pat", { title: "Draft", status: "draft" });
   await listing("sue", { title: "Host not approved" });
-  await listing("val", { title: "Second adult unchecked" });
+  await listing("val", { title: "Second adult unchecked", status: "draft" }); // other adults no longer count (D-044)
   const [c] = await db.insert(campuses).values({ institution: "CSU", name: "Wagga", town: "Wagga Wagga", address: "Boorooma St", latitude: -35.06, longitude: 147.35 }).returning({ id: campuses.id });
   campusId = c!.id;
   await db.insert(users).values({ id: "ari", name: "Ari Student", email: "ari@example.com", emailVerified: true });

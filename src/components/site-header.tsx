@@ -1,4 +1,5 @@
 import Image from "next/image";
+import { QuickSignOut } from "./app/quick-sign-out";
 import Link from "next/link";
 import { Suspense } from "react";
 import { getCurrentUser } from "@/modules/auth/server";
@@ -58,7 +59,7 @@ export function SiteHeader() {
                   {item.label}
                 </Link>
               ))}
-              <div className="flex gap-3 pt-4 lg:hidden">
+              <div className="flex flex-wrap gap-3 pt-4 lg:hidden">
                 <Suspense fallback={<SignedOutButtons />}>
                   <AccountButtons />
                 </Suspense>
@@ -111,11 +112,21 @@ async function AccountLinks() {
   const home = homeFor(user.roles);
   return (
     <>
-      <Link href="/account" className="text-[15px] font-medium text-zinc-700 hover:text-brand-700">Account</Link>
-      <Link href={home.href} className="inline-flex items-center gap-2 rounded-full py-1 pl-1 pr-4 text-[15px] font-semibold text-brand-800 ring-1 ring-brand-200 hover:bg-brand-50">
-        <Initials name={user.name} />
+      <Link href={home.href} className="inline-flex items-center gap-2 rounded-full px-4 py-2 text-[15px] font-semibold text-brand-800 ring-1 ring-brand-200 hover:bg-brand-50">
         {home.label}
       </Link>
+      <details className="group relative">
+        <summary className="flex cursor-pointer list-none items-center rounded-full p-0.5 ring-1 ring-zinc-200 hover:ring-brand-300 [&::-webkit-details-marker]:hidden">
+          <Initials name={user.name} />
+          <span className="sr-only">Your account menu</span>
+        </summary>
+        <div className="absolute right-0 top-full z-40 mt-2 w-56 rounded-xl border border-zinc-200 bg-surface p-2 shadow-lg">
+          <p className="truncate px-3 py-2 text-sm font-semibold text-zinc-900">{user.name}</p>
+          <Link href={home.href} className="block rounded-lg px-3 py-2.5 text-[15px] font-medium text-zinc-700 hover:bg-zinc-50">{home.label}</Link>
+          <Link href="/account" className="block rounded-lg px-3 py-2.5 text-[15px] font-medium text-zinc-700 hover:bg-zinc-50">Account and security</Link>
+          <div className="mt-1 border-t border-zinc-200 pt-1"><QuickSignOut /></div>
+        </div>
+      </details>
     </>
   );
 }
@@ -128,6 +139,7 @@ async function AccountButtons() {
     <>
       <ButtonLink href={home.href} className="flex-1">{home.label}</ButtonLink>
       <ButtonLink href="/account" variant="secondary" className="flex-1">Account</ButtonLink>
+      <div className="basis-full"><QuickSignOut /></div>
     </>
   );
 }

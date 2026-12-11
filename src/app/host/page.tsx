@@ -107,7 +107,7 @@ async function Overview({ searchParams }: PageProps<"/host">) {
         )}
       </div>
 
-      <Journey steps={journey} next={(k) => NEXT_HINT[k]} />
+      <Journey id="host" doneTitle="All done. You're ready to host." steps={journey} next={(k) => NEXT_HINT[k]} />
 
       {state.host?.reviewNote && state.status !== "submitted" && (
         <div className="mb-6 rounded-2xl border border-amber-300 bg-amber-50 p-5 text-amber-950">
@@ -218,11 +218,11 @@ function PoliceChecks({ s }: { s: CheckSummary }) {
         <p className="text-sm font-medium text-amber-700">Our team is reviewing a check and will be in touch.</p>
       ) : (
         <p className="text-sm font-medium text-amber-700">
-          To do: {s.covered} of {s.required} adult{s.required === 1 ? "" : "s"} checked
+          To do: your police check
         </p>
       )}
       <p className="mt-2 text-sm text-zinc-600">
-        To keep students safe, every adult who lives in your home (you included) needs a current National Police Check
+        To keep students safe, you need a current National Police Check
         before a room goes live. Our team will contact you to arrange it. We record only the outcome and date, never a copy
         of the certificate. Checks are renewed every 3 years.
       </p>
@@ -290,7 +290,7 @@ function YourProfile(props: { hostId: string; firstName: string; host: HostRow; 
 }
 
 const NEXT_HINT: Record<string, string> = {
-  police: "our team will contact you to arrange a police check for each adult in your home.",
+  police: "our team will contact you to arrange your police check.",
   details: "finish the four sections below, then send them to us.",
   id: "verify your photo ID with Stripe below. It takes about two minutes.",
   review: "sit tight while our team checks your details. We'll email you.",

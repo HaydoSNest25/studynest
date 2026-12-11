@@ -1,11 +1,14 @@
 // A step-by-step progress line and number tiles, shared by the host and student homes.
 import { Panel } from "@/components/app/app-shell";
 import { Icon, type IconName } from "@/components/app/icons";
+import { JourneyDone } from "./journey-done";
 
 export type JourneyStep = { key: string; label: string; detail: string; state: "done" | "current" | "upcoming" };
 
-export function Journey({ steps, next }: { steps: JourneyStep[]; next: (key: string) => string | undefined }) {
+export function Journey({ steps, next, id = "home", doneTitle = "All done. You're set up." }: { steps: JourneyStep[]; next: (key: string) => string | undefined; id?: string; doneTitle?: string }) {
   const current = steps.find((s) => s.state === "current");
+  // Everything done: celebrate once, then the tile stays away.
+  if (steps.every((s) => s.state === "done")) return <JourneyDone id={id} count={steps.length} title={doneTitle} />;
   return (
     <Panel className="mb-6">
       <h2 className="sr-only">Your progress</h2>

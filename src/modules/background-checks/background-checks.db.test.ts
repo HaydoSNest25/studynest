@@ -40,18 +40,16 @@ describe("household summary", () => {
     status,
     expiresOn,
   });
-  it("is clear only when the host and every other adult are covered", () => {
+  it("is clear only when the main host is covered (D-044)", () => {
     expect(summariseChecks([], 1, now)).toMatchObject({ state: "incomplete", covered: 0, required: 1, hostCovered: false });
     expect(summariseChecks([c("Ann", true, "clear", "2030-01-01")], 1, now)).toMatchObject({ state: "clear", until: "2030-01-01" });
-    expect(summariseChecks([c("Ann", true, "clear", "2030-01-01")], 2, now)).toMatchObject({ state: "incomplete", covered: 1, required: 2 });
-    expect(summariseChecks([c("Ann", true, "clear", "2030-01-01"), c("Bo", false, "clear", "2029-06-01")], 2, now)).toMatchObject({ state: "clear", until: "2029-06-01" });
-    // The same other adult twice counts once.
-    expect(summariseChecks([c("Ann", true, "clear", "2030-01-01"), c("Bo", false, "clear", "2029-06-01"), c(" bo ", false, "clear", "2029-07-01")], 3, now)).toMatchObject({ state: "incomplete", covered: 2 });
-    // Two adults, but only the other adult is checked: the host is still needed.
-    expect(summariseChecks([c("Bo", false, "clear", "2029-06-01"), c("Cy", false, "clear", "2029-06-01")], 2, now)).toMatchObject({ state: "incomplete", hostCovered: false });
+    // Other adults no longer count, either way.
+    expect(summariseChecks([c("Ann", true, "clear", "2030-01-01")], 3, now)).toMatchObject({ state: "clear", required: 1 });
+    expect(summariseChecks([c("Bo", false, "clear", "2029-06-01")], 2, now)).toMatchObject({ state: "incomplete", hostCovered: false });
   });
   it("flags review, expiry and renewal", () => {
-    expect(summariseChecks([c("Ann", true, "clear", "2030-01-01"), c("Bo", false, "needs_review", null)], 2, now)).toEqual({ state: "needs_review" });
+    expect(summariseChecks([c("Ann", true, "needs_review", null)], 1, now)).toEqual({ state: "needs_review" });
+    expect(summariseChecks([c("Ann", true, "clear", "2030-01-01"), c("Bo", false, "needs_review", null)], 2, now)).toMatchObject({ state: "clear" });
     expect(summariseChecks([c("Ann", true, "clear", "2027-02-01")], 1, now)).toMatchObject({ state: "incomplete", expiredOn: "2027-02-01" });
     expect(summariseChecks([c("Ann", true, "clear", "2027-04-01")], 1, now)).toMatchObject({ state: "clear", expiringSoon: true });
     expect(summariseChecks([c("Ann", true, "requested", null)], 1, now)).toMatchObject({ state: "incomplete", pending: true });
@@ -67,11 +65,11 @@ describe("recording checks", () => {
   });
 
   it("records a clear check with its expiry, audited, and gates rooms going live", async () => {
-    await expect(assertChecksClear(db, "host1", 1, now)).rejects.toThrow(/0 of 1 done, including the host/);
+    await expect(assertChecksClear(db, "host1", 1, now)).rejects.toThrow(/host has a current clear police check/);
     const row = await recordManualCheck(db, staff, "host1", input({ subjectName: "Ann Host" }), now);
     expect(row).toMatchObject({ provider: "manual", status: "clear", expiresOn: "2030-02-01", recordedBy: "staff1" });
     await expect(assertChecksClear(db, "host1", 1, now)).resolves.toBeUndefined();
-    await expect(assertChecksClear(db, "host1", 2, now)).rejects.toThrow(/1 of 2 done/);
+    await expect(assertChecksClear(db, "host1", 2, now)).resolves.toBeUndefined();
     const log = await db.select().from(auditLog).where(eq(auditLog.action, "background_check.recorded"));
     expect(log[0]).toMatchObject({ entityId: "host1", details: { checkId: row.id, outcome: "clear", subjectIsHost: true } });
   });

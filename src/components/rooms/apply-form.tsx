@@ -1,5 +1,6 @@
 "use client";
 import { useActionState } from "react";
+import { DateInput } from "@/components/date-input";
 import { applyForRoomAction } from "@/app/student/applications/actions";
 
 const input = "block w-full rounded-md border border-zinc-300 bg-surface px-3 py-2 text-base outline-none focus:border-brand-600 focus:ring-1 focus:ring-brand-600";
@@ -14,7 +15,7 @@ export function ApplyForm({ listingId, moveIn, weeks }: { listingId: number; mov
       <div className="grid grid-cols-2 gap-3">
         <label className="block">
           <span className="mb-1 block text-sm font-medium">Move in</span>
-          <input type="date" name="moveInOn" required defaultValue={v.moveInOn} className={input} />
+          <DateInput name="moveInOn" required defaultValue={v.moveInOn} className={input} />
         </label>
         <label className="block">
           <span className="mb-1 block text-sm font-medium">Weeks</span>

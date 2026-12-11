@@ -1,10 +1,11 @@
 import Link from "next/link";
+import { DateInput } from "@/components/date-input";
 import { hasStudentPhoto } from "@/modules/students/student-photo";
 import { Icon } from "@/components/app/icons";
 import { notFound } from "next/navigation";
 import { Suspense } from "react";
 import { PageHeader } from "@/components/app/app-shell";
-import { Schedule } from "@/components/bookings/schedule";
+import { parseScheduleView, Schedule } from "@/components/bookings/schedule";
 import { Alert } from "@/components/form";
 import { getDb } from "@/db";
 import { formatAud } from "@/lib/money";
@@ -131,6 +132,12 @@ async function BookingView({ params, searchParams }: PageProps<"/bookings/[id]">
           charges={charges}
           today={sydneyToday()}
           payHref={role === "student" && open && !offline && data.hostCanTakePayments ? (c) => `/pay/start?booking=${b.id}&charge=${c}` : undefined}
+          nav={{
+            view: parseScheduleView(q.rents),
+            page: Number(typeof q.rentsPage === "string" ? q.rentsPage : 1) || 1,
+            href: (v, p) => `/bookings/${b.id}?rents=${v}${p > 1 ? `&rentsPage=${p}` : ""}#pay-title`,
+            csvHref: `/bookings/${b.id}/payments.csv`,
+          }}
         />
         {pending && (
           <form action={checkPaymentAction} className="mt-3">
@@ -168,7 +175,7 @@ async function BookingView({ params, searchParams }: PageProps<"/bookings/[id]">
             </p>
             <label>
               <span className="mb-1 block font-medium">Date it arrived</span>
-              <input type="date" name="receivedOn" required max={today} defaultValue={today} className={field} />
+              <DateInput name="receivedOn" required max={today} defaultValue={today} className={field} />
             </label>
             <button type="submit" className="rounded-md bg-brand-600 px-4 py-2 font-semibold text-white hover:bg-brand-hover">Confirm {formatAud(nextDue.amountCents)} received</button>
           </form>
@@ -292,7 +299,7 @@ async function BookingView({ params, searchParams }: PageProps<"/bookings/[id]">
             <input type="hidden" name="bookingId" value={b.id} />
             <label className="block">
               <span className="mb-1 block text-sm font-medium">New end date</span>
-              <input type="date" name="endsOn" required min={earliest} max={b.endsOn} defaultValue={earliest} className={field} />
+              <DateInput name="endsOn" required min={earliest} max={b.endsOn} defaultValue={earliest} className={field} />
             </label>
             <label className="flex items-start gap-2 text-sm">
               <input type="checkbox" name="confirm" required className="mt-1" />

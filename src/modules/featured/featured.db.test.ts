@@ -35,10 +35,12 @@ beforeAll(async () => {
 afterAll(() => close());
 
 describe("featured rooms", () => {
-  it("is off until staff set a weekly price", async () => {
+  it("starts at A$9.95 a week, and a price of 0 switches it off", async () => {
+    expect(await featuredWeekPrice(db, now)).toBe(995); // seeded by migration 0034
+    await setFeaturedWeekPrice(db, { valueCents: 0, reason: "Paused", by: "boss", now: new Date("2027-01-01") });
     expect(await featuredWeekPrice(db, now)).toBeNull();
     await expect(orderFeature(db, { hostId: "pat", listingId: ids[0]!, weeks: 1, now })).rejects.toThrow(/isn't available/);
-    await setFeaturedWeekPrice(db, { valueCents: 995, reason: "Launch price", by: "boss", now: new Date("2027-01-01") });
+    await setFeaturedWeekPrice(db, { valueCents: 995, reason: "Launch price", by: "boss", now: new Date("2027-01-02") });
     expect(await featuredWeekPrice(db, now)).toBe(995);
   });
 

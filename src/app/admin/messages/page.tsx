@@ -47,9 +47,9 @@ async function Inbox({ searchParams }: PageProps<"/admin/messages">) {
           {filter === "unread" ? "All caught up. Nothing needs a reply." : "No conversations here."}
         </p>
       ) : (
-        <ul className="divide-y divide-zinc-200 rounded-xl border border-zinc-200 bg-surface">
+        <ul className="space-y-3">
           {rows.map((c) => (
-            <li key={c.id}>
+            <li key={c.id} className="overflow-hidden rounded-xl border border-zinc-200 bg-surface shadow-sm transition hover:border-brand-300">
               <Link href={`/admin/messages/${c.id}`} className="flex items-center justify-between gap-4 p-4 hover:bg-zinc-50">
                 <span className="min-w-0">
                   <span className={`block truncate ${c.unread ? "font-semibold" : ""}`}>{c.subject}</span>

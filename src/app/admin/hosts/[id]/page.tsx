@@ -1,4 +1,5 @@
 import Link from "next/link";
+import { DateInput } from "@/components/date-input";
 import { notFound } from "next/navigation";
 import { Suspense, type ReactNode } from "react";
 import { getDb } from "@/db";
@@ -247,8 +248,8 @@ async function Detail({ params, searchParams }: PageProps<"/admin/hosts/[id]">) 
       <div className={box}>
         <h2 className="mb-1 font-semibold">Police checks</h2>
         <p className="mb-3 text-sm text-zinc-600">
-          Every adult in the home needs a current clear National Police Check before any room goes live (
-          {p.adultsInHome ?? 1} adult{(p.adultsInHome ?? 1) === 1 ? "" : "s"} in this home, including the host). Record what
+          The host needs a current clear National Police Check before any room goes live. Checks for other adults
+          ({p.adultsInHome ?? 1} adult{(p.adultsInHome ?? 1) === 1 ? "" : "s"} in this home) are optional and don&apos;t count. Record what
           you saw on the certificate. Never keep a copy or its reference number. A check counts for 3 years from its date.
         </p>
         <p className="mb-4"><CheckBadge s={checkSummary} /></p>
@@ -288,7 +289,7 @@ async function Detail({ params, searchParams }: PageProps<"/admin/hosts/[id]">) 
               <label className="inline-flex items-center gap-2"><input type="radio" name="subjectIsHost" value="no" /> Another adult in the home</label>
             </fieldset>
             <label className="block text-sm font-medium">Date on the certificate
-              <input type="date" name="checkedOn" required className={input} />
+              <DateInput name="checkedOn" required className={input} />
             </label>
             <label className="block text-sm font-medium">Outcome
               <select name="outcome" className={input} defaultValue="">
@@ -380,7 +381,7 @@ function Money({ userId, rows, isSelf }: { userId: string; rows: LedgerRow[]; is
                         <input type="hidden" name="userId" value={userId} />
                         <input type="hidden" name="entryId" value={r.id} />
                         <label className="text-xs font-medium">Date refunded
-                          <input type="date" name="occurredOn" required max={today} defaultValue={today} className={input} />
+                          <DateInput name="occurredOn" required max={today} defaultValue={today} className={input} />
                         </label>
                         <label className="text-xs font-medium">How
                           <input name="paymentMethod" required minLength={2} maxLength={60} placeholder="Added to payout" className={input} />
@@ -421,7 +422,7 @@ function Money({ userId, rows, isSelf }: { userId: string; rows: LedgerRow[]; is
             <input type="number" name="people" min={1} max={8} defaultValue={1} required className={input} />
           </label>
           <label className="block text-sm font-medium">Date paid
-            <input type="date" name="occurredOn" required max={today} defaultValue={today} className={input} />
+            <DateInput name="occurredOn" required max={today} defaultValue={today} className={input} />
           </label>
           <label className="block text-sm font-medium">How it was paid
             <input name="paymentMethod" required minLength={2} maxLength={60} placeholder="Card, bank transfer" className={input} />

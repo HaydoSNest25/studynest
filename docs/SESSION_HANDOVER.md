@@ -1,5 +1,15 @@
 # Session handover
 
+## Latest: 11 Dec 2026, 4:30pm list (batch 1 of 7)
+D-044 to D-046, migration 0034. Brand date picker everywhere (`src/components/date-input.tsx`), More
+filters as a dropdown panel, journey tiles celebrate once then close (`journey-done.tsx`), rent
+schedule tabs + 8 per page + CSV (`/bookings/[id]/payments.csv`), sign out with confirm in account
+menus (`quick-sign-out.tsx`), admin lists as separate cards, activity log page numbers, `/support`,
+"Message us" widget. Still to come from Hayden's list: staff permissions + security monitor,
+detailed reviews + reference letters, referrals + affiliates, host analytics + de-identified export,
+more listing types, own matching/fraud scoring (AI provider switch later), Stripe Identity and
+e-signing upgrades.
+
 ## Latest: 11 Dec 2026 afternoon (search redesign, featured rooms, nationwide)
 D-039 to D-043, migration 0033. Room search redesigned (`src/app/(site)/rooms/page.tsx`, paging in
 `src/modules/search/results-page.ts`), featured rooms (`src/modules/featured/`, off until Hayden sets a

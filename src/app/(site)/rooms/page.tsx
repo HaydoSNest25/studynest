@@ -1,4 +1,5 @@
 import type { Metadata } from "next";
+import { DateInput } from "@/components/date-input";
 import Link from "next/link";
 import { Suspense } from "react";
 import { Container } from "@/components/ui";
@@ -33,7 +34,7 @@ export default function RoomsPage(props: PageProps<"/rooms">) {
         <Container className="pb-6 pt-10">
           <h1 className="font-display text-3xl font-bold tracking-tight sm:text-4xl">Find a room</h1>
           <p className="mt-2 max-w-2xl text-zinc-600">
-            Rooms in homes our team has checked, with a police check for every adult who lives there. Exact addresses are shared once a stay is agreed.
+            Rooms in homes our team has checked, and a police check for every host. Exact addresses are shared once a stay is agreed.
           </p>
         </Container>
       </section>
@@ -107,7 +108,8 @@ async function Results({ searchParams }: PageProps<"/rooms">) {
   const pins = pinsFor([...found.featured, ...found.results].map((r) => r.listing));
   const canMap = !!user && !!mapsBrowserKey();
   const chips = activeChips(filters, campus ? `${campus.institution} ${campus.name}` : null);
-  const moreOpen = filters.type.length > 0 || (filters.access?.length ?? 0) > 0 || !!filters.smoking || !!filters.campus;
+  const typeCount = filters.type.length > 0 && filters.type.length < Object.keys(STAY_TYPE).length ? filters.type.length : 0;
+  const moreCount = typeCount + (filters.access?.length ?? 0) + (filters.campus ? 1 : 0);
   const sortValue = filters.sort ?? (profile?.student ? "match" : "newest");
 
   return (
@@ -123,7 +125,7 @@ async function Results({ searchParams }: PageProps<"/rooms">) {
           </label>
           <label className="block border-b border-zinc-200 px-5 py-3 sm:border-l lg:border-b-0 lg:border-l-0 lg:border-r">
             <span className="block text-xs font-bold uppercase tracking-wide text-zinc-600">Move in</span>
-            <input type="date" name="moveIn" defaultValue={filters.moveIn ?? ""} className={barField} />
+            <DateInput name="moveIn" defaultValue={filters.moveIn ?? ""} className={barField} />
           </label>
           <label className="block border-b border-zinc-200 px-5 py-3 lg:border-b-0 lg:border-r">
             <span className="block text-xs font-bold uppercase tracking-wide text-zinc-600">Weeks</span>
@@ -156,40 +158,48 @@ async function Results({ searchParams }: PageProps<"/rooms">) {
           })}
           {/* Hidden copies so the bar's Search keeps quick filters that are on. */}
           {TOGGLES.map(([k]) => (filters[k] ? <input key={k} type="hidden" name={k} value="1" /> : null))}
-          <details className="group w-full" open={moreOpen}>
-            <summary className={`${chipBase} w-fit cursor-pointer list-none bg-surface text-brand-700 ring-brand-200 hover:bg-brand-50 [&::-webkit-details-marker]:hidden`}>
+          <details className="group relative">
+            <summary className={`${chipBase} cursor-pointer list-none bg-surface text-brand-700 ring-brand-200 hover:bg-brand-50 group-open:bg-brand-50 [&::-webkit-details-marker]:hidden`}>
               <Icon name="sliders" className="size-4" />More filters
+              {moreCount > 0 && <span className="ml-1 rounded-full bg-brand-600 px-2 text-xs text-white">{moreCount}<span className="sr-only"> in use</span></span>}
             </summary>
-            <div className="mt-3 grid gap-6 rounded-2xl border border-zinc-200 bg-surface p-5 shadow-sm md:grid-cols-3">
-              <fieldset>
-                <legend className="mb-2 text-sm font-semibold">Type of place</legend>
-                {(Object.keys(STAY_TYPE) as (keyof typeof STAY_TYPE)[]).map((t) => (
-                  <label key={t} className="flex items-center gap-2 py-1">
-                    <input type="checkbox" name="type" value={t} defaultChecked={filters.type.includes(t)} className="size-4 accent-brand-600" />
-                    {STAY_TYPE[t]}
-                  </label>
-                ))}
-              </fieldset>
-              <fieldset>
-                <legend className="mb-2 text-sm font-semibold">Access</legend>
-                {(Object.keys(ACCESS_OFFER) as AccessFeature[]).map((a) => (
-                  <label key={a} className="flex items-center gap-2 py-1">
-                    <input type="checkbox" name="access" value={a} defaultChecked={filters.access?.includes(a)} className="size-4 accent-brand-600" />
-                    {ACCESS_OFFER[a]}
-                  </label>
-                ))}
-              </fieldset>
-              <div className="space-y-4">
-                {campusRows.length > 0 && (
-                  <label className="block">
-                    <span className="mb-1 block text-sm font-semibold">Distance from campus</span>
-                    <select name="campus" defaultValue={filters.campus ? String(filters.campus) : ""} className={field}>
-                      <option value="">No campus</option>
-                      {campusRows.map((c) => <option key={c.id} value={c.id}>{c.institution}, {c.name}</option>)}
-                    </select>
-                  </label>
-                )}
-                <button type="submit" className="w-full rounded-full bg-brand-600 px-5 py-2.5 font-semibold text-white hover:bg-brand-hover">Apply filters</button>
+            <div className="absolute left-0 z-30 mt-2 w-[min(92vw,40rem)] rounded-2xl border border-zinc-200 bg-surface p-5 shadow-xl">
+              <div className="grid gap-6 sm:grid-cols-2">
+                <div className="space-y-5">
+                  <fieldset>
+                    <legend className="mb-2 text-sm font-semibold">Type of place</legend>
+                    <div className="flex flex-wrap gap-2">
+                      {(Object.keys(STAY_TYPE) as (keyof typeof STAY_TYPE)[]).map((t) => (
+                        <label key={t} className="cursor-pointer">
+                          <input type="checkbox" name="type" value={t} defaultChecked={typeCount > 0 && filters.type.includes(t)} className="peer sr-only" />
+                          <span className="inline-flex rounded-full px-3 py-1.5 text-sm font-medium ring-1 ring-zinc-300 peer-checked:bg-brand-600 peer-checked:text-white peer-checked:ring-brand-600 peer-focus-visible:outline-2 peer-focus-visible:outline-brand-600">{STAY_TYPE[t]}</span>
+                        </label>
+                      ))}
+                    </div>
+                  </fieldset>
+                  {campusRows.length > 0 && (
+                    <label className="block">
+                      <span className="mb-1 block text-sm font-semibold">Distance from campus</span>
+                      <select name="campus" defaultValue={filters.campus ? String(filters.campus) : ""} className={field}>
+                        <option value="">No campus</option>
+                        {campusRows.map((c) => <option key={c.id} value={c.id}>{c.institution}, {c.name}</option>)}
+                      </select>
+                    </label>
+                  )}
+                </div>
+                <fieldset>
+                  <legend className="mb-2 text-sm font-semibold">Access</legend>
+                  {(Object.keys(ACCESS_OFFER) as AccessFeature[]).map((a) => (
+                    <label key={a} className="flex items-start gap-2 py-1 text-sm">
+                      <input type="checkbox" name="access" value={a} defaultChecked={filters.access?.includes(a)} className="mt-0.5 size-4 accent-brand-600" />
+                      {ACCESS_OFFER[a]}
+                    </label>
+                  ))}
+                </fieldset>
+              </div>
+              <div className="mt-5 flex items-center justify-end gap-3 border-t border-zinc-200 pt-4">
+                <Link href="/rooms?sort=newest" className="rounded-full px-4 py-2 text-sm font-semibold text-zinc-700 hover:bg-zinc-100">Clear filters</Link>
+                <button type="submit" className="rounded-full bg-brand-600 px-5 py-2 text-sm font-semibold text-white hover:bg-brand-hover">Show rooms</button>
               </div>
             </div>
           </details>
