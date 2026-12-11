@@ -37,6 +37,7 @@ export const ADMIN_NAV: { heading: string; items: Item[] }[] = [
     heading: "Bookings and money",
     items: [
       { href: "/admin/bookings", label: "Bookings", icon: "receipt", need: "money" },
+      { href: "/admin/maintenance", label: "Repairs (view only)", icon: "eye", need: "messages" },
       { href: "/admin/agreements", label: "Agreements", icon: "file" },
       { href: "/admin/settings", label: "Fees and rates", icon: "sliders", need: "admin" },
     ],

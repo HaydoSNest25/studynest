@@ -8,7 +8,7 @@ import { EarningsCalculator } from "./earnings-calculator";
 export const metadata: Metadata = {
   title: "Become a student accommodation host | StudyNest",
   description:
-    "Rent your spare room to a student, anywhere in Australia. Free to list, fully managed, and paid only when rent is paid. Estimate your earnings.",
+    "Rent your spare room to a student, anywhere in Australia. Free to list, you choose your student, and StudyNest is paid only when rent is paid. Estimate your earnings.",
   alternates: { canonical: "/hosts" },
 };
 
@@ -44,7 +44,7 @@ export default function HostsPage() {
           <Card className="bg-brand-50/50">
             <Heading level={3} className="mb-3">What it costs</Heading>
             <p className="leading-relaxed text-zinc-700">
-              Registering and listing your room is free. StudyNest earns a management fee only when rent is successfully
+              Registering and listing your room is free. StudyNest earns a service fee only when rent is successfully
               paid. The calculator below uses the current fee, so the numbers you see are the numbers we use.
             </p>
           </Card>

@@ -1,4 +1,5 @@
 import Link from "next/link";
+import { houseRuleLines } from "@/modules/listings/house-rules";
 import { ACCESS_OFFER } from "@/modules/access/labels";
 import { notFound } from "next/navigation";
 import { Suspense, type ReactNode } from "react";
@@ -97,7 +98,7 @@ async function Detail({ params, searchParams }: PageProps<"/admin/listings/[id]"
           <Item label="Access features">{l.accessFeatures?.length ? l.accessFeatures.map((a) => ACCESS_OFFER[a]).join(", ") : null}</Item>
           <Item label="Accessibility">{l.accessibility}</Item>
           <Item label="Nearby">{l.nearby}</Item>
-          <Item label="House rules">{l.houseRules}</Item>
+          <Item label="House rules">{houseRuleLines(l).join(" ") || null}</Item>
         </dl>
         {l.accommodationType && l.accommodationType !== "room_in_home" && (
           <p className="mt-4 rounded-md bg-amber-50 p-3 text-sm text-amber-900">

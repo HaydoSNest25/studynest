@@ -12,6 +12,7 @@ export const LIMITS = {
   enquiry: { max: 10, seconds: 60 * 60, message: "You've asked a lot of hosts in a short time. Please wait an hour." },
   application: { max: 10, seconds: 24 * 60 * 60, message: "You can apply for up to 10 rooms a day. Please try again tomorrow." },
   problem: { max: 5, seconds: 60 * 60, message: "You've reported several problems already. Our team will be in touch. If anyone is in danger, call 000." },
+  maintenance: { max: 10, seconds: 24 * 60 * 60, message: "You've logged a lot of repairs today. Your host can see them all. If anyone is in danger, call 000." },
   review: { max: 10, seconds: 24 * 60 * 60, message: "Too many reviews today. Please try again tomorrow." },
   upload: { max: 30, seconds: 60 * 60, message: "Too many uploads in a short time. Please wait an hour." },
   offer: { max: 20, seconds: 24 * 60 * 60, message: "You've made a lot of offers today. Please try again tomorrow." },

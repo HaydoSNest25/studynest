@@ -6,6 +6,7 @@
 // home (lodgers) can use this agreement: granny flats and self-contained places
 // need the NSW standard residential tenancy agreement, which isn't built yet.
 // Until a lawyer approves the template, every agreement is marked DRAFT.
+import { houseRuleLines } from "@/modules/listings/house-rules";
 import { stateFromPostcode } from "@/lib/au-states";
 import { needsShortStayRegistration, shortStayRule, stateAgreementNote } from "@/lib/state-rules";
 import { enforce } from "@/modules/security/limits";
@@ -130,7 +131,7 @@ export async function makeOffer(db: Database, hostId: string, input: OfferInput,
       bills: l.billsIncluded ? "Bills (power, water and internet) are included in the rent." : "Bills are not included in the rent; the host and student will agree how they are shared.",
       other_charges: l.otherCharges?.trim() || "None.",
       bond: "No bond is taken under this agreement.",
-      house_rules: l.houseRules?.trim() || "No extra house rules were listed.",
+      house_rules: houseRuleLines(l).map((r) => `- ${r}`).join("\n") || "No extra house rules were listed.",
       notice_weeks: String(input.noticeWeeks),
     });
     const note = stateAgreementNote(l.postcode);

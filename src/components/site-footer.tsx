@@ -3,6 +3,7 @@ import Link from "next/link";
 import { Logo, NAV } from "./site-header";
 import { DisplaySettings } from "./display-settings";
 import { Container } from "./ui";
+import { FooterMark } from "./footer-mark";
 
 export function SiteFooter() {
   return (
@@ -11,7 +12,7 @@ export function SiteFooter() {
         <div className="max-w-sm">
           <Logo />
           <p className="mt-4 text-sm leading-relaxed text-zinc-600">
-            Managed student accommodation across Australia. Launching in 2027.
+            Search. Match. Move In. Student rooms across Australia, launching in 2027.
           </p>
         </div>
         <nav aria-label="Footer" className="grid grid-cols-2 gap-x-10 gap-y-3 text-sm">
@@ -27,7 +28,10 @@ export function SiteFooter() {
       </Container>
       <Container>
         <div className="mt-10 flex flex-wrap items-center justify-between gap-4">
-          <p className="max-w-3xl text-sm leading-relaxed text-zinc-600">{ACKNOWLEDGEMENT}</p>
+          <div className="flex max-w-3xl items-start gap-3">
+            <FooterMark />
+            <p className="text-sm leading-relaxed text-zinc-600">{ACKNOWLEDGEMENT}</p>
+          </div>
           <p className="text-xs text-zinc-500">© {COMPANY.legalName} · ABN {formatAbn(COMPANY.abn)} · ACN {formatAcn(COMPANY.acn)} · Wagga Wagga, NSW</p>
           <DisplaySettings />
         </div>

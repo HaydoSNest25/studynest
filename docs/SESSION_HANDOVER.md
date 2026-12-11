@@ -1,6 +1,14 @@
 # Session handover
 
-## Latest: 11 Dec 2026, batch 2 (security)
+## Latest: 11 Dec 2026, batch 2b (marketplace wording, repairs, photos, price check, house rules)
+D-049 to D-052, migrations 0036-0037. Repairs: `src/modules/maintenance/maintenance.ts`, booking page
+section `#repairs`, `/admin/maintenance` (view only). Card photo carousel `src/components/rooms/card-photos.tsx`,
+room gallery with zoom/pan `photo-gallery.tsx`. Price check `src/modules/pricing/price-check.ts` (also
+`priceBand` on search results). House rules `src/modules/listings/house-rules.ts` (feeds the agreement).
+Next batches: detailed reviews + reference letters, referrals + affiliates, host and supply analytics +
+de-identified export, more listing types, own matching/fraud scoring, Stripe Identity + e-signing upgrades.
+
+## 11 Dec 2026, batch 2 (security)
 D-047 staff jobs (`src/modules/security/permissions.ts`, `requireStaff(job)` in `src/modules/auth/server.ts`,
 menu list in `src/app/admin/admin-nav-items.ts`; keep it out of the client file), D-048 security monitor
 (`src/modules/security/events.ts`, Admin > Security, auth route wrapper records failures), migration 0035.

@@ -4,7 +4,7 @@ import { ButtonLink, Card, CheckList, Eyebrow, Heading, Lead, NumberedSteps, Sec
 export const metadata: Metadata = {
   title: "Student accommodation across Australia | StudyNest",
   description:
-    "Safe, affordable rooms in welcoming homes for university, TAFE and placement students across Australia. Managed by StudyNest. Launching 2027.",
+    "Safe, affordable rooms in welcoming homes for university, TAFE and placement students across Australia. Search. Match. Move In. Launching 2027.",
   alternates: { canonical: "/students" },
 };
 

@@ -1,6 +1,7 @@
 // Room listings. An approved host drafts a listing, sends it for review, and staff
 // approve it, ask for changes or reject it. Listings aren't public until the
 // student side is built (Phase 3). The street address is private by design.
+import { canHaveCurfew, curfewReasonable, GUESTS, TIME, type GuestsRule } from "./house-rules";
 import { shortStayRule } from "@/lib/state-rules";
 import { and, count, desc, eq, lte, ne, notInArray, sql } from "drizzle-orm";
 import { z } from "zod";
@@ -59,6 +60,12 @@ const optionalText = (max: number) =>
   z.string().trim().max(max, `Please keep this under ${max} characters.`).optional().transform((v) => v || null);
 const optionalEnum = <T extends [string, ...string[]]>(values: T) =>
   z.union([z.literal("").transform(() => null), z.enum(values)]).optional().transform((v) => v ?? null);
+const optionalTime = z
+  .string()
+  .trim()
+  .optional()
+  .transform((v) => v || null)
+  .refine((v) => v === null || TIME.test(v), "Enter a time like 22:00.");
 const optionalYesNo = z
   .enum(["", "yes", "no"])
   .optional()
@@ -124,6 +131,10 @@ export const listingDraftSchema = z
     petsAllowed: optionalYesNo,
     smokingAllowed: optionalYesNo,
     houseRules: optionalText(2000),
+    quietFrom: optionalTime,
+    quietTo: optionalTime,
+    guests: optionalEnum(Object.keys(GUESTS) as [GuestsRule, ...GuestsRule[]]),
+    curfew: optionalTime,
     accessibility: optionalText(1000),
     accessFeatures: accessListSchema.transform((v) => (v.length ? v : null)),
     nearby: optionalText(1000),
@@ -140,6 +151,13 @@ export const listingDraftSchema = z
       const rule = shortStayRule(v.postcode);
       if (!rule) ctx.addIssue({ code: "custom", path: ["straNumber"], message: "Rooms in this state don't need a short-stay registration number. Leave it blank." });
       else if (!rule.pattern.test(v.straNumber)) ctx.addIssue({ code: "custom", path: ["straNumber"], message: rule.formatMessage });
+    }
+    if (!!v.quietFrom !== !!v.quietTo) {
+      ctx.addIssue({ code: "custom", path: [v.quietFrom ? "quietTo" : "quietFrom"], message: "Give both a start and an end for quiet hours, or neither." });
+    }
+    if (v.curfew) {
+      if (!canHaveCurfew(v.accommodationType)) ctx.addIssue({ code: "custom", path: ["curfew"], message: "Curfews are only for a room in your own home. Granny flat and self-contained tenants come and go as they like." });
+      else if (!curfewReasonable(v.curfew)) ctx.addIssue({ code: "custom", path: ["curfew"], message: "A curfew must be 9pm or later (up to 2am). Students are adults." });
     }
     if (v.minWeeks && v.maxWeeks && v.maxWeeks < v.minWeeks) {
       ctx.addIssue({ code: "custom", path: ["maxWeeks"], message: "The longest stay can't be shorter than the shortest." });
@@ -214,6 +232,7 @@ export const MATERIAL_FIELDS = [
   "kitchen",
   "otherCharges",
   "houseRules",
+  "curfew",
   "accessibility",
   "accessFeatures",
   "nearby",
@@ -388,6 +407,7 @@ const COPY_FIELDS = [
   "accommodationType", "title", "description", "streetAddress", "suburb", "town", "postcode", "studentPlaces",
   "weeklyPriceCents", "billsIncluded", "otherCharges", "furnishing", "bathroom", "kitchen", "laundry", "internet",
   "parking", "availableFrom", "availableTo", "minWeeks", "maxWeeks", "petsAllowed", "smokingAllowed", "houseRules",
+  "quietFrom", "quietTo", "guests", "curfew",
   "accessibility", "accessFeatures", "nearby", "straNumber",
 ] as const satisfies readonly (keyof Listing)[];
 
