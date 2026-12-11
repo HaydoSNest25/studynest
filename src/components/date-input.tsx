@@ -2,7 +2,8 @@
 // A date field that matches the site: a normal date input (so typing, required, min and
 // max all still work without JavaScript) plus our own calendar popover in brand styles,
 // replacing the browser's grey picker.
-import { useEffect, useId, useRef, useState, type ComponentProps, type KeyboardEvent } from "react";
+import { useEffect, useId, useLayoutEffect, useRef, useState, type ComponentProps, type KeyboardEvent } from "react";
+import { createPortal } from "react-dom";
 import { Icon } from "./app/icons";
 
 const DAYS = ["Mo", "Tu", "We", "Th", "Fr", "Sa", "Su"];
@@ -22,6 +23,11 @@ export function DateInput({ className = "", defaultValue, min, max, ...rest }: P
   const input = useRef<HTMLInputElement>(null);
   const box = useRef<HTMLDivElement>(null);
   const grid = useRef<HTMLDivElement>(null);
+  const pop = useRef<HTMLDivElement>(null);
+  // The calendar floats above everything (portal + fixed position), so cards with
+  // hidden overflow, sticky headers or tables never clip it. It opens below the
+  // field, or above when there isn't room, and stays inside the screen.
+  const [pos, setPos] = useState<{ top: number; left: number } | null>(null);
   const popId = useId();
   const [open, setOpen] = useState(false);
   const [value, setValue] = useState(defaultValue ?? "");
@@ -35,11 +41,32 @@ export function DateInput({ className = "", defaultValue, min, max, ...rest }: P
 
   useEffect(() => {
     if (!open) return;
-    const away = (e: MouseEvent) => { if (!box.current?.contains(e.target as Node)) setOpen(false); };
+    const away = (e: MouseEvent) => { const t = e.target as Node; if (!box.current?.contains(t) && !pop.current?.contains(t)) setOpen(false); };
     document.addEventListener("mousedown", away);
     grid.current?.querySelector<HTMLButtonElement>(`[data-day="${focus}"]`)?.focus();
     return () => document.removeEventListener("mousedown", away);
   }, [open, focus]);
+
+  useLayoutEffect(() => {
+    if (!open) return;
+    const place = () => {
+      const r = box.current?.getBoundingClientRect();
+      const h = pop.current?.offsetHeight ?? 380;
+      const w = pop.current?.offsetWidth ?? 288;
+      if (!r) return;
+      const below = window.innerHeight - r.bottom;
+      const top = below >= h + 12 || r.top < h + 12 ? r.bottom + 8 : r.top - h - 8;
+      const left = Math.min(Math.max(8, r.left), window.innerWidth - w - 8);
+      setPos({ top: Math.max(8, top), left });
+    };
+    place();
+    window.addEventListener("resize", place);
+    window.addEventListener("scroll", place, true);
+    return () => {
+      window.removeEventListener("resize", place);
+      window.removeEventListener("scroll", place, true);
+    };
+  }, [open]);
 
   function choose(s: string) {
     const el = input.current!;
@@ -92,8 +119,15 @@ export function DateInput({ className = "", defaultValue, min, max, ...rest }: P
       >
         <Icon name="calendar" className="size-5" />
       </button>
-      {open && (
-        <div id={popId} role="dialog" aria-label="Choose a date" className="absolute left-0 top-full z-40 mt-2 w-72 rounded-2xl border border-zinc-200 bg-surface p-3 shadow-xl">
+      {open && createPortal(
+        <div
+          ref={pop}
+          id={popId}
+          role="dialog"
+          aria-label="Choose a date"
+          style={{ position: "fixed", top: pos?.top ?? -9999, left: pos?.left ?? -9999 }}
+          className="z-[70] w-72 rounded-2xl border border-zinc-200 bg-surface p-3 shadow-2xl animate-[pop-in_120ms_ease-out] motion-reduce:animate-none"
+        >
           <div className="mb-2 flex items-center justify-between">
             <button type="button" onClick={() => shift(-1)} aria-label="Previous month" className="rounded-full p-2 text-zinc-700 hover:bg-zinc-100"><Icon name="chevron" className="size-4 rotate-180" /></button>
             <p className="font-semibold" aria-live="polite">{label}</p>
@@ -135,7 +169,8 @@ export function DateInput({ className = "", defaultValue, min, max, ...rest }: P
             <button type="button" onClick={() => choose("")} className="rounded-full px-3 py-1.5 font-medium text-zinc-700 hover:bg-zinc-100">Clear</button>
             {allowed(today) && <button type="button" onClick={() => choose(today)} className="rounded-full px-3 py-1.5 font-semibold text-brand-700 hover:bg-brand-50">Today</button>}
           </div>
-        </div>
+        </div>,
+        document.body,
       )}
     </div>
   );

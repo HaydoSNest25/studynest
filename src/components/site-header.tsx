@@ -76,7 +76,7 @@ export function SiteHeader() {
 function homeFor(roles: readonly string[]) {
   if (roles.includes("admin") || roles.includes("staff")) return { href: "/admin", label: "Admin" };
   if (roles.includes("host")) return { href: "/host", label: "Host home" };
-  if (roles.includes("student")) return { href: "/student", label: "My home" };
+  if (roles.includes("student")) return { href: "/student", label: "My Home" };
   return { href: "/account", label: "My account" };
 }
 

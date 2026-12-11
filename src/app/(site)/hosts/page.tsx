@@ -19,8 +19,8 @@ export default function HostsPage() {
         <Eyebrow>Become a host</Eyebrow>
         <Heading level={1}>Share your home. Support a student. Earn extra income.</Heading>
         <Lead className="mt-6">
-          Many regional homes have a spare room, and many students can&apos;t find somewhere suitable to live. StudyNest
-          brings the two together and handles the paperwork, payments and support.
+          Homes all over Australia have a spare room, and many students, apprentices and trainees can&apos;t find somewhere suitable to live. StudyNest
+          brings the two together and takes care of matching, checks, agreements and payments. You stay in charge of your home.
         </Lead>
         <div className="mt-8 flex flex-col gap-3 sm:flex-row">
           <ButtonLink href="/sign-up">Register as a host</ButtonLink>

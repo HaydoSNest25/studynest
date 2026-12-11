@@ -1,4 +1,6 @@
 import type { Metadata } from "next";
+import { CollapsibleSearch } from "@/components/rooms/collapsible-search";
+import { RememberSearch } from "@/components/rooms/search-memory";
 import { DateInput } from "@/components/date-input";
 import Link from "next/link";
 import { Suspense } from "react";
@@ -38,6 +40,9 @@ export default function RoomsPage(props: PageProps<"/rooms">) {
           </p>
         </Container>
       </section>
+      <Suspense fallback={null}>
+        <RememberSearch />
+      </Suspense>
       <Container className="pb-12">
         <Suspense fallback={<div aria-busy className="mt-8 h-96 animate-pulse rounded-2xl bg-zinc-200/60" />}>
           <Results {...props} />
@@ -111,12 +116,19 @@ async function Results({ searchParams }: PageProps<"/rooms">) {
   const typeCount = filters.type.length > 0 && filters.type.length < Object.keys(STAY_TYPE).length ? filters.type.length : 0;
   const moreCount = typeCount + (filters.access?.length ?? 0) + (filters.campus ? 1 : 0);
   const sortValue = filters.sort ?? (profile?.student ? "match" : "newest");
+  const searchSummary = [
+    filters.town,
+    filters.moveIn ? `Move in ${new Date(`${filters.moveIn}T00:00:00`).toLocaleDateString("en-AU", { day: "numeric", month: "short", year: "numeric" })}` : null,
+    filters.weeks ? `${filters.weeks} weeks` : null,
+    filters.maxPrice ? `Up to $${filters.maxPrice / 100} a week` : null,
+  ].filter(Boolean).join(" · ");
 
   return (
     <div className="-mt-px">
       <form id="search-form" method="get" action="/rooms" aria-label="Search filters" className="relative -mt-0 pt-0">
         {mapView && <input type="hidden" name="view" value="map" />}
-        {/* The main search bar */}
+        {/* The main search bar, folded to one line once a search is set up */}
+        <CollapsibleSearch summary={searchSummary} startFolded={searchSummary !== ""}>
         <div className="-mt-1 grid gap-0 overflow-hidden rounded-2xl border border-zinc-200 bg-surface shadow-md sm:grid-cols-2 lg:grid-cols-[1.4fr_1fr_0.7fr_0.9fr_auto] lg:rounded-full">
           <label className="block border-b border-zinc-200 px-5 py-3 lg:border-b-0 lg:border-r">
             <span className="block text-xs font-bold uppercase tracking-wide text-zinc-600">Where</span>
@@ -141,6 +153,7 @@ async function Results({ searchParams }: PageProps<"/rooms">) {
             </button>
           </div>
         </div>
+        </CollapsibleSearch>
 
         {/* Quick filters: links that switch one thing on or off. */}
         <div className="mt-4 flex flex-wrap items-center gap-2" role="group" aria-label="Quick filters">

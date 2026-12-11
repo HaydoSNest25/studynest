@@ -8,6 +8,9 @@ describe("error log hygiene (D-038)", () => {
     expect(out).toContain("[email]");
     expect(out).toContain("[key]");
   });
+  it("keeps ordinary column names like resolved_at", () => {
+    expect(scrub('select "acknowledged_at", "resolved_at" from x')).toContain('"resolved_at"');
+  });
   it("groups pages, not ids", () => {
     expect(normaliseRoute("/bookings/123?paid=1")).toBe("/bookings/[id]");
     expect(normaliseRoute("/pay/AbCdEfGhIjKlMnOpQrStUvWxYz012345")).toBe("/pay/[token]");

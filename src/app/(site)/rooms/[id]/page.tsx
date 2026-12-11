@@ -5,6 +5,8 @@ import { PhotoGallery } from "@/components/rooms/photo-gallery";
 import { PriceCheckPanel } from "@/components/rooms/price-check";
 import { priceCheck, pricePool } from "@/modules/pricing/price-check";
 import { houseRuleLines } from "@/modules/listings/house-rules";
+import { TravelPanel } from "@/components/rooms/travel-panel";
+import { BackToResults } from "@/components/rooms/search-memory";
 import { notFound } from "next/navigation";
 import { Suspense } from "react";
 import { Icon } from "@/components/app/icons";
@@ -30,10 +32,7 @@ export const metadata: Metadata = { title: "Room · StudyNest" };
 export default function RoomPage(props: PageProps<"/rooms/[id]">) {
   return (
     <Container className="py-8">
-      <Link href="/rooms" className="inline-flex items-center gap-1 text-sm font-medium text-brand-700 hover:underline">
-        <Icon name="chevron" className="size-4 rotate-180" />
-        All rooms
-      </Link>
+      <BackToResults />
       <Suspense fallback={<div aria-busy className="mt-6 h-96 animate-pulse rounded-2xl bg-zinc-200/60" />}>
         <Room {...props} />
       </Suspense>
@@ -50,7 +49,7 @@ function Fact({ label, children }: { label: string; children: React.ReactNode })
   );
 }
 
-async function Room({ params }: PageProps<"/rooms/[id]">) {
+async function Room({ params, searchParams }: PageProps<"/rooms/[id]">) {
   const id = Number((await params).id);
   if (!Number.isSafeInteger(id) || id <= 0) notFound();
   const db = getDb();
@@ -65,6 +64,8 @@ async function Room({ params }: PageProps<"/rooms/[id]">) {
   const [reviews, pool] = await Promise.all([reviewsForListing(db, l.id), pricePool(db)]);
   const price = priceCheck(l, pool);
   const rules = houseRuleLines(l);
+  const sp = await searchParams;
+  const one = (v: string | string[] | undefined) => (typeof v === "string" ? v : undefined);
   const distance = profile?.campus ? campusDistanceKm(l, profile.campus) : null;
   const match = matchListing(profile?.student ?? null, l, distance);
   const title = l.title ?? "Room";
@@ -191,6 +192,13 @@ async function Room({ params }: PageProps<"/rooms/[id]">) {
             )}
             <p className="mt-2 text-sm text-zinc-500">The circle shows the general area. The exact address is shared once a stay is agreed.</p>
           </section>
+          <TravelPanel
+            room={{ id: l.id, point: l.latitude != null && l.longitude != null ? { lat: l.latitude, lng: l.longitude } : null, place: [l.suburb, l.town].filter(Boolean).join(", ") }}
+            defaultCampusId={profile?.campus?.id ?? null}
+            to={one(sp.to)}
+            addr={one(sp.addr)}
+            viewerId={isStudent ? user!.id : null}
+          />
         </div>
 
         <aside className="space-y-6">

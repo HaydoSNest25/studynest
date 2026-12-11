@@ -1718,3 +1718,26 @@ export const maintenanceRequests = pgTable(
     check("maintenance_note_length", sql`length(coalesce(${t.hostNote}, '')) <= 1000`),
   ],
 );
+
+// Travel times from a room to a campus (D-053). Google Routes results are saved so
+// each pair is looked up once (free tier only); `origin` is the room's point when
+// looked up, so a moved listing gets fresh times.
+export const travelTimes = pgTable(
+  "travel_times",
+  {
+    id: bigserial("id", { mode: "number" }).primaryKey(),
+    listingId: bigint("listing_id", { mode: "number" }).notNull().references(() => listings.id, { onDelete: "cascade" }),
+    campusId: bigint("campus_id", { mode: "number" }).notNull().references(() => campuses.id, { onDelete: "cascade" }),
+    mode: text("mode").notNull(),
+    origin: text("origin").notNull(),
+    // Null when Google found no route for that mode (for example, no public transport).
+    seconds: integer("seconds"),
+    metres: integer("metres"),
+    computedAt: timestamp("computed_at", { withTimezone: true }).notNull().defaultNow(),
+  },
+  (t) => [
+    uniqueIndex("travel_times_uq").on(t.listingId, t.campusId, t.mode),
+    index("travel_times_computed_idx").on(t.computedAt),
+    check("travel_times_mode", sql`${t.mode} in ('walk', 'bike', 'drive', 'transit')`),
+  ],
+);

@@ -7,10 +7,8 @@ import { getDb } from "@/db";
 import { getCurrentUser } from "@/modules/auth/server";
 import { unreadCount } from "@/modules/messaging/messaging";
 import { Logo } from "../site-header";
-import { ACKNOWLEDGEMENT, companyLine } from "@/lib/company";
-import { DisplaySettings } from "../display-settings";
+import { SiteFooter } from "../site-footer";
 import { Container } from "../ui";
-import { FooterMark } from "../footer-mark";
 import { Icon, type IconName } from "./icons";
 import { NavLink } from "./nav-link";
 
@@ -137,22 +135,7 @@ export function AppShell({ children, width = "max-w-4xl" }: { children: ReactNod
       <main id="main" className="flex-1 bg-zinc-50 py-8 sm:py-12 print:bg-white print:py-0">
         <Container className={width}>{children}</Container>
       </main>
-      <footer className="border-t border-zinc-200 bg-surface py-6 text-sm text-zinc-500 print:hidden">
-        <Container className="flex flex-wrap items-center justify-between gap-3">
-          <div className="flex basis-full items-start gap-3">
-            <FooterMark className="size-8" />
-            <p className="text-xs leading-relaxed">{ACKNOWLEDGEMENT}</p>
-          </div>
-          <p>© {companyLine()}</p>
-          <div className="flex flex-wrap items-center gap-5">
-            <nav aria-label="Help" className="flex gap-5">
-              <Link href="/faq" className="hover:text-brand-700">FAQ</Link>
-              <Link href="/contact" className="hover:text-brand-700">Contact us</Link>
-            </nav>
-            <DisplaySettings />
-          </div>
-        </Container>
-      </footer>
+      <SiteFooter compact />
     </>
   );
 }

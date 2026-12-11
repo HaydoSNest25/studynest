@@ -11,7 +11,7 @@ import type { Role } from "@/modules/auth/roles";
 export function scrub(text: string): string {
   return text
     .replace(/[\w.+-]+@[\w-]+\.[\w.-]+/g, "[email]")
-    .replace(/\b(sk|rk|pk|re|whsec|AC|AIza)_?[A-Za-z0-9_-]{8,}/g, "[key]")
+    .replace(/\b(?:(?:sk|rk|pk)_(?:live|test)_[A-Za-z0-9]{8,}|re_[A-Za-z0-9]{8,}_[A-Za-z0-9]{8,}|re_[A-Za-z0-9]{16,}|whsec_[A-Za-z0-9]{8,}|AC[a-f0-9]{32}|AIza[\w-]{30,})/g, "[key]")
     .replace(/\b[A-Za-z0-9_-]{32,}\b/g, "[token]")
     .replace(/\+?\d[\d\s-]{7,}\d/g, "[number]")
     .replace(/(password|secret|token)=\S+/gi, "$1=[hidden]")

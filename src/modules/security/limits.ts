@@ -17,6 +17,7 @@ export const LIMITS = {
   upload: { max: 30, seconds: 60 * 60, message: "Too many uploads in a short time. Please wait an hour." },
   offer: { max: 20, seconds: 24 * 60 * 60, message: "You've made a lot of offers today. Please try again tomorrow." },
   sms: { max: 5, seconds: 60 * 60, message: "Too many text messages. Please wait an hour, or use another way to sign in." },
+  travel: { max: 20, seconds: 60 * 60, message: "You've looked up a lot of addresses. Please wait an hour." },
   search: { max: 120, seconds: 60, message: "Too many searches. Please wait a minute." },
 } as const;
 

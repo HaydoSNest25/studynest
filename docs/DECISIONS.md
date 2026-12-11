@@ -2,6 +2,18 @@
 
 Newest first. Each entry: date, decision, who approved, why, cost.
 
+## D-053 · 11 Dec 2026 · Travel times (approved by Hayden: Google Routes, free tier only)
+- Room pages show walking, cycling, public transport and driving times to the student's campus,
+  any campus, or (signed-in students) a typed address such as a placement.
+- Campus times come from Google Routes API (Route Matrix, traffic-unaware Essentials requests;
+  public transport for a weekday around 8am) when `GOOGLE_ROUTES=on`. Each room + campus + mode is
+  looked up once and saved in `travel_times` (re-looked up only if the room moves). A hard cap of
+  `GOOGLE_ROUTES_DAILY_CAP` (default 300) lookups a day keeps use under Google's free 10,000 a month.
+- Otherwise, and for typed addresses (never sent to Routes, not saved), we show our own estimate
+  from road distance and typical speeds, labelled as such. Public transport is never guessed.
+  Every mode has a free "Open in Google Maps" link from the room's approximate area.
+- Only rounded minutes and distances reach the browser, never the room's point. Migration 0038.
+
 ## D-052 · 11 Dec 2026 · Structured house rules and curfews (Hayden asked)
 - Listings can set quiet hours, a guests rule and, for a room in the host's own home only, a
   curfew of 9pm or later (up to 2am). Granny flats and self-contained places are usually

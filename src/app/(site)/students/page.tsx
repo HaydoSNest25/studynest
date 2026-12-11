@@ -15,8 +15,8 @@ export default function StudentsPage() {
         <Eyebrow>For students</Eyebrow>
         <Heading level={1}>A room that feels like a home, wherever you study.</Heading>
         <Lead className="mt-6">
-          Moving to a regional town for uni, TAFE or a placement is a big step. StudyNest helps you find a room in a
-          welcoming local home and stays with you for the whole stay.
+          Moving for uni, TAFE, an apprenticeship or a placement is a big step. StudyNest helps you find a room in a
+          welcoming home near any Australian campus, and stays with you for the whole stay.
         </Lead>
         <div className="mt-8">
           <ButtonLink href="/sign-up">Create a free account</ButtonLink>
@@ -64,10 +64,11 @@ export default function StudentsPage() {
             <Heading className="mb-4">Who StudyNest is for</Heading>
             <CheckList
               items={[
-                "University students at regional campuses.",
-                "TAFE and vocational students.",
-                "Students on regional placements, such as nursing, teaching and allied health.",
-                "International students studying in Australia.",
+                "University students at any Australian campus, city or regional.",
+                "TAFE and vocational students, apprentices and trainees.",
+                "Anyone with a USI (Unique Student Identifier) or enrolled in study, at any age.",
+                "Students on placements, such as nursing, teaching, medicine and allied health.",
+                "International students, including before you arrive in Australia.",
               ]}
             />
           </div>

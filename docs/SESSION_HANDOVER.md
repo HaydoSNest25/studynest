@@ -1,10 +1,19 @@
 # Session handover
 
-## Latest: 11 Dec 2026, batch 2b (marketplace wording, repairs, photos, price check, house rules)
+## Latest: 11 Dec 2026 evening, 6:36pm list batch A
+Calendar popover now portals to body with fixed positioning (never clipped), search bar folds to a summary
+line (`collapsible-search.tsx`) and the last search is remembered per tab (`search-memory.tsx`), one compact
+`SiteFooter` everywhere (`compact` in app shell), social links in `src/lib/company.ts` SOCIAL, pointer cursor
+rules in globals.css, error log key-scrubber no longer eats `resolved_at`, travel times D-053. Next: batch B
+(landing redesign with Unsplash photos, SEO/sitemap, About, Careers), C (roles + assignment + security export),
+D (chat, ad slots, affiliates, reviews), languages via Google Cloud Translation free tier (approved).
+
+## 11 Dec 2026, batch 2b (marketplace wording, repairs, photos, price check, house rules)
 D-049 to D-052, migrations 0036-0037. Repairs: `src/modules/maintenance/maintenance.ts`, booking page
 section `#repairs`, `/admin/maintenance` (view only). Card photo carousel `src/components/rooms/card-photos.tsx`,
 room gallery with zoom/pan `photo-gallery.tsx`. Price check `src/modules/pricing/price-check.ts` (also
-`priceBand` on search results). House rules `src/modules/listings/house-rules.ts` (feeds the agreement).
+`priceBand` on search results). House rules `src/modules/listings/house-rules.ts` (feeds the agreement). Travel times D-053
+`src/modules/travel/travel.ts` + `src/components/rooms/travel-panel.tsx` (env GOOGLE_ROUTES=on to use Google).
 Next batches: detailed reviews + reference letters, referrals + affiliates, host and supply analytics +
 de-identified export, more listing types, own matching/fraud scoring, Stripe Identity + e-signing upgrades.
 
