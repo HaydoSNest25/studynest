@@ -341,3 +341,15 @@ export function rentOverdueEmail(to: string, name: string, title: string, amount
 export function offerExpiringEmail(to: string, name: string, title: string, url: string): Email {
   return linkEmail(to, name, `Your offer for "${title}" expires soon`, `Your offer for "${title}" expires in less than 2 days. Read and sign it to keep the room.`, "Read the offer", url, reminderOutro);
 }
+
+// ---- Error digest to the team (D-038). Messages are already scrubbed of personal details. ----
+export function errorDigestEmail(to: string, errors: { message: string; route: string; count: number }[], url: string): Email {
+  const list = errors.slice(0, 20);
+  const more = errors.length > list.length ? `\n…and ${errors.length - list.length} more.` : "";
+  return {
+    to,
+    subject: `StudyNest: ${errors.length} new server error${errors.length === 1 ? "" : "s"}`,
+    text: `New server errors since the last check:\n\n${list.map((e) => `- ${e.route} (${e.count}x): ${e.message}`).join("\n")}${more}\n\n${url}\n\nStudyNest`,
+    html: `<p>New server errors since the last check:</p><ul>${list.map((e) => `<li><strong>${escapeHtml(e.route)}</strong> (${e.count}×): ${escapeHtml(e.message)}</li>`).join("")}</ul>${more ? `<p>${escapeHtml(more.trim())}</p>` : ""}<p><a href="${escapeHtml(url)}">Open the error list</a></p>`,
+  };
+}

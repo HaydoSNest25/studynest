@@ -49,6 +49,7 @@ export const ADMIN_NAV: { heading: string; items: Item[] }[] = [
     items: [
       { href: "/admin/reviews", label: "Reviews", icon: "star" },
       { href: "/admin/activity", label: "Activity log", icon: "activity" },
+      { href: "/admin/errors", label: "Errors", icon: "alert" },
     ],
   },
 ];

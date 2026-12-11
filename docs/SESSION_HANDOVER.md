@@ -46,8 +46,8 @@ D-035 reminder emails + daily cron job (migration 0031, env CRON_SECRET).
 D-036 text size + high contrast + browser bundle guard.
 D-037 logo shimmer loading screen (`BrandLoader`).
 Design pass: student home has the same journey timeline and number tiles as the host home (`src/components/app/journey.tsx`, `src/modules/students/journey.ts`).
-Hayden's 11 Dec list still to build, in order:
- error monitoring, backup guide, draft privacy policy and terms.
+D-038 error log (Admin > Errors, migration 0032) and nightly encrypted backup workflow (secret BACKUP_PASSPHRASE), guide docs/BACKUP_AND_RESTORE.md.
+Hayden's 11 Dec list still to build: draft privacy policy and terms.
 M25: student overview `/student` has a "What's next" panel (offer to sign, first rent to pay, current
 stay and next rent, open applications). Phase 3 student side is code complete. Open items need
 Hayden or a lawyer: agreement wording approval, bonds, refunds/cancellation policy, Stripe webhooks
