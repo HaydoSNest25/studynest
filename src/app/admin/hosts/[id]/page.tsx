@@ -15,6 +15,7 @@ import { FEE_STATUS, longDate, signedAud } from "../../../host/payments/format";
 import { hostPhotoState } from "@/modules/hosts/host-photo";
 import { listProofsForStaff, PROOF_TYPE_LABEL, proofsAccepted } from "@/modules/hosts/property-proofs";
 import { AdminPage, Badge, Notice, SmallButton, sydney } from "../../ui";
+import { BrandLoader } from "@/components/brand-loader";
 
 const STRIPE_ID_LABEL = {
   not_started: "not started",
@@ -49,7 +50,7 @@ function Item({ label, children }: { label: string; children: ReactNode }) {
 export default function HostReviewPage(props: PageProps<"/admin/hosts/[id]">) {
   return (
     <AdminPage title="Host" actions={<Link href="/admin/hosts" className="text-sm text-brand-700 underline">Back to hosts</Link>}>
-      <Suspense fallback={<p className="text-zinc-600">Loading…</p>}>
+      <Suspense fallback={<BrandLoader />}>
         <Detail {...props} />
       </Suspense>
     </AdminPage>

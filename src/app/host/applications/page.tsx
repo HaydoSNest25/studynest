@@ -7,6 +7,7 @@ import { formatAud } from "@/lib/money";
 import { listForHost, STATUS_LABEL } from "@/modules/applications/applications";
 import { requireUser } from "@/modules/auth/server";
 import { StudentBadges } from "./badges";
+import { BrandLoader } from "@/components/brand-loader";
 
 const shortDate = (iso: string) => new Intl.DateTimeFormat("en-AU", { day: "numeric", month: "short", year: "numeric", timeZone: "UTC" }).format(new Date(`${iso}T00:00:00Z`));
 
@@ -17,7 +18,7 @@ export default function HostApplicationsPage() {
         title="Applications"
         intro="Students who want to stay. You see their profile and two badges: whether we've checked they're a student, and whether the rent fits the money we've checked they have. You never see their documents or income."
       />
-      <Suspense fallback={<p className="text-zinc-600">Loading…</p>}>
+      <Suspense fallback={<BrandLoader />}>
         <List />
       </Suspense>
     </>

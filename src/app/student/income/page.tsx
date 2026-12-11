@@ -8,6 +8,7 @@ import { currentAssessment, INCOME_DOC_LABEL, listIncomeDocuments } from "@/modu
 import { requireUser } from "@/modules/auth/server";
 import { removeIncomeDoc } from "./actions";
 import { IncomeUploader } from "./uploader";
+import { BrandLoader } from "@/components/brand-loader";
 
 const longDate = (iso: string) => new Intl.DateTimeFormat("en-AU", { day: "numeric", month: "long", year: "numeric", timeZone: "UTC" }).format(new Date(`${iso}T00:00:00Z`));
 
@@ -19,7 +20,7 @@ export default function IncomePage(props: PageProps<"/student/income">) {
         title="Show you can pay the rent"
         intro="Optional, but hosts prefer it. Upload proof of the money you have coming in. Our team works out what rent you can afford, then deletes your documents."
       />
-      <Suspense fallback={<p className="text-zinc-600">Loading…</p>}>
+      <Suspense fallback={<BrandLoader />}>
         <Income {...props} />
       </Suspense>
     </>

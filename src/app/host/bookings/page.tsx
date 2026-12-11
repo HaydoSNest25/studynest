@@ -5,12 +5,13 @@ import { getDb } from "@/db";
 import { requireUser } from "@/modules/auth/server";
 import { listBookingsForHost } from "@/modules/bookings/bookings";
 import { finishStays } from "@/modules/stays/stays";
+import { BrandLoader } from "@/components/brand-loader";
 
 export default function HostBookingsPage() {
   return (
     <>
       <PageHeader title="Bookings" intro="Students who have signed for your rooms, and where their rent is up to." />
-      <Suspense fallback={<p className="text-zinc-600">Loading…</p>}>
+      <Suspense fallback={<BrandLoader />}>
         <List />
       </Suspense>
     </>

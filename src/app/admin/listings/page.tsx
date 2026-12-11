@@ -7,13 +7,14 @@ import { requireUser } from "@/modules/auth/server";
 import { listListings, reconfirmState } from "@/modules/listings/listings";
 import { LISTING_STATUS } from "../../host/labels";
 import { AdminPage, Badge, sydney, Tab } from "../ui";
+import { BrandLoader } from "@/components/brand-loader";
 
 const TABS = listingStatus.enumValues.filter((s) => s !== "archived");
 
 export default function ListingsPage({ searchParams }: PageProps<"/admin/listings">) {
   return (
     <AdminPage title="Listings">
-      <Suspense fallback={<p className="text-zinc-600">Loading…</p>}>
+      <Suspense fallback={<BrandLoader />}>
         <List searchParams={searchParams} />
       </Suspense>
     </AdminPage>

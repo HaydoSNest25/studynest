@@ -4,6 +4,7 @@ import { getDb } from "@/db";
 import { listActivity } from "@/modules/admin/admin";
 import { requireUser } from "@/modules/auth/server";
 import { AdminPage, sydney } from "../ui";
+import { BrandLoader } from "@/components/brand-loader";
 
 // Plain-English names for audit actions.
 const ACTIONS: Record<string, string> = {
@@ -56,7 +57,7 @@ const ACTIONS: Record<string, string> = {
 export default function ActivityPage(props: PageProps<"/admin/activity">) {
   return (
     <AdminPage title="Activity log">
-      <Suspense fallback={<p className="text-zinc-600">Loading…</p>}>
+      <Suspense fallback={<BrandLoader />}>
         <Activity {...props} />
       </Suspense>
     </AdminPage>

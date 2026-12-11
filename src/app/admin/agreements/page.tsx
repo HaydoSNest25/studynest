@@ -6,13 +6,14 @@ import { listAgreementsForStaff, listTemplates } from "@/modules/agreements/agre
 import { requireUser } from "@/modules/auth/server";
 import { AdminPage, Badge, Notice } from "../ui";
 import { approveTemplateAction } from "./actions";
+import { BrandLoader } from "@/components/brand-loader";
 
 const day = (d: Date) => new Intl.DateTimeFormat("en-AU", { dateStyle: "medium", timeZone: "Australia/Sydney" }).format(d);
 
 export default function AgreementsAdminPage(props: PageProps<"/admin/agreements">) {
   return (
     <AdminPage title="Agreements">
-      <Suspense fallback={<p className="text-zinc-600">Loading…</p>}>
+      <Suspense fallback={<BrandLoader />}>
         <Agreements {...props} />
       </Suspense>
     </AdminPage>

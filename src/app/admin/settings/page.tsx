@@ -6,6 +6,7 @@ import { getPlatformSetting } from "@/modules/listings/listings";
 import { isGstRegistered } from "@/modules/ledger/ledger";
 import { scheduleSetting, updateGstRegistration, updateRoomLimit, updateAffordabilityRule, updateAutoApproval } from "../actions";
 import { AdminPage, Badge, Notice, sydney } from "../ui";
+import { BrandLoader } from "@/components/brand-loader";
 
 const LABELS = { management_fee_bps: "Management fee", gst_rate_bps: "GST rate" } as const;
 const pct = (bps: number) => `${(bps / 100).toFixed(bps % 100 ? 2 : 0)}%`;
@@ -14,7 +15,7 @@ const field = "block w-full rounded-md border border-zinc-300 px-3 py-2 outline-
 export default function SettingsPage(props: PageProps<"/admin/settings">) {
   return (
     <AdminPage title="Fees and rates">
-      <Suspense fallback={<p className="text-zinc-600">Loading…</p>}>
+      <Suspense fallback={<BrandLoader />}>
         <Settings {...props} />
       </Suspense>
     </AdminPage>

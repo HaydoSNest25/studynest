@@ -8,6 +8,7 @@ import { requireUser } from "@/modules/auth/server";
 import { listVerifications, STUDENT_DOC_LABEL, verificationState } from "@/modules/students/verification";
 import { checkStudentCode, removeStudentDoc, sendStudentCode } from "./actions";
 import { StudentDocUploader } from "./uploader";
+import { BrandLoader } from "@/components/brand-loader";
 
 const field = "block w-full rounded-md border border-zinc-300 bg-surface px-3 py-2 text-base outline-none focus:border-brand-600 focus:ring-1 focus:ring-brand-600";
 const primary = "rounded-md bg-brand-600 px-5 py-2.5 font-medium text-white hover:bg-brand-hover";
@@ -15,7 +16,7 @@ const longDate = (d: Date) => new Intl.DateTimeFormat("en-AU", { day: "numeric",
 
 export default function VerifyPage(props: PageProps<"/student/verify">) {
   return (
-    <Suspense fallback={<p className="text-zinc-600">Loading…</p>}>
+    <Suspense fallback={<BrandLoader />}>
       <Verify {...props} />
     </Suspense>
   );

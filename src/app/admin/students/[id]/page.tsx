@@ -14,6 +14,7 @@ import { getStudentProfile } from "@/modules/students/profile";
 import { listVerifications, verificationState } from "@/modules/students/verification";
 import { AdminPage, Badge, Notice } from "../../ui";
 import { AffordabilityCalculator } from "./calculator";
+import { BrandLoader } from "@/components/brand-loader";
 
 const sydney = (d: Date) => new Intl.DateTimeFormat("en-AU", { dateStyle: "medium", timeStyle: "short", timeZone: "Australia/Sydney" }).format(d);
 const day = (iso: string) => new Intl.DateTimeFormat("en-AU", { dateStyle: "medium", timeZone: "UTC" }).format(new Date(`${iso}T00:00:00Z`));
@@ -21,7 +22,7 @@ const day = (iso: string) => new Intl.DateTimeFormat("en-AU", { dateStyle: "medi
 export default function StudentPage(props: PageProps<"/admin/students/[id]">) {
   return (
     <AdminPage title="Student">
-      <Suspense fallback={<p className="text-zinc-600">Loading…</p>}>
+      <Suspense fallback={<BrandLoader />}>
         <Student {...props} />
       </Suspense>
     </AdminPage>

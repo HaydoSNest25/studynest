@@ -5,6 +5,7 @@ import { getDb } from "@/db";
 import { requireUser } from "@/modules/auth/server";
 import { recentReviewsForStaff } from "@/modules/stays/stays";
 import { hideReviewAction } from "../problems/actions";
+import { BrandLoader } from "@/components/brand-loader";
 
 const when = (d: Date) => new Intl.DateTimeFormat("en-AU", { dateStyle: "medium", timeZone: "Australia/Sydney" }).format(d);
 
@@ -12,7 +13,7 @@ export default function ReviewsPage(props: PageProps<"/admin/reviews">) {
   return (
     <>
       <PageHeader title="Reviews" intro="Recent reviews, newest first. Hide one only if it breaks the rules (for example abuse, discrimination, private details or something untrue that staff have confirmed). Reviews are never edited." />
-      <Suspense fallback={<p className="text-zinc-600">Loading…</p>}>
+      <Suspense fallback={<BrandLoader />}>
         <List {...props} />
       </Suspense>
     </>

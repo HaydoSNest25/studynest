@@ -256,3 +256,20 @@ h3 {
     scroll-behavior: auto !important;
   }
 }
+
+/* Loading screen (D-037): the logo mark filled with a moving teal gradient. */
+@keyframes shimmer {
+  from {
+    background-position: 120% 0;
+  }
+  to {
+    background-position: -120% 0;
+  }
+}
+.brand-shimmer {
+  background: linear-gradient(110deg, var(--color-brand-600) 35%, var(--color-brand-200) 50%, var(--color-brand-600) 65%);
+  background-size: 250% 100%;
+  -webkit-mask: url("/brand/studynest-mark.svg") center / contain no-repeat;
+  mask: url("/brand/studynest-mark.svg") center / contain no-repeat;
+  animation: shimmer 1.6s ease-in-out infinite;
+}

@@ -4,13 +4,14 @@ import { requireUser } from "@/modules/auth/server";
 import { listCampuses } from "@/modules/students/profile";
 import { AdminPage, Badge, Notice, SmallButton } from "../ui";
 import { createCampus, relocateCampus, toggleCampus } from "./actions";
+import { BrandLoader } from "@/components/brand-loader";
 
 const field = "block w-full rounded-md border border-zinc-300 px-3 py-2 outline-none focus:border-brand-600 focus:ring-1 focus:ring-brand-600";
 
 export default function CampusesPage(props: PageProps<"/admin/campuses">) {
   return (
     <AdminPage title="Campuses">
-      <Suspense fallback={<p className="text-zinc-600">Loading…</p>}>
+      <Suspense fallback={<BrandLoader />}>
         <Campuses {...props} />
       </Suspense>
     </AdminPage>

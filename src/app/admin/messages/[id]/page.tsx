@@ -8,11 +8,12 @@ import { requireUser } from "@/modules/auth/server";
 import { openConversation } from "@/modules/messaging/messaging";
 import { AdminPage, Badge, Notice, SmallButton } from "../../ui";
 import { changeConversationStatus, replyAsTeam } from "../actions";
+import { BrandLoader } from "@/components/brand-loader";
 
 export default function TeamConversationPage(props: PageProps<"/admin/messages/[id]">) {
   return (
     <AdminPage title="Conversation" actions={<Link href="/admin/messages" className="text-sm text-brand-700 underline">All messages</Link>}>
-      <Suspense fallback={<p className="text-zinc-600">Loading…</p>}>
+      <Suspense fallback={<BrandLoader />}>
         <Conversation {...props} />
       </Suspense>
     </AdminPage>

@@ -6,6 +6,7 @@ import { studentsWithIncomeWaiting } from "@/modules/affordability/affordability
 import { pendingStudentDocuments, recentStudentChecks, STUDENT_DOC_LABEL } from "@/modules/students/verification";
 import { AdminPage, Badge, Notice } from "../ui";
 import { decideStudentDocument } from "./actions";
+import { BrandLoader } from "@/components/brand-loader";
 
 const input = "mt-1 block w-full rounded-md border border-zinc-300 px-3 py-1.5 outline-none focus:border-brand-600 focus:ring-1 focus:ring-brand-600";
 const sydney = (d: Date) => new Intl.DateTimeFormat("en-AU", { dateStyle: "medium", timeStyle: "short", timeZone: "Australia/Sydney" }).format(d);
@@ -14,7 +15,7 @@ const day = (d: Date) => new Intl.DateTimeFormat("en-AU", { dateStyle: "medium",
 export default function StudentsPage(props: PageProps<"/admin/students">) {
   return (
     <AdminPage title="Students">
-      <Suspense fallback={<p className="text-zinc-600">Loading…</p>}>
+      <Suspense fallback={<BrandLoader />}>
         <Students {...props} />
       </Suspense>
     </AdminPage>

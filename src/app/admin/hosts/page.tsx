@@ -7,11 +7,12 @@ import { listHosts } from "@/modules/hosts/onboarding";
 import { pendingProofHosts } from "@/modules/hosts/property-proofs";
 import { STATUS_INFO, statusTone } from "../../host/labels";
 import { AdminPage, Badge, sydney, Tab } from "../ui";
+import { BrandLoader } from "@/components/brand-loader";
 
 export default function HostsPage({ searchParams }: PageProps<"/admin/hosts">) {
   return (
     <AdminPage title="Hosts">
-      <Suspense fallback={<p className="text-zinc-600">Loading…</p>}>
+      <Suspense fallback={<BrandLoader />}>
         <List searchParams={searchParams} />
       </Suspense>
     </AdminPage>

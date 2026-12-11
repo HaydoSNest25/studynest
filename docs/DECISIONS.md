@@ -2,6 +2,12 @@
 
 Newest first. Each entry: date, decision, who approved, why, cost.
 
+## D-037 · 11 Dec 2026 · Logo loading screen (Hayden asked)
+- While a page loads, people see the StudyNest mark centred with a teal shimmer sweeping across
+  it (`src/components/brand-loader.tsx`, CSS mask over a moving gradient, no JavaScript). It
+  replaces the plain "Loading…" text on 33 pages and stays still for people who ask their device
+  for less motion. Screen readers hear "Loading…".
+
 ## D-036 · 11 Dec 2026 · Text size, high contrast and a lighter site (Hayden asked)
 - Footer (public, signed-in and admin) has Text size (A, A+, A++ = 100/112.5/125%), a High
   contrast switch and the colour theme. Choices stay on the device; high contrast also follows

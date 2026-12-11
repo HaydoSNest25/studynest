@@ -4,11 +4,12 @@ import { formatAud } from "@/lib/money";
 import { supplyByTown } from "@/modules/admin/supply";
 import { requireUser } from "@/modules/auth/server";
 import { AdminPage } from "../ui";
+import { BrandLoader } from "@/components/brand-loader";
 
 export default function SupplyPage() {
   return (
     <AdminPage title="Supply by town">
-      <Suspense fallback={<p className="text-zinc-600">Loading…</p>}>
+      <Suspense fallback={<BrandLoader />}>
         <Report />
       </Suspense>
     </AdminPage>
