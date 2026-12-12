@@ -107,13 +107,13 @@ async function BookingView({ params, searchParams }: PageProps<"/bookings/[id]">
         <div className="mb-6 flex items-center gap-4 rounded-2xl border border-zinc-200 bg-surface p-4 shadow-sm">
           {studentPhoto ? (
             // eslint-disable-next-line @next/next/no-img-element
-            <img src={`/api/student-photos/${encodeURIComponent(b.studentId)}`} alt={`Photo of ${data.studentName}`} className="size-14 shrink-0 rounded-full object-cover" />
+            <img src={`/api/student-photos/${encodeURIComponent(b.studentId)}`} alt={`Photo of ${data.studentName}`} translate="no" className="size-14 shrink-0 rounded-full object-cover" />
           ) : (
             <span className="flex size-14 shrink-0 items-center justify-center rounded-full bg-brand-50 text-brand-700" aria-hidden><Icon name="user" className="size-7" /></span>
           )}
           <div>
             <p className="text-sm text-zinc-500">Student</p>
-            <p className="font-semibold text-zinc-900">{data.studentName}</p>
+            <p translate="no" className="font-semibold text-zinc-900">{data.studentName}</p>
           </div>
         </div>
       )}
@@ -168,7 +168,7 @@ async function BookingView({ params, searchParams }: PageProps<"/bookings/[id]">
         {offline && open && nextDue && role === "student" && (
           <div className="mt-3 rounded-lg bg-zinc-50 p-4 text-sm ring-1 ring-zinc-200">
             {b.paymentMethod === "bank_transfer" && details?.bsb ? (
-              <p>Pay {formatAud(nextDue.amountCents)} by bank transfer to <strong>{details.accountName}</strong>, BSB <strong>{details.bsb}</strong>, account <strong>{details.accountNumber}</strong>. Use the reference <strong>{bookingRef(b.id)}</strong>.</p>
+              <p>Pay {formatAud(nextDue.amountCents)} by bank transfer to <strong translate="no">{details.accountName}</strong>, BSB <strong translate="no">{details.bsb}</strong>, account <strong translate="no">{details.accountNumber}</strong>. Use the reference <strong>{bookingRef(b.id)}</strong>.</p>
             ) : b.paymentMethod === "centrepay" && details?.centrepayReference ? (
               <p>Set up a Centrepay deduction (in your Centrelink online account or the Express Plus app) to your host&apos;s Centrepay reference <strong>{details.centrepayReference}</strong> for {formatAud(b.weeklyRentCents)} a week. Use the reference <strong>{bookingRef(b.id)}</strong>.</p>
             ) : (
@@ -241,7 +241,7 @@ async function BookingView({ params, searchParams }: PageProps<"/bookings/[id]">
           </form>
           {b.payer === "organisation" && (
             <div className="mt-5 rounded-lg bg-zinc-50 p-4 ring-1 ring-zinc-200">
-              <p className="text-sm font-medium">Pay link for {b.payerName}</p>
+              <p className="text-sm font-medium">Pay link for <span translate="no">{b.payerName}</span></p>
               <p className="mt-1 break-all font-mono text-sm">{payLink}</p>
               <p className="mt-1 text-sm text-zinc-600">Anyone with this link can pay the rent, so only send it to the organisation.</p>
             </div>
@@ -448,7 +448,7 @@ async function BookingView({ params, searchParams }: PageProps<"/bookings/[id]">
           <h2 id="review-title" className="mb-1 text-lg font-semibold">{side === "student" ? "Review your stay" : "Review your student"}</h2>
           {mine ? (
             <div className="text-sm text-zinc-700">
-              <p>You gave {mine.rating} out of 5: &ldquo;{mine.body}&rdquo;</p>
+              <p>You gave {mine.rating} out of 5: &ldquo;<span translate="no">{mine.body}</span>&rdquo;</p>
               {mine.aspects && (
                 <p className="mt-1 text-zinc-600">
                   {Object.entries(aspectsFor(side)).filter(([k]) => mine.aspects?.[k]).map(([k, label]) => `${label} ${mine.aspects![k]}/5`).join(" · ")}
@@ -470,7 +470,7 @@ async function BookingView({ params, searchParams }: PageProps<"/bookings/[id]">
               <button type="submit" className="rounded-full bg-brand-600 px-5 py-2.5 font-semibold text-white hover:bg-brand-hover">Post Review</button>
             </form>
           )}
-          {theirs && <p className="mt-3 text-sm text-zinc-700">Their review of you: {theirs.rating} out of 5, &ldquo;{theirs.body}&rdquo;</p>}
+          {theirs && <p className="mt-3 text-sm text-zinc-700">Their review of you: {theirs.rating} out of 5, &ldquo;<span translate="no">{theirs.body}</span>&rdquo;</p>}
         </section>
       )}
 

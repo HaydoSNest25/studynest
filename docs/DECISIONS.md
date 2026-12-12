@@ -2,6 +2,13 @@
 
 Newest first. Each entry: date, decision, who approved, why, cost.
 
+## D-074 · 12 Dec 2026 · Language picker on signed-in pages (Hayden asked)
+Signed-in pages (student, host, account, bookings) get the same language picker as the public site, using the same
+cached Google Cloud Translation path and monthly cap (D-061). Nothing personal is sent to Google: names, message
+bodies and subjects, inbox previews, reviews, notes, bank details, emails and typed signatures are marked
+translate="no". Agreements, receipts, tax invoices, statements and reference letters stay in English (the English
+version is the one that applies) with a note saying so. The admin console stays English. No new cost, no migration.
+
 ## D-073 · 12 Dec 2026 · Live chat upgrades (Hayden asked)
 Members see "You're talking with <first name> from StudyNest", typing dots both ways, and a notice when that team
 member has left (no chat open for 2 minutes). Staff get a nudge that returns while a member has waited 3+ minutes,

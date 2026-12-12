@@ -43,7 +43,7 @@ async function Statement({ searchParams }: Pick<PageProps<"/host/payments/statem
         </div>
       </div>
 
-      <article className="overflow-hidden rounded-2xl bg-surface shadow-[0_1px_2px_rgba(0,0,0,0.04),0_12px_40px_-12px_rgba(1,71,80,0.25)] ring-1 ring-zinc-200 print:overflow-visible print:rounded-none print:shadow-none print:ring-0">
+      <article translate="no" className="overflow-hidden rounded-2xl bg-surface shadow-[0_1px_2px_rgba(0,0,0,0.04),0_12px_40px_-12px_rgba(1,71,80,0.25)] ring-1 ring-zinc-200 print:overflow-visible print:rounded-none print:shadow-none print:ring-0">
         <div aria-hidden className="h-2 bg-gradient-to-r from-brand-800 via-brand-600 to-brand-400 print:[print-color-adjust:exact]" />
         <div className="p-6 sm:p-10 print:px-1 print:pb-0 print:pt-6">
         <header className="mb-8 flex flex-wrap items-start justify-between gap-6 border-b border-zinc-200 pb-6 print:flex-nowrap">

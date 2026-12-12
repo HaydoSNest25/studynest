@@ -38,9 +38,9 @@ export function Thread({
               className={`max-w-[85%] rounded-2xl px-4 py-3 ${mine ? "rounded-br-sm bg-brand-600 text-white" : "rounded-bl-sm border border-zinc-200 bg-surface"} ${m.hiddenAt ? "opacity-60" : ""}`}
             >
               <p className={`mb-1 text-xs font-medium ${mine ? "text-on-brand" : "text-zinc-500"}`}>
-                {mine ? "You" : who} · <time dateTime={m.createdAt.toISOString()}>{when(m.createdAt)}</time>
+                {mine ? "You" : <span translate="no">{who}</span>} · <time dateTime={m.createdAt.toISOString()}>{when(m.createdAt)}</time>
               </p>
-              <p className="whitespace-pre-wrap break-words">{m.body}</p>
+              <p translate="no" className="whitespace-pre-wrap break-words">{m.body}</p>
               {m.hiddenAt && <p className="mt-2 text-xs font-medium">Hidden by our team. Only staff can see this.</p>}
               {m.masked && (
                 <p className={`mt-2 text-xs ${mine ? "text-on-brand" : "text-zinc-500"}`}>

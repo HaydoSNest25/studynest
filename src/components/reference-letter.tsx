@@ -10,7 +10,7 @@ export function ReferenceLetter({ r, studentName }: {
 }) {
   const host = r.hostFirstName || r.hostName.split(" ")[0] || "The host";
   return (
-    <article className="rounded-2xl border border-zinc-200 bg-surface p-6 shadow-sm sm:p-10 print:border-0 print:p-0 print:shadow-none">
+    <article translate="no" className="rounded-2xl border border-zinc-200 bg-surface p-6 shadow-sm sm:p-10 print:border-0 print:p-0 print:shadow-none">
       <div className="mb-8 flex flex-wrap items-start justify-between gap-4 border-b border-zinc-200 pb-6">
         <Logo className="text-lg [&_img]:size-8" />
         <div className="text-right text-sm text-zinc-600">

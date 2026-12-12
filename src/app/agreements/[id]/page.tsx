@@ -82,7 +82,8 @@ async function AgreementView({ params, searchParams }: PageProps<"/agreements/[i
         {ag.status === "offered" && <p><span className="text-zinc-500">Offer open until:</span> {when(ag.expiresAt)}</p>}
       </div>
 
-      <article className="rounded-2xl border border-zinc-200 bg-surface p-6 shadow-sm sm:p-10 print:border-0 print:p-0 print:shadow-none">
+      <p className="mb-2 text-sm text-zinc-600 print:hidden">The agreement is shown in English, the version that applies, even if you&apos;ve picked another language.</p>
+      <article translate="no" className="rounded-2xl border border-zinc-200 bg-surface p-6 shadow-sm sm:p-10 print:border-0 print:p-0 print:shadow-none">
         {ag.draftTemplate && <p className="mb-4 text-center text-sm font-bold uppercase tracking-widest text-amber-800">Draft: not legally reviewed</p>}
         <Body text={ag.body} />
         <section aria-labelledby="sig-title" className="mt-8 border-t border-zinc-200 pt-6">
@@ -94,7 +95,7 @@ async function AgreementView({ params, searchParams }: PageProps<"/agreements/[i
                 <dd>
                   {s ? (
                     <>
-                      <p className="font-display text-lg italic">{s.typedName}</p>
+                      <p translate="no" className="font-display text-lg italic">{s.typedName}</p>
                       <p className="text-sm text-zinc-600">Signed electronically on {when(s.signedAt)}</p>
                     </>
                   ) : (
@@ -123,7 +124,7 @@ async function AgreementView({ params, searchParams }: PageProps<"/agreements/[i
       {otherContact && (
         <section className="mt-6 rounded-2xl border border-brand-200 bg-brand-50 p-5 print:hidden">
           <h2 className="mb-1 font-semibold text-brand-900">{role === "host" ? "Your student's contact details" : role === "student" ? "Your host's contact details" : "Contact details"}</h2>
-          <p className="text-brand-900">{otherContact.email}{otherContact.phone ? ` · ${otherContact.phone}` : ""}</p>
+          <p translate="no" className="text-brand-900">{otherContact.email}{otherContact.phone ? ` · ${otherContact.phone}` : ""}</p>
         </section>
       )}
 

@@ -61,15 +61,15 @@ async function Application({ params, searchParams }: PageProps<"/host/applicatio
   const field = "block w-full rounded-md border border-zinc-300 bg-surface px-3 py-2";
   return (
     <>
-      <h1 className="mt-4 mb-1 font-display text-2xl font-bold tracking-tight sm:text-3xl">{s.firstName}{s.pronouns && <span className="ml-2 align-middle text-base font-normal text-zinc-600">({s.pronouns})</span>} wants to stay in {view.title}</h1>
+      <h1 className="mt-4 mb-1 font-display text-2xl font-bold tracking-tight sm:text-3xl"><span translate="no">{s.firstName}</span>{s.pronouns && <span className="ml-2 align-middle text-base font-normal text-zinc-600">({s.pronouns})</span>} wants to stay in {view.title}</h1>
       <p className="mb-4 text-zinc-600">{STATUS_LABEL[a.status]} · From {longDate(a.moveInOn)} for {a.weeks} weeks · {formatAud(a.weeklyPriceCents)} a week</p>
       <div className="mb-6 space-y-3">
         {typeof q.error === "string" && <Alert>{q.error}</Alert>}
-        {q.done === "shortlisted" && <Alert tone="info">Shortlisted. We&apos;ve let {s.firstName} know.</Alert>}
-        {q.done === "declined" && <Alert tone="info">Declined. We&apos;ve let {s.firstName} know.</Alert>}
+        {q.done === "shortlisted" && <Alert tone="info">Shortlisted. We&apos;ve let <span translate="no">{s.firstName}</span> know.</Alert>}
+        {q.done === "declined" && <Alert tone="info">Declined. We&apos;ve let <span translate="no">{s.firstName}</span> know.</Alert>}
         <StudentBadges verified={view.verified} rent={view.rent} />
         <p className="text-sm text-zinc-500">
-          &ldquo;Rent covered&rdquo; means our team has checked proof of {s.firstName}&apos;s money in, and this room&apos;s rent fits within our affordability rule, or savings or a family guarantee cover the whole stay.
+          &ldquo;Rent covered&rdquo; means our team has checked proof of <span translate="no">{s.firstName}</span>&apos;s money in, and this room&apos;s rent fits within our affordability rule, or savings or a family guarantee cover the whole stay.
         </p>
       </div>
 
@@ -105,7 +105,7 @@ async function Application({ params, searchParams }: PageProps<"/host/applicatio
                 {pastReviews.map((r) => (
                   <li key={r.id}>
                     <p className="text-sm text-zinc-600">{r.rating} out of 5 · {new Intl.DateTimeFormat("en-AU", { month: "long", year: "numeric", timeZone: "Australia/Sydney" }).format(r.at)}</p>
-                    <p className="whitespace-pre-wrap text-zinc-800">{r.body}</p>
+                    <p translate="no" className="whitespace-pre-wrap text-zinc-800">{r.body}</p>
                   </li>
                 ))}
               </ul>
@@ -155,7 +155,7 @@ async function Application({ params, searchParams }: PageProps<"/host/applicatio
                     </label>
                     <label className="flex items-start gap-2"><input type="checkbox" name="consent" required className="mt-1" /><span>{CONSENT_TEXT}</span></label>
                     <button type="submit" className="w-full rounded-md bg-brand-600 px-4 py-2 font-medium text-white hover:bg-brand-hover">Sign and Send Offer</button>
-                    <p className="text-xs text-zinc-500">{s.firstName} gets 7 days to sign. You can withdraw the offer until then.</p>
+                    <p className="text-xs text-zinc-500"><span translate="no">{s.firstName}</span> gets 7 days to sign. You can withdraw the offer until then.</p>
                   </form>
                 )}
               </Panel>
@@ -164,13 +164,13 @@ async function Application({ params, searchParams }: PageProps<"/host/applicatio
                   <form action={decideApplicationAction} className="mb-4">
                     <input type="hidden" name="applicationId" value={a.id} />
                     <button name="decision" value="shortlist" className="w-full rounded-md px-4 py-2 font-medium text-brand-700 ring-1 ring-brand-200 hover:bg-brand-50">Shortlist</button>
-                    <p className="mt-1 text-xs text-zinc-500">Tells {s.firstName} you&apos;re interested. You can still decline later.</p>
+                    <p className="mt-1 text-xs text-zinc-500">Tells <span translate="no">{s.firstName}</span> you&apos;re interested. You can still decline later.</p>
                   </form>
                 )}
                 <form action={decideApplicationAction} className="space-y-2">
                   <input type="hidden" name="applicationId" value={a.id} />
                   <label className="block text-sm">
-                    <span className="mb-1 block font-medium">Reason (optional, {s.firstName} sees it)</span>
+                    <span className="mb-1 block font-medium">Reason (optional, <span translate="no">{s.firstName}</span> sees it)</span>
                     <input name="reason" maxLength={300} className={field} />
                   </label>
                   <button name="decision" value="decline" className="w-full rounded-md px-4 py-2 font-medium text-red-700 ring-1 ring-inset ring-red-300 hover:bg-red-50">Decline</button>

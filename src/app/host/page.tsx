@@ -238,7 +238,7 @@ function YourProfile(props: { hostId: string; firstName: string; host: HostRow; 
             />
           )}
           <div className="min-w-0">
-            <p className="font-semibold text-zinc-900">{props.firstName}</p>
+            <p translate="no" className="font-semibold text-zinc-900">{props.firstName}</p>
             {place && <p className="text-sm text-zinc-500">Host in {place}</p>}
             <div className="mt-2 flex flex-wrap gap-1.5 text-xs font-medium">
               {props.approved && <span className="rounded-full bg-brand-50 px-2.5 py-0.5 text-brand-800 ring-1 ring-brand-200">ID checked</span>}
