@@ -3,6 +3,7 @@ import { QuickSignOut } from "./app/quick-sign-out";
 import Link from "next/link";
 import { Suspense } from "react";
 import { getCurrentUser } from "@/modules/auth/server";
+import { INTEREST_HREF, isPublicLaunch } from "@/lib/public-site";
 import { ButtonLink, Container } from "./ui";
 import { MenuDetails } from "./app/menu-details";
 
@@ -14,6 +15,11 @@ export const NAV = [
   { href: "/faq", label: "FAQ" },
   { href: "/contact", label: "Contact" },
 ] as const;
+
+/** The main menu. Before launch (D-079) room search isn't public, so it's left out. */
+export function siteNav(): readonly (typeof NAV)[number][] {
+  return isPublicLaunch() ? NAV.filter((item) => item.href !== "/rooms") : NAV;
+}
 
 export function Logo({ className = "" }: { className?: string }) {
   return (
@@ -33,7 +39,7 @@ export function SiteHeader() {
       <Container className="flex h-18 items-center justify-between gap-6 py-3">
         <Logo />
         <nav aria-label="Main" className="hidden items-center gap-x-6 gap-y-1 xl:flex">
-          {NAV.filter((item) => item.href !== "/contact").map((item) => (
+          {siteNav().filter((item) => item.href !== "/contact").map((item) => (
             <Link key={item.href} href={item.href} className="text-[15px] font-medium text-zinc-700 hover:text-brand-700">
               {item.label}
             </Link>
@@ -57,7 +63,7 @@ export function SiteHeader() {
           </summary>
           <nav aria-label="Mobile" className="absolute inset-x-0 top-full border-b border-zinc-200 bg-surface shadow-lg">
             <Container className="flex flex-col py-4">
-              {NAV.map((item) => (
+              {siteNav().map((item) => (
                 <Link key={item.href} href={item.href} className="border-b border-zinc-100 py-3 text-lg font-medium">
                   {item.label}
                 </Link>
@@ -84,6 +90,7 @@ function homeFor(roles: readonly string[]) {
 }
 
 function SignedOutLinks() {
+  if (isPublicLaunch()) return <ButtonLink href={INTEREST_HREF} className="whitespace-nowrap px-5 py-2.5 text-[15px]">Register Your Interest</ButtonLink>;
   return (
     <>
       <Link href="/sign-in" className="whitespace-nowrap text-[15px] font-medium text-zinc-700 hover:text-brand-700">Sign In</Link>
@@ -93,6 +100,7 @@ function SignedOutLinks() {
 }
 
 function SignedOutButtons() {
+  if (isPublicLaunch()) return <ButtonLink href={INTEREST_HREF} className="flex-1">Register Your Interest</ButtonLink>;
   return (
     <>
       <ButtonLink href="/sign-up" className="flex-1">Create Account</ButtonLink>

@@ -1,6 +1,11 @@
 # Session handover
 
-## Latest: 12 Dec 2026 late morning (launch gaps, Hayden's 11:16am list)
+## Latest: 12 Dec 2026 evening (public pre-launch site)
+- D-079: `PUBLIC_SITE_HOSTS` turns studynest.au into a marketing-only site (proxy in `src/proxy.ts`, rules in
+  `src/lib/public-site.ts`), "Register Your Interest" goes to the contact form. Go-live steps in DEPLOYMENT.md
+  (Vercel Pro, env var, move the domain, Standard Protection, GoDaddy DNS). All need Hayden's yes.
+
+## 12 Dec 2026 late morning (launch gaps, Hayden's 11:16am list)
 - D-078 photos in account menu + staff team photos in chat (migration 0052). Wording: agreement template only, rent transfer facilitated, students choose places.
 - D-077: own translation removed (migration 0051 drops the cache tables); Hayden can delete GOOGLE_TRANSLATE* env vars in Vercel.
 - D-075 tenancies/occupancy/bonds (migration 0049) and D-076 NCC police checks (migration 0050). Hayden: Migrate; NCC keys (test mode) + webhook token when NCC is set up.

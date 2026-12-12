@@ -3,6 +3,7 @@ import { ButtonLink, Card, CheckList, Container, Eyebrow, Heading, Lead, Numbere
 import { PhotoHero } from "@/components/photo-hero";
 import { PhotoCredits } from "@/components/stock-photo";
 import { PHOTOS } from "@/lib/photos";
+import { INTEREST_HREF, isPublicLaunch } from "@/lib/public-site";
 
 export const metadata: Metadata = {
   title: "Student Accommodation Across Australia | StudyNest",
@@ -12,6 +13,11 @@ export const metadata: Metadata = {
 };
 
 export default function StudentsPage() {
+  // Before launch (D-079) students register interest rather than create an account.
+  const prelaunch = isPublicLaunch();
+  const cta = prelaunch
+    ? <ButtonLink href={INTEREST_HREF}>Register Your Interest</ButtonLink>
+    : <ButtonLink href="/sign-up">Create a Free Account</ButtonLink>;
   return (
     <>
       <PhotoHero photo={PHOTOS.studentDesk}>
@@ -22,7 +28,7 @@ export default function StudentsPage() {
           welcoming home near any Australian campus, and stays with you for the whole stay.
         </Lead>
         <div className="mt-8">
-          <ButtonLink href="/sign-up">Create a Free Account</ButtonLink>
+          {cta}
         </div>
       </PhotoHero>
 
@@ -78,10 +84,11 @@ export default function StudentsPage() {
           <Card className="bg-brand-50/50">
             <Heading level={3} className="mb-3">Launching in 2027</Heading>
             <p className="mb-6 leading-relaxed text-zinc-700">
-              We&apos;re building our network of hosts now. Create a free account and we&apos;ll be in touch as rooms
-              open in your area.
+              {prelaunch
+                ? "We're building our network of hosts now. Register your interest and we'll be in touch as rooms open in your area."
+                : "We're building our network of hosts now. Create a free account and we'll be in touch as rooms open in your area."}
             </p>
-            <ButtonLink href="/sign-up">Create a Free Account</ButtonLink>
+            {cta}
           </Card>
         </div>
       </Section>

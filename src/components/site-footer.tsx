@@ -2,7 +2,7 @@
 // the experience looks the same everywhere. Compact on purpose.
 import { ACKNOWLEDGEMENT, COMPANY, formatAbn, SOCIAL } from "@/lib/company";
 import Link from "next/link";
-import { Logo, NAV } from "./site-header";
+import { Logo, siteNav } from "./site-header";
 import { DisplaySettings } from "./display-settings";
 import { Container } from "./ui";
 
@@ -23,7 +23,7 @@ export function SiteFooter({ compact = false }: { compact?: boolean }) {
             <p className="text-sm text-zinc-600">Search. Match. Move In.</p>
           </div>
           <nav aria-label="Footer" className="flex flex-wrap gap-x-5 gap-y-2 text-sm">
-            {(compact ? NAV.filter((n) => n.href === "/faq" || n.href === "/contact") : NAV).map((item) => (
+            {(compact ? siteNav().filter((n) => n.href === "/faq" || n.href === "/contact") : siteNav()).map((item) => (
               <Link key={item.href} href={item.href} className="text-zinc-700 hover:text-brand-700">{item.label}</Link>
             ))}
             {EXTRA.map((item) => (

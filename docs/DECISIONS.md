@@ -2,6 +2,18 @@
 
 Newest first. Each entry: date, decision, who approved, why, cost.
 
+## D-079 · 12 Dec 2026 · Public pre-launch site on studynest.au (Hayden asked; go-live needs his yes)
+Hayden wants the home page and info pages public now, with no sign-in for hosts or students. A setting,
+`PUBLIC_SITE_HOSTS` (e.g. `studynest.au,www.studynest.au`), turns it on. On those domains a proxy (`src/proxy.ts`)
+serves only the marketing pages (home, about, students, hosts, how it works, FAQ, contact, support, careers,
+cookies); sign-in, sign-up, room search and every signed-in area go to the home page, and API routes other than
+health, page views, cron and signed webhooks answer 404. Calls to action read "Register Your Interest" and go to
+the contact form (Admin > Enquiries + email). The team keeps working on the private Vercel address, which stays
+behind Vercel Authentication ("Standard Protection" opens only the custom domain). Pages read the setting at build
+time, so change it and redeploy. Search-engine addresses use the public domain. Unset the setting at full launch.
+Why not a separate landing project: same code, one deploy, enquiries go straight to Admin. Cost: Hobby is
+non-commercial (D-001), so the public site needs Vercel Pro (US$20/month, includes US$20 usage) until the AWS move.
+
 ## D-078 · 12 Dec 2026 · Own photo in the account menu; team photos in chat (Hayden asked)
 The account menu shows the person's own photo (team photo for staff, else host photo, else student photo) instead of
 initials. Each photo keeps its existing rule: a student's photo is seen by them and the team, and by a host only once

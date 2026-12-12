@@ -36,6 +36,12 @@ const envSchema = z.object({
   CONTACT_NOTIFY_EMAIL: z.email().optional(),
   // Search engines may list the site only when this is exactly "true" (at launch).
   SITE_INDEXABLE: z.enum(["true", "false"]).default("false"),
+  // Pre-launch public site (D-079): comma-separated domains, e.g. "studynest.au,www.studynest.au".
+  // Visitors on these see only the marketing pages; sign-in and the app stay on the private
+  // Vercel address. Unset at launch.
+  PUBLIC_SITE_HOSTS: commaList
+    .refine((list) => list.every((h) => /^[a-z0-9.-]+\.[a-z]{2,}$/i.test(h)), "must be domain names like studynest.au")
+    .optional(),
   // Private photo storage (Vercel Blob). On Vercel, connecting the store to the
   // project sets BLOB_STORE_ID and the app signs in automatically (OIDC); a
   // BLOB_READ_WRITE_TOKEN is only needed when running elsewhere.

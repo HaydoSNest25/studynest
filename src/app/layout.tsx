@@ -4,6 +4,7 @@ import { AnalyticsBeacon } from "@/components/analytics-beacon";
 import { ChatLauncher } from "@/components/chat/chat-launcher";
 import { Inter, Plus_Jakarta_Sans } from "next/font/google";
 import { DISPLAY_SCRIPT, THEME_SCRIPT } from "@/components/display-scripts";
+import { marketingUrl } from "@/lib/public-site";
 import { siteConfig } from "@/lib/site";
 import "./globals.css";
 
@@ -15,7 +16,7 @@ const heading = Plus_Jakarta_Sans({ subsets: ["latin"], variable: "--font-headin
 const site = siteConfig();
 
 export const metadata: Metadata = {
-  metadataBase: site.url,
+  metadataBase: marketingUrl(site.url),
   title: "StudyNest",
   description: "Search. Match. Move In. Student rooms with checked hosts across Australia. Launching 2027.",
   robots: site.indexable ? undefined : { index: false, follow: false },

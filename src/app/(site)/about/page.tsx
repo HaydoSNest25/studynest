@@ -4,6 +4,7 @@ import { Icon } from "@/components/app/icons";
 import { PhotoHero } from "@/components/photo-hero";
 import { PhotoCredits, StockPhoto } from "@/components/stock-photo";
 import { PHOTOS } from "@/lib/photos";
+import { isPublicLaunch } from "@/lib/public-site";
 import { ACKNOWLEDGEMENT, COMPANY, formatAbn } from "@/lib/company";
 
 export const metadata: Metadata = {
@@ -84,7 +85,7 @@ export default function AboutPage() {
             </p>
           </div>
           <div className="flex flex-col gap-3 sm:flex-row">
-            <ButtonLink href="/rooms" variant="inverse">Find a Room</ButtonLink>
+            {!isPublicLaunch() && <ButtonLink href="/rooms" variant="inverse">Find a Room</ButtonLink>}
             <ButtonLink href="/hosts" variant="inverse">Become a Host</ButtonLink>
             <ButtonLink href="/careers" variant="inverse">Careers</ButtonLink>
           </div>

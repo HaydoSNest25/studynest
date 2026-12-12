@@ -3,6 +3,7 @@ import Link from "next/link";
 import { Suspense } from "react";
 import { AdSpot } from "@/components/ads/ad-spot";
 import { COMPANY, SOCIAL } from "@/lib/company";
+import { INTEREST_HREF, isPublicLaunch } from "@/lib/public-site";
 import { PHOTOS } from "@/lib/photos";
 import { Icon, type IconName } from "@/components/app/icons";
 import { PhotoCredits, StockPhoto } from "@/components/stock-photo";
@@ -42,6 +43,8 @@ const FOR = ["University", "TAFE", "Apprentices", "Trainees", "Placements", "Int
 
 export default function Home() {
   const photos = [PHOTOS.studentsLaughing, PHOTOS.lectureBreak, PHOTOS.friendsCafe, PHOTOS.hostWelcome, PHOTOS.studyBedroom];
+  // Before launch (D-079) there's no room search or sign-up on the public site: people register interest instead.
+  const prelaunch = isPublicLaunch();
   return (
     <>
       <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: JSON.stringify(organisation) }} />
@@ -60,14 +63,21 @@ export default function Home() {
             <Lead className="mt-6">
               StudyNest matches students, apprentices and trainees with checked hosts near campuses, TAFEs and placements across Australia. Launching 2027.
             </Lead>
-            <form action="/rooms" method="get" role="search" aria-label="Find a room" className="mt-8 flex max-w-xl items-center gap-2 rounded-full border border-zinc-200 bg-surface p-2 shadow-lg shadow-brand-900/5">
-              <Icon name="pin" className="ml-3 size-5 shrink-0 text-brand-700" />
-              <label htmlFor="hero-town" className="sr-only">Town or suburb</label>
-              <input id="hero-town" name="town" placeholder="Where are you studying?" autoComplete="address-level2" className="min-w-0 flex-1 border-0 bg-transparent px-1 py-2 text-base outline-none placeholder:text-zinc-500" />
-              <button type="submit" className="inline-flex shrink-0 items-center gap-2 rounded-full bg-brand-600 px-4 py-3 font-semibold text-white transition hover:bg-brand-hover sm:px-5">
-                <Icon name="search" className="size-5" /><span className="sr-only sm:not-sr-only">Search</span>
-              </button>
-            </form>
+            {prelaunch ? (
+              <div className="mt-8 flex flex-wrap gap-3">
+                <ButtonLink href={INTEREST_HREF}>Register Your Interest</ButtonLink>
+                <ButtonLink href="/how-it-works" variant="secondary">How It Works</ButtonLink>
+              </div>
+            ) : (
+              <form action="/rooms" method="get" role="search" aria-label="Find a room" className="mt-8 flex max-w-xl items-center gap-2 rounded-full border border-zinc-200 bg-surface p-2 shadow-lg shadow-brand-900/5">
+                <Icon name="pin" className="ml-3 size-5 shrink-0 text-brand-700" />
+                <label htmlFor="hero-town" className="sr-only">Town or suburb</label>
+                <input id="hero-town" name="town" placeholder="Where are you studying?" autoComplete="address-level2" className="min-w-0 flex-1 border-0 bg-transparent px-1 py-2 text-base outline-none placeholder:text-zinc-500" />
+                <button type="submit" className="inline-flex shrink-0 items-center gap-2 rounded-full bg-brand-600 px-4 py-3 font-semibold text-white transition hover:bg-brand-hover sm:px-5">
+                  <Icon name="search" className="size-5" /><span className="sr-only sm:not-sr-only">Search</span>
+                </button>
+              </form>
+            )}
             <p className="mt-4 text-sm text-zinc-600">
               Have a spare room? <Link href="/hosts" className="font-semibold text-brand-700 underline underline-offset-2 hover:text-brand-800">Become a host</Link>
             </p>
@@ -136,7 +146,7 @@ export default function Home() {
               ]}
             />
             <div className="mt-8 flex flex-wrap gap-3">
-              <ButtonLink href="/rooms">Find a Room</ButtonLink>
+              {prelaunch ? <ButtonLink href={INTEREST_HREF}>Register Your Interest</ButtonLink> : <ButtonLink href="/rooms">Find a Room</ButtonLink>}
               <ButtonLink href="/students" variant="secondary">How It Works for Students</ButtonLink>
             </div>
           </div>
@@ -213,10 +223,16 @@ export default function Home() {
           <div>
             <Heading>Be Part of Our 2027 Launch</Heading>
             <p className="mt-3 max-w-xl text-lg text-on-brand">
-              Hosts and students across Australia can create a free account now. It commits you to nothing.
+              {prelaunch
+                ? "Hosts and students across Australia can register their interest now, and we'll keep you posted as we launch. It commits you to nothing."
+                : "Hosts and students across Australia can create a free account now. It commits you to nothing."}
             </p>
           </div>
-          <ButtonLink href="/sign-up" variant="inverse">Create a Free Account</ButtonLink>
+          {prelaunch ? (
+            <ButtonLink href={INTEREST_HREF} variant="inverse">Register Your Interest</ButtonLink>
+          ) : (
+            <ButtonLink href="/sign-up" variant="inverse">Create a Free Account</ButtonLink>
+          )}
         </div>
       </Section>
 

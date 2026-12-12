@@ -17,6 +17,23 @@
 - Host photo ID (Stripe Identity, D-011): uses the same `STRIPE_SECRET_KEY`. In Stripe, open Identity
   and activate it (test mode first). Without the key, hosts are told staff will check ID on a video call.
 
+## Public pre-launch site on studynest.au (D-079, needs Hayden's yes)
+Today studynest.au is attached to an old Vercel project (studynestvercelsite2-rp1r) and GoDaddy's DNS points
+it elsewhere (A record 204.69.207.1), so nothing loads. To go live:
+1. Vercel > Settings > Billing: upgrade the team to Pro (Hobby is non-commercial, D-001).
+2. Project **studynest** > Settings > Environment Variables: `PUBLIC_SITE_HOSTS` = `studynest.au,www.studynest.au`
+   (Production). Optional: `SITE_INDEXABLE` = `true` so Google can list the public pages.
+3. Old project studynestvercelsite2-rp1r > Settings > Domains: remove `studynest.au`. Project **studynest** >
+   Settings > Domains: add `studynest.au`, and `www.studynest.au` redirecting to it.
+4. Project **studynest** > Settings > Deployment Protection: Vercel Authentication from "All Deployments" to
+   "Standard Protection". The vercel.app addresses stay private; only studynest.au opens.
+5. Redeploy production (pages read the setting when they are built).
+6. GoDaddy > studynest.au > DNS: change the `@` A record to the address Vercel shows (216.198.79.1 on 12 Dec) and
+   set `www` as a CNAME to the value Vercel shows. Leave every MX and TXT record (email) as it is.
+7. Check: https://studynest.au loads, /sign-in goes to the home page, a test message from /contact reaches
+   Admin > Enquiries. Staff sign in at the vercel.app address as before (BETTER_AUTH_URL unchanged).
+At full launch: remove `PUBLIC_SITE_HOSTS`, set `BETTER_AUTH_URL` to https://studynest.au, redeploy.
+
 ## Launch: AWS Sydney runbook
 Production deployment needs Hayden's approval. Do this with Claude, one stage per session, and tick
 each step off. Nothing here is automated yet on purpose: every step is visible and reversible
