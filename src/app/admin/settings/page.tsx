@@ -55,7 +55,7 @@ async function Settings({ searchParams }: PageProps<"/admin/settings">) {
     { label: "Affordability rule", value: `${rentRule}%`, note: "Of verified weekly money in", href: "#afford", icon: "chart" },
   ];
   const card = "scroll-mt-24 rounded-2xl border border-zinc-200 bg-surface p-6 shadow-sm";
-  const button = "rounded-full bg-brand-600 px-5 py-2.5 text-sm font-semibold text-white hover:bg-brand-hover";
+  const button = "whitespace-nowrap rounded-full bg-brand-600 px-5 py-2.5 text-sm font-semibold text-white hover:bg-brand-hover";
   return (
     <>
       <Notice searchParams={await searchParams} />
@@ -162,7 +162,7 @@ async function Settings({ searchParams }: PageProps<"/admin/settings">) {
 
       <h2 className="mb-3 text-xs font-semibold tracking-wider text-zinc-500 uppercase">Rules</h2>
       <div className="mb-10 grid gap-6 lg:grid-cols-2">
-      <section id="places" className={card}>
+      <section id="places" className={`${card} flex flex-col`}>
         <h3 className="mb-1 text-lg font-bold">Student places per host</h3>
         <p className="mb-3 text-sm text-zinc-600">
           The most students one private host can offer places to, across all their listings, by the state the home is in
@@ -178,7 +178,7 @@ async function Settings({ searchParams }: PageProps<"/admin/settings">) {
             </div>
           ))}
         </dl>
-        <form action={updateRoomLimit} className="grid gap-4 sm:grid-cols-[7rem_7rem_1fr]">
+        <form action={updateRoomLimit} className="mt-auto grid gap-4 sm:grid-cols-[1fr_7rem]">
           <label className="block text-sm font-medium">State
             <select name="state" defaultValue="NSW" className={field}>
               {AU_STATES.map((s) => <option key={s} value={s}>{s}</option>)}
@@ -187,13 +187,13 @@ async function Settings({ searchParams }: PageProps<"/admin/settings">) {
           <label className="block text-sm font-medium">New limit
             <input name="value" type="number" min={1} max={20} defaultValue={roomLimit} className={field} />
           </label>
-          <label className="block text-sm font-medium">Reason
+          <label className="block text-sm font-medium sm:col-span-2">Reason
             <input name="reason" maxLength={500} className={field} />
           </label>
-          <div><button type="submit" className={button}>Change Limit</button></div>
+          <div className="sm:col-span-2"><button type="submit" className={button}>Change Limit</button></div>
         </form>
       </section>
-      <section id="cancellations" className={card}>
+      <section id="cancellations" className={`${card} flex flex-col`}>
         <h3 className="mb-1 text-lg font-bold">Cancellations and Refunds</h3>
         <p className="mb-3 text-sm text-zinc-600">
           The cancellation policy (D-072). Changes apply to cancellations from now on. The policy wording for students and
@@ -207,19 +207,19 @@ async function Settings({ searchParams }: PageProps<"/admin/settings">) {
             </div>
           ))}
         </dl>
-        <form action={updatePolicySetting} className="grid gap-4 sm:grid-cols-[1fr_6rem]">
-          <label className="block text-sm font-medium sm:col-span-2">Setting
+        <form action={updatePolicySetting} className="mt-auto grid gap-4 sm:grid-cols-[1fr_7rem]">
+          <label className="block text-sm font-medium">Setting
             <select name="key" className={field}>
               {policy.map((p) => <option key={p.key} value={p.key}>{p.label}</option>)}
             </select>
           </label>
-          <label className="block text-sm font-medium">Reason
-            <input name="reason" maxLength={500} required className={field} />
-          </label>
           <label className="block text-sm font-medium">New value
             <input name="value" type="number" min={0} max={1000} required className={field} />
           </label>
-          <div><button type="submit" className={button}>Change Setting</button></div>
+          <label className="block text-sm font-medium sm:col-span-2">Reason
+            <input name="reason" maxLength={500} required className={field} />
+          </label>
+          <div className="sm:col-span-2"><button type="submit" className={button}>Change Setting</button></div>
         </form>
       </section>
       <section id="auto" className={card}>
