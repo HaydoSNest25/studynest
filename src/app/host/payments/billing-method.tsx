@@ -21,14 +21,16 @@ export function BillingMethodPanel({ method, on }: { method: BillingMethod | nul
           {method!.expires && <span className="text-sm text-zinc-600">Expires {expiry(method!.expires)}</span>}
         </div>
       ) : (
-        <p className="mb-4 rounded-xl bg-amber-50 p-4 text-sm text-amber-900 ring-1 ring-amber-200">
+        <p className="mb-4 rounded-xl bg-zinc-50 p-4 text-sm text-zinc-800 ring-1 ring-zinc-200">
           {method?.paymentMethodId ? "Your saved card has expired. " : ""}
-          Every host needs a card or bank account (direct debit) on file before sending a room for review.
+          <strong>Only needed if you:</strong> take rent straight to your bank by transfer or Centrepay (StudyNest then invoices
+          you its fee), or buy Featured weeks for a room. If students pay rent by card through StudyNest, our fee comes out on
+          the way and you don&apos;t need this.
         </p>
       )}
       <p className="mb-4 text-sm text-zinc-700">
-        We charge it automatically for StudyNest fees and charges, such as fee invoices on their due date and featured rooms. You get a receipt each
-        time. Stripe stores the details securely; StudyNest never sees your full card or account number.
+        Once it&apos;s on file, we charge it automatically for fee invoices on their due date and for featured rooms. You get a receipt
+        each time. Stripe stores the details securely; StudyNest never sees your full card or account number.
       </p>
       <form action={startBillingSetupAction} className="space-y-3">
         <label className="flex items-start gap-2 text-sm">

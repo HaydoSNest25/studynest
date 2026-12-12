@@ -2,6 +2,40 @@
 
 Newest first. Each entry: date, decision, who approved, why, cost.
 
+## D-070 · 12 Dec 2026 · Card or direct debit only when StudyNest has to bill the host (Hayden, changes D-064)
+Hosts paid through the Stripe flow never need a payment method on file: our fee comes out of the rent on the way.
+A card or BECS direct debit is required only (a) before a host can offer bank transfer or Centrepay (we then invoice
+the fee and auto-charge it) and (b) before buying Featured weeks. Sending a room for review no longer needs one.
+
+## D-069 · 12 Dec 2026 · Live support chat (Hayden asked)
+Signed-in students and hosts chat with the team from the "Message us" button, in a support conversation that also
+shows in Messages. Staff with the Messages job count as online while the admin area is open (heartbeat every minute,
+3-minute window); a pop-up tells them when a chat is waiting. When nobody is online, the team inbox is emailed and the
+member gets the reply by email as before. Visitors who aren't signed in still use the message form. No new cost.
+
+## D-068 · 12 Dec 2026 · Student photo ID before the first application (Hayden, card + follow-up)
+Stripe Identity (document + selfie), test mode, paid by StudyNest (about A$2 each). It runs once, the first time a
+student applies, not at sign-up, so browsers cost nothing. Same rules as hosts: we keep pass/fail only; a name
+mismatch on a real adult ID is confirmed by staff.
+
+## D-067 · 12 Dec 2026 · Host identity: people use Stripe Identity, organisations use documents (Hayden asked)
+People hosting in their own name must pass Stripe Identity before approval; staff can only add a manual check after
+Stripe verified an adult ID whose name didn't match. Organisations (boarding houses, providers, universities, others)
+skip personal photo ID and give their ABN (check digits, then staff check ABN Lookup) plus: proof of the organisation
+(ASIC/ABN record, licence or registration), a signed letter authorising the account holder, and proof it may let the
+rooms. Files are deleted after the check, as in D-016.
+
+## D-066 · 12 Dec 2026 · Our own privacy-friendly analytics (Hayden asked)
+No cookies, no third-party script. A page view keeps the page with ids blanked, the referring site, a coarse device
+type, language, and a visitor code that is an HMAC of day + IP + browser (changes daily, IP never stored, never tied
+to an account). Do Not Track and Global Privacy Control are honoured. Kept 400 days. Admin > Analytics shows visits,
+pages, sources and student/host funnels. Free; Postgres only.
+
+## D-065 · 12 Dec 2026 · Uptime alerts through GitHub Actions (Hayden asked)
+A scheduled workflow checks /api/health?check=db every 10 minutes (3 tries). On failure it opens a "site-down" issue,
+which GitHub emails to the owner; it comments and closes it when the site is back. Needs the UPTIME_URL repository
+variable. Free, no new service. GitHub can delay scheduled runs by a few minutes at busy times.
+
 ## D-064 · 12 Dec 2026 · Card or direct debit on file for every host (Hayden asked)
 - Hayden (12 Dec, 10:55am): hosts must keep at least one card on file, held by Stripe, and StudyNest
   direct-debits its fees and charges from it.

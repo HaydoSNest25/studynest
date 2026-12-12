@@ -2042,3 +2042,12 @@ export const pageViews = pgTable(
     check("page_views_device", sql`${t.device} in ('mobile', 'tablet', 'desktop')`),
   ],
 );
+
+// Live support chat (D-069). When each team member last had the admin area open, so
+// the chat button can say whether someone is around to answer now.
+export const staffPresence = pgTable("staff_presence", {
+  userId: text("user_id")
+    .primaryKey()
+    .references(() => users.id, { onDelete: "cascade" }),
+  seenAt: timestamp("seen_at", { withTimezone: true }).notNull(),
+});

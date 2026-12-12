@@ -1,5 +1,5 @@
 {
-  "id": "5a4f3c55-8a91-4426-9542-b0217aa3fed9",
+  "id": "eb0232c8-9a5b-4f3c-8ac3-579d07b49f8d",
   "prevId": "92dde3de-5fde-4621-bae8-0aaf46cf02d0",
   "version": "7",
   "dialect": "postgresql",
@@ -8243,6 +8243,45 @@
             "id"
           ],
           "onDelete": "set null",
+          "onUpdate": "no action"
+        }
+      },
+      "compositePrimaryKeys": {},
+      "uniqueConstraints": {},
+      "policies": {},
+      "checkConstraints": {},
+      "isRLSEnabled": false
+    },
+    "public.staff_presence": {
+      "name": "staff_presence",
+      "schema": "",
+      "columns": {
+        "user_id": {
+          "name": "user_id",
+          "type": "text",
+          "primaryKey": true,
+          "notNull": true
+        },
+        "seen_at": {
+          "name": "seen_at",
+          "type": "timestamp with time zone",
+          "primaryKey": false,
+          "notNull": true
+        }
+      },
+      "indexes": {},
+      "foreignKeys": {
+        "staff_presence_user_id_users_id_fk": {
+          "name": "staff_presence_user_id_users_id_fk",
+          "tableFrom": "staff_presence",
+          "tableTo": "users",
+          "columnsFrom": [
+            "user_id"
+          ],
+          "columnsTo": [
+            "id"
+          ],
+          "onDelete": "cascade",
           "onUpdate": "no action"
         }
       },

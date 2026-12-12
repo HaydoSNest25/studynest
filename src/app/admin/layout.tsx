@@ -11,6 +11,7 @@ import { AdminNav } from "./admin-nav";
 import { ADMIN_NAV } from "./admin-nav-items";
 import { allowedPermissions } from "@/modules/security/permissions";
 import { QuickSearch } from "./quick-search";
+import { StaffHeartbeat } from "./staff-heartbeat";
 import { openTaskCount } from "@/modules/staff-tasks/tasks";
 
 export const metadata: Metadata = { title: "Admin · StudyNest", robots: { index: false, follow: false } };
@@ -93,6 +94,7 @@ export default function AdminLayout({ children }: LayoutProps<"/admin">) {
         <main id="main" className="flex-1 px-5 py-6 sm:px-8 sm:py-8">
           <div className="mx-auto max-w-7xl">{children}</div>
         </main>
+        <StaffHeartbeat />
       </div>
     </div>
   );
