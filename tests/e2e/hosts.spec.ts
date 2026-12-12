@@ -90,12 +90,14 @@ test("a host fills in their details, staff check ID and approve them", async ({ 
   await expect(staff.getByText("We are a retired couple")).toBeVisible();
   await expect(staff.getByRole("button", { name: "Approve" })).toBeDisabled();
 
-  await staff.getByLabel("ID seen").selectOption("driver_licence");
-  await staff.getByLabel(/name on the ID matches/).check();
-  await staff.getByLabel(/photo matches/).check();
-  await staff.getByRole("button", { name: "Record ID check" }).click();
-  await expect(staff.getByRole("status")).toContainText("ID check recorded.");
-  await expect(staff.getByText(/Driver licence seen by Sky Staff/)).toBeVisible();
+  // A person hosting in their own name must pass Stripe's photo ID check (D-067).
+  // Stripe isn't reachable in tests, so record the pass the way a verified session does.
+  await expect(staff.getByText("The host needs to pass the Stripe photo ID check before approving.")).toBeVisible();
+  await expect(staff.getByRole("button", { name: "Record ID Check" })).toHaveCount(0);
+  await sql`insert into identity_checks (user_id, method, name_matches, photo_matches, checked_at)
+            select id, 'stripe_identity', true, true, now() from users where email = ${hostEmail}`;
+  await staff.reload();
+  await expect(staff.getByText(/verified by Stripe Identity/)).toBeVisible();
 
   // Still can't approve: the documents haven't been checked.
   await expect(staff.getByRole("button", { name: "Approve" })).toBeDisabled();

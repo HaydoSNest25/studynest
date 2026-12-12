@@ -45,11 +45,11 @@ export function TaxDocument({
   generatedOn: string;
 }) {
   return (
-    <article className="tax-document overflow-hidden rounded-2xl bg-surface shadow-[0_1px_2px_rgba(0,0,0,0.04),0_12px_40px_-12px_rgba(1,71,80,0.25)] ring-1 ring-zinc-200 print:rounded-none print:shadow-none print:ring-0">
+    <article className="tax-document overflow-hidden rounded-2xl bg-surface shadow-[0_1px_2px_rgba(0,0,0,0.04),0_12px_40px_-12px_rgba(1,71,80,0.25)] ring-1 ring-zinc-200 print:overflow-visible print:rounded-none print:shadow-none print:ring-0">
       <div aria-hidden className="h-2 bg-gradient-to-r from-brand-800 via-brand-600 to-brand-400 print:[print-color-adjust:exact]" />
-      <div className="p-6 sm:p-10 print:p-0 print:pt-6">
-        <header className="flex flex-wrap items-start justify-between gap-6">
-          <div className="flex items-center gap-3">
+      <div className="p-6 sm:p-10 print:px-1 print:pb-0 print:pt-6">
+        <header className="flex flex-wrap items-start justify-between gap-6 print:flex-nowrap">
+          <div className="flex shrink-0 items-center gap-3">
             {/* eslint-disable-next-line @next/next/no-img-element */}
             <img src="/brand/studynest-mark.svg" alt="" width={48} height={48} className="h-12 w-12" />
             <div>
@@ -57,7 +57,7 @@ export function TaxDocument({
               <p className="text-xs font-medium tracking-wide text-zinc-500">Search. Match. Move In.</p>
             </div>
           </div>
-          <div className="text-right">
+          <div className="min-w-0 text-right">
             <h1 className="font-display text-3xl font-extrabold uppercase tracking-[0.08em] text-zinc-900">{title}</h1>
             {status && (
               <span className={`mt-2 inline-block rounded-full px-3 py-1 text-xs font-bold uppercase tracking-wider ring-1 ring-inset ${TONE[status.tone]} print:[print-color-adjust:exact]`}>
@@ -67,7 +67,7 @@ export function TaxDocument({
           </div>
         </header>
 
-        <dl className="mt-8 grid grid-cols-2 gap-px overflow-hidden rounded-xl bg-zinc-200 ring-1 ring-zinc-200 sm:grid-cols-4 print:grid-cols-4">
+        <dl className="mt-8 grid grid-cols-2 gap-px overflow-hidden rounded-xl bg-zinc-200 ring-1 ring-inset ring-zinc-200 sm:grid-cols-4 print:grid-cols-4">
           {meta.map((m) => (
             <div key={m.label} className="bg-zinc-50 px-4 py-3 print:[print-color-adjust:exact]">
               <dt className="text-[11px] font-semibold uppercase tracking-wider text-zinc-500">{m.label}</dt>
@@ -90,7 +90,7 @@ export function TaxDocument({
 
         <table className="mt-8 w-full text-left text-sm">
           <thead>
-            <tr className="border-y border-zinc-900 text-[11px] uppercase tracking-wider text-zinc-600">
+            <tr className="whitespace-nowrap border-y border-zinc-900 text-[11px] uppercase tracking-wider text-zinc-600">
               <th scope="col" className="py-2 pr-3 font-semibold">#</th>
               <th scope="col" className="py-2 pr-3 font-semibold">Description</th>
               <th scope="col" className="py-2 pr-3 text-right font-semibold">Qty</th>
@@ -103,14 +103,14 @@ export function TaxDocument({
             {lines.map((l, i) => (
               <tr key={i} className="align-top">
                 <td className="py-3 pr-3 tabular-nums text-zinc-500">{i + 1}</td>
-                <td className="py-3 pr-3">
+                <td className="break-words py-3 pr-3">
                   <span className="font-semibold">{l.description}</span>
                   {l.detail && <span className="block text-zinc-600">{l.detail}</span>}
                 </td>
-                <td className="py-3 pr-3 text-right tabular-nums">{l.quantity ?? "1"}</td>
-                <td className="py-3 pr-3 text-right tabular-nums">{formatAud(l.unitCents ?? l.totalCents)}</td>
-                {showGstColumn && <td className="py-3 pr-3 text-right tabular-nums">{formatAud(l.gstCents)}</td>}
-                <td className="py-3 text-right font-semibold tabular-nums">{formatAud(l.totalCents)}</td>
+                <td className="whitespace-nowrap py-3 pr-3 text-right tabular-nums">{l.quantity ?? "1"}</td>
+                <td className="whitespace-nowrap py-3 pr-3 text-right tabular-nums">{formatAud(l.unitCents ?? l.totalCents)}</td>
+                {showGstColumn && <td className="whitespace-nowrap py-3 pr-3 text-right tabular-nums">{formatAud(l.gstCents)}</td>}
+                <td className="whitespace-nowrap py-3 text-right font-semibold tabular-nums">{formatAud(l.totalCents)}</td>
               </tr>
             ))}
           </tbody>
@@ -129,7 +129,7 @@ export function TaxDocument({
               </dl>
             )}
           </div>
-          <dl className="w-full max-w-xs overflow-hidden rounded-xl ring-1 ring-zinc-200 sm:w-72">
+          <dl className="w-full max-w-xs overflow-hidden rounded-xl ring-1 ring-inset ring-zinc-200 sm:w-72 print:w-72">
             {totals.map((t) => (
               <div
                 key={t.label}

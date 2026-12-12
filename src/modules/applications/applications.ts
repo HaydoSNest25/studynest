@@ -16,6 +16,7 @@ import { RENT_BIDDING_REFUSAL } from "@/modules/messaging/messaging";
 import { getLiveListing } from "@/modules/search/search";
 import { getStudentProfile } from "@/modules/students/profile";
 import { verifiedStudents } from "@/modules/students/verification";
+import { identityOk } from "@/modules/identity/identity";
 
 export class ApplicationError extends Error {}
 
@@ -49,16 +50,18 @@ export type ApplyInput = z.infer<typeof applySchema>;
 const addDays = (iso: string, days: number) => new Date(Date.parse(`${iso}T00:00:00Z`) + days * 86_400_000).toISOString().slice(0, 10);
 
 /** Everything that stops a student applying, in plain words (empty when they can). */
-export async function applyBlockers(db: Database, studentId: string, now = new Date()) {
+export async function applyBlockers(db: Database, studentId: string, now = new Date(), opts: { photoId?: boolean } = {}) {
   const blockers: { text: string; href: string }[] = [];
   const profile = await getStudentProfile(db, studentId);
   if (!profile.complete) blockers.push({ text: "Finish your profile", href: "/student" });
   if (!(await verifiedStudents(db, [studentId], now)).has(studentId)) blockers.push({ text: "Show you're a student", href: "/student/verify" });
+  // Photo ID once, before the first application, paid by StudyNest (D-068).
+  if (opts.photoId && !(await identityOk(db, studentId))) blockers.push({ text: "Verify your photo ID", href: "/student/identity" });
   return blockers;
 }
 
 /** Creates the application. The caller then opens the conversation and links it. */
-export async function applyForRoom(db: Database, student: Viewer, input: ApplyInput, now = new Date()) {
+export async function applyForRoom(db: Database, student: Viewer, input: ApplyInput, now = new Date(), opts: { photoId?: boolean } = {}) {
   await enforce(db, "application", student.id, (m) => new ApplicationError(m), now);
   if (!student.roles.includes("student")) throw new ApplicationError("Only student accounts can apply for rooms.");
   const room = await getLiveListing(db, input.listingId);
@@ -67,7 +70,7 @@ export async function applyForRoom(db: Database, student: Viewer, input: ApplyIn
   if (l.hostId === student.id) throw new ApplicationError("That's your own room.");
   const householdNo = householdBlocker(room.household, (await getGender(db, student.id)).gender);
   if (householdNo) throw new ApplicationError(householdNo);
-  const blockers = await applyBlockers(db, student.id, now);
+  const blockers = await applyBlockers(db, student.id, now, opts);
   if (blockers.length) throw new ApplicationError(`Before you apply: ${blockers.map((b) => b.text.toLowerCase()).join(" and ")}.`);
   if (input.moveInOn < today(now)) throw new ApplicationError("Choose a move-in date from today on.");
   if (l.availableFrom && input.moveInOn < addDays(l.availableFrom, -14)) throw new ApplicationError(`This room is available from ${l.availableFrom}.`);

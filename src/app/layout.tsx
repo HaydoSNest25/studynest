@@ -1,5 +1,6 @@
 import type { Metadata } from "next";
 import { Suspense } from "react";
+import { AnalyticsBeacon } from "@/components/analytics-beacon";
 import { ChatLauncher } from "@/components/chat/chat-launcher";
 import { Inter, Plus_Jakarta_Sans } from "next/font/google";
 import { DISPLAY_SCRIPT, THEME_SCRIPT } from "@/components/display-scripts";
@@ -32,6 +33,9 @@ export default function RootLayout({ children }: LayoutProps<"/">) {
         {children}
         <Suspense fallback={null}>
           <ChatLauncher />
+        </Suspense>
+        <Suspense fallback={null}>
+          <AnalyticsBeacon />
         </Suspense>
       </body>
     </html>

@@ -1,6 +1,7 @@
 import Link from "next/link";
 import { AssignBox } from "../../tasks/task-ui";
 import { DateInput } from "@/components/date-input";
+import { formatAbn } from "@/lib/abn";
 import { notFound } from "next/navigation";
 import { Suspense, type ReactNode } from "react";
 import { getDb } from "@/db";
@@ -91,6 +92,14 @@ async function Detail({ params, searchParams }: PageProps<"/admin/hosts/[id]">) 
         <HostPhoto userId={userId} state={hostPhotoState(p)} isSelf={isSelf} />
         <dl className="mb-6 grid gap-3 sm:grid-cols-2">
           <Item label="Hosting as">{HOST_KIND_SHORT[p.kind]}{p.organisationName ? `: ${p.organisationName}` : ""}</Item>
+          {p.organisationAbn && (
+            <Item label="Organisation ABN">
+              {formatAbn(p.organisationAbn)}{" · "}
+              <a className="text-brand-700 underline" href={`https://abr.business.gov.au/ABN/View?abn=${p.organisationAbn}`} target="_blank" rel="noreferrer">
+                Check on ABN Lookup<span className="sr-only"> (opens in a new tab)</span>
+              </a>
+            </Item>
+          )}
           <Item label="Name on account">{h.name}</Item>
           <Item label="Legal name">{[h.personal.givenName, h.personal.familyName].filter(Boolean).join(" ") || null}</Item>
           <Item label="Email"><a className="text-brand-700 underline" href={`mailto:${h.email}`}>{h.email}</a></Item>
@@ -190,11 +199,22 @@ async function Detail({ params, searchParams }: PageProps<"/admin/hosts/[id]">) 
         )}
       </div>
 
+      {h.organisation ? (
+        <div className={box}>
+          <h2 className="mb-1 font-semibold">Organisation check</h2>
+          <p className="text-sm text-zinc-600">
+            Organisations don&apos;t do a personal photo ID check. Before approving, check the ABN on ABN Lookup is active and
+            matches the organisation&apos;s name, then accept its registration, the letter authorising this person, and its
+            proof that it may let the rooms (in Documents above).
+          </p>
+        </div>
+      ) : (
       <div className={box}>
         <h2 className="mb-1 font-semibold">Photo ID check</h2>
         <p className="mb-4 text-sm text-zinc-600">
-          Look at the host&apos;s photo ID on a video call or in person. Record only that you saw it. Never save a copy,
-          screenshot or ID number.
+          People hosting in their own name must pass Stripe&apos;s photo ID and selfie check before approval. You only record a
+          check yourself when Stripe verified a real adult ID but the name didn&apos;t match the account (for example a
+          nickname or a new surname): confirm it on a video call. Never save a copy, screenshot or ID number.
         </p>
         {idSession && idState !== "passed" && (
           <div className="mb-4 rounded-md bg-zinc-50 p-3 text-sm">
@@ -236,7 +256,7 @@ async function Detail({ params, searchParams }: PageProps<"/admin/hosts/[id]">) 
         )}
         {isSelf ? (
           <p className="text-sm text-zinc-600">Someone else must check your own ID.</p>
-        ) : (
+        ) : idState !== "needs_staff" || idSession?.adult === false ? null : (
           <form action={recordHostIdentityCheck} className="grid gap-4 sm:grid-cols-2">
             <input type="hidden" name="userId" value={userId} />
             <label className="block text-sm font-medium">How
@@ -259,6 +279,7 @@ async function Detail({ params, searchParams }: PageProps<"/admin/hosts/[id]">) 
           </form>
         )}
       </div>
+      )}
 
       <div className={box}>
         <h2 className="mb-1 font-semibold">Police checks</h2>
@@ -346,7 +367,7 @@ async function Detail({ params, searchParams }: PageProps<"/admin/hosts/[id]">) 
             <textarea name="note" rows={3} maxLength={2000} className={input} />
           </label>
           <div className="flex flex-wrap gap-2">
-            <button name="decision" value="approve" disabled={h.identityChecks.length === 0 || !docsOk} className="rounded-md bg-brand-600 px-4 py-2 text-sm font-medium text-white hover:bg-brand-hover disabled:cursor-not-allowed disabled:opacity-50">
+            <button name="decision" value="approve" disabled={!h.identityOk || !docsOk} className="rounded-md bg-brand-600 px-4 py-2 text-sm font-medium text-white hover:bg-brand-hover disabled:cursor-not-allowed disabled:opacity-50">
               Approve
             </button>
             <button name="decision" value="request_changes" className="rounded-md px-4 py-2 text-sm font-medium text-brand-700 ring-1 ring-brand-200 hover:bg-brand-50">
@@ -356,7 +377,7 @@ async function Detail({ params, searchParams }: PageProps<"/admin/hosts/[id]">) 
               Decline
             </button>
           </div>
-          {h.identityChecks.length === 0 && <p className="mt-2 text-sm text-zinc-500">Record an ID check before approving.</p>}
+          {!h.identityOk && <p className="mt-2 text-sm text-zinc-500">The host needs to pass the Stripe photo ID check before approving.</p>}
           {!docsOk && <p className="mt-2 text-sm text-zinc-500">Accept the host&apos;s documents before approving.</p>}
         </form>
       )}

@@ -16,3 +16,9 @@ export function isValidAbn(input: string): boolean {
   d[0]! -= 1;
   return d.reduce((sum, n, i) => sum + n * WEIGHTS[i]!, 0) % 89 === 0;
 }
+
+/** "85693700364" as "85 693 700 364", the way the ATO prints it. */
+export function formatAbn(abn: string): string {
+  const d = normaliseAbn(abn) ?? abn;
+  return d.length === 11 ? `${d.slice(0, 2)} ${d.slice(2, 5)} ${d.slice(5, 8)} ${d.slice(8)}` : d;
+}

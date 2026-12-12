@@ -1,3 +1,4 @@
+import { identityClient } from "@/modules/identity/server";
 import { HOST_KIND_SHORT } from "@/app/host/labels";
 import type { Metadata } from "next";
 import { shortStayRule } from "@/lib/state-rules";
@@ -61,7 +62,7 @@ async function Room({ params, searchParams }: PageProps<"/rooms/[id]">) {
   const user = await getCurrentUser();
   const isStudent = !!user?.roles.includes("student");
   const [profile, saved, blockers, applied]: [Awaited<ReturnType<typeof getStudentProfile>> | null, number[], { text: string; href: string }[], Awaited<ReturnType<typeof openApplicationFor>>] = isStudent
-    ? await Promise.all([getStudentProfile(db, user!.id), listSaved(db, user!.id), applyBlockers(db, user!.id), openApplicationFor(db, user!.id, id)])
+    ? await Promise.all([getStudentProfile(db, user!.id), listSaved(db, user!.id), applyBlockers(db, user!.id, new Date(), { photoId: identityClient() !== null }), openApplicationFor(db, user!.id, id)])
     : [null, [], [], null];
   const l = room.listing;
   const [reviews, pool] = await Promise.all([reviewsForListing(db, l.id), pricePool(db)]);

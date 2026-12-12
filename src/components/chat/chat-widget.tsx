@@ -1,21 +1,49 @@
 "use client";
 // The "Message us" button that floats bottom right on every public and signed-in page.
-// Messages land in Admin > Enquiries and email the team, like the contact form.
+// Visitors: messages land in Admin > Enquiries and email the team, like the contact form.
+// Signed-in students and hosts get live chat with the team instead (D-069).
 import { usePathname } from "next/navigation";
 import { useActionState, useEffect, useId, useRef, useState } from "react";
 import { sendEnquiry } from "@/app/(site)/contact/actions";
 import { Captcha } from "@/components/captcha";
 import { Icon } from "@/components/app/icons";
+import { LiveChatPanel } from "./live-chat-panel";
 
 const field = "block w-full rounded-xl border border-zinc-300 bg-surface px-3 py-2 text-[15px] outline-none focus:border-brand-600 focus:ring-1 focus:ring-brand-600";
 
-export function ChatWidget({ name, email, topic }: { name?: string; email?: string; topic?: "hosting" | "student" | "other" }) {
+type LiveData = { online: boolean; member: boolean; viewerId?: string; chat?: Parameters<typeof LiveChatPanel>[0]["chat"] };
+
+export function ChatWidget({
+  name,
+  email,
+  topic,
+  inboxHref,
+}: {
+  name?: string;
+  email?: string;
+  topic?: "hosting" | "student" | "other";
+  inboxHref?: string;
+}) {
+  const [live, setLive] = useState<LiveData | null>(null);
   const path = usePathname();
   const [open, setOpen] = useState(false);
   const [state, action, pending] = useActionState(sendEnquiry, null);
   const panelId = useId();
   const first = useRef<HTMLTextAreaElement>(null);
   const button = useRef<HTMLButtonElement>(null);
+
+  // Find out whether the team is around (and load a member's chat) each time it opens.
+  useEffect(() => {
+    if (!open) return;
+    let stop = false;
+    void fetch("/api/support/chat", { cache: "no-store" })
+      .then((r) => (r.ok ? (r.json() as Promise<LiveData>) : null))
+      .then((d) => !stop && setLive(d))
+      .catch(() => {});
+    return () => {
+      stop = true;
+    };
+  }, [open]);
 
   useEffect(() => {
     if (!open) return;
@@ -52,18 +80,25 @@ export function ChatWidget({ name, email, topic }: { name?: string; email?: stri
                 </span>
                 <div>
                   <h2 id={`${panelId}-title`} className="font-display text-lg font-bold leading-tight">StudyNest support</h2>
-                  <p className="text-sm text-white/85">Real people in Australia</p>
+                  <p className="flex items-center gap-1.5 text-sm text-white/85">
+                    {live?.online && <span aria-hidden className="size-2 rounded-full bg-emerald-300 ring-2 ring-emerald-300/30" />}
+                    {live?.online ? "Online now" : "Real people in Australia"}
+                  </p>
                 </div>
               </div>
               <button type="button" onClick={close} aria-label="Close" className="rounded-full p-2 transition hover:bg-white/15">
                 <Icon name="close" className="size-5" />
               </button>
             </div>
-            <p className="relative mt-4 rounded-2xl bg-white/10 px-4 py-3 text-sm leading-relaxed text-white/95 ring-1 ring-white/15 backdrop-blur-sm">
-              G&apos;day! Send us a message and we&apos;ll reply by email, usually within two business days.
-            </p>
+            {!(live?.member && inboxHref) && (
+              <p className="relative mt-4 rounded-2xl bg-white/10 px-4 py-3 text-sm leading-relaxed text-white/95 ring-1 ring-white/15 backdrop-blur-sm">
+                G&apos;day! Send us a message and we&apos;ll reply by email, usually within two business days.
+              </p>
+            )}
           </header>
-          {state?.ok ? (
+          {live?.member && live.viewerId && inboxHref ? (
+            <LiveChatPanel viewerId={live.viewerId} chat={live.chat ?? null} online={live.online} inboxHref={inboxHref} />
+          ) : state?.ok ? (
             <div className="space-y-3 p-6 text-center" role="status">
               <span className="mx-auto grid size-14 place-items-center rounded-full bg-brand-50 text-brand-700 ring-8 ring-brand-50/50">
                 <Icon name="check" className="size-7" />
@@ -92,10 +127,6 @@ export function ChatWidget({ name, email, topic }: { name?: string; email?: stri
                 <>
                   <input type="hidden" name="name" value={name} />
                   <input type="hidden" name="email" value={email} />
-                  <p className="flex items-center gap-2 rounded-xl bg-zinc-50 px-3 py-2 text-sm text-zinc-600">
-                    <Icon name="user" className="size-4 text-zinc-500" />
-                    Replying to <span className="truncate font-medium text-zinc-800">{email}</span>
-                  </p>
                 </>
               ) : (
                 <div className="grid gap-3 sm:grid-cols-2">

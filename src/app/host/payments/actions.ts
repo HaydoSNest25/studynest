@@ -5,7 +5,7 @@ import { requireUser } from "@/modules/auth/server";
 import { paymentDetailsSchema, savePaymentDetails, startInvoicePayment } from "@/modules/bookings/offline";
 import { BookingError } from "@/modules/bookings/bookings";
 import { billingStripeClient, invoiceCheckoutClient } from "@/modules/bookings/server";
-import { BillingMethodError, startBillingSetup } from "@/modules/billing/methods";
+import { BillingMethodError, getBillingMethod, isActive, startBillingSetup } from "@/modules/billing/methods";
 import { siteConfig } from "@/lib/site";
 import { stripeLogDetail } from "@/modules/payouts/stripe";
 
@@ -13,6 +13,15 @@ export async function savePaymentDetailsAction(form: FormData) {
   const me = await requireUser({ roles: ["host"] });
   const parsed = paymentDetailsSchema.safeParse(Object.fromEntries(form));
   if (!parsed.success) redirect(`/host/payments?error=${encodeURIComponent(parsed.error.issues[0]!.message)}#direct`);
+  // Rent paid straight to the host means StudyNest invoices its fee, so a card or direct
+  // debit must be on file first (D-064, as changed 12 Dec). Rent through Stripe doesn't need one.
+  const offering = Boolean(parsed.data.bsb || parsed.data.centrepayReference);
+  if (offering && billingStripeClient()) {
+    const method = await getBillingMethod(getDb(), me.id);
+    if (!isActive(method)) {
+      redirect(`/host/payments?error=${encodeURIComponent("To take rent by bank transfer or Centrepay, first add a card or direct debit for StudyNest's fee, above.")}#direct`);
+    }
+  }
   await savePaymentDetails(getDb(), me.id, parsed.data);
   redirect("/host/payments?direct=1#direct");
 }

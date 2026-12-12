@@ -1,4 +1,5 @@
 "use server";
+import { identityClient } from "@/modules/identity/server";
 import { redirect } from "next/navigation";
 import { eq } from "drizzle-orm";
 import { getDb } from "@/db";
@@ -21,7 +22,7 @@ export async function applyForRoomAction(previous: ApplyState, form: FormData): 
   const db = getDb();
   let created: Awaited<ReturnType<typeof applyForRoom>>;
   try {
-    created = await applyForRoom(db, me, parsed.data);
+    created = await applyForRoom(db, me, parsed.data, new Date(), { photoId: identityClient() !== null });
   } catch (error) {
     if (error instanceof ApplicationError) return fail(error.message);
     throw error;

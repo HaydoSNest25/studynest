@@ -1,4 +1,5 @@
-// Host photo ID through Stripe Identity (milestone 12, D-011). A passed check whose
+// Photo ID through Stripe Identity: hosts (milestone 12, D-011) and, from D-068, students
+// before their first application. One check per person, whichever role asked for it. A passed check whose
 // name matches the account and shows the host is 18 or over is recorded as an
 // identity check, which is what staff approval needs. Anything else is left for
 // staff, who can still check ID on a video call.
@@ -32,9 +33,21 @@ const OPEN_TO: string[] = ["draft", "submitted", "changes_requested"];
  * Returns a session the host can use now: their current one if Stripe is still
  * waiting for them, otherwise a fresh one (after a cancelled or failed attempt).
  */
-export async function startIdentityCheck(db: Database, stripe: StripeIdentity, input: { userId: string; returnUrl: string }) {
-  const [profile] = await db.select({ status: hostProfiles.status }).from(hostProfiles).where(eq(hostProfiles.userId, input.userId));
-  if (!profile || !OPEN_TO.includes(profile.status)) throw new IdentityError("ID checks are only needed while your application is open.");
+export type IdentityFor = "host" | "student";
+
+export async function startIdentityCheck(
+  db: Database,
+  stripe: StripeIdentity,
+  input: { userId: string; returnUrl: string; who?: IdentityFor },
+) {
+  const who = input.who ?? "host";
+  if (who === "host") {
+    const [profile] = await db.select({ status: hostProfiles.status }).from(hostProfiles).where(eq(hostProfiles.userId, input.userId));
+    if (!profile || !OPEN_TO.includes(profile.status)) throw new IdentityError("ID checks are only needed while your application is open.");
+  } else {
+    const [done] = await db.select({ id: identityChecks.id }).from(identityChecks).where(eq(identityChecks.userId, input.userId)).limit(1);
+    if (done) throw new IdentityError("Your photo ID is already verified.");
+  }
   const current = await getIdentitySession(db, input.userId);
   if (current?.status === "verified" || current?.status === "processing") {
     throw new IdentityError("Your ID check is already done or being checked.");
@@ -62,8 +75,8 @@ export async function startIdentityCheck(db: Database, stripe: StripeIdentity, i
       .onConflictDoUpdate({ target: hostIdentitySessions.userId, set: values });
     await tx.insert(auditLog).values({
       actorUserId: input.userId,
-      action: "host.identity_started",
-      entityType: "host",
+      action: `${who}.identity_started`,
+      entityType: who,
       entityId: input.userId,
       details: { stripeSessionId: session.id, testMode: true },
     });
@@ -72,7 +85,14 @@ export async function startIdentityCheck(db: Database, stripe: StripeIdentity, i
 }
 
 /** Asks Stripe for the result and saves it. Safe to call any number of times. */
-export async function refreshIdentityCheck(db: Database, stripe: StripeIdentity, userId: string, actorUserId = userId, now = new Date()) {
+export async function refreshIdentityCheck(
+  db: Database,
+  stripe: StripeIdentity,
+  userId: string,
+  actorUserId = userId,
+  now = new Date(),
+  who: IdentityFor = "host",
+) {
   const current = await getIdentitySession(db, userId);
   if (!current || current.status === "verified") return current;
   const session = await stripe.retrieveSession(current.stripeSessionId);
@@ -112,11 +132,27 @@ export async function refreshIdentityCheck(db: Database, stripe: StripeIdentity,
     }
     await tx.insert(auditLog).values({
       actorUserId,
-      action: state === "passed" ? "host.identity_checked" : "host.identity_status_changed",
-      entityType: "host",
+      action: state === "passed" ? `${who}.identity_checked` : `${who}.identity_status_changed`,
+      entityType: who,
       entityId: userId,
       details: { method: "stripe_identity", state, ...(row.lastErrorCode ? { errorCode: row.lastErrorCode } : {}) },
     });
     return row;
   });
+}
+
+/**
+ * A person has passed photo ID (D-067, D-068) when Stripe Identity verified them, or when Stripe verified a real adult ID but the name didn't match the
+ * account exactly (a nickname, a new surname) and staff then checked it on a call.
+ */
+export async function identityOk(db: Pick<Database, "select">, userId: string): Promise<boolean> {
+  const checks = await db.select({ method: identityChecks.method }).from(identityChecks).where(eq(identityChecks.userId, userId));
+  if (checks.some((c) => c.method === "stripe_identity")) return true;
+  if (!checks.length) return false;
+  const [session] = await db
+    .select({ status: hostIdentitySessions.status, nameMatches: hostIdentitySessions.nameMatches, adult: hostIdentitySessions.adult })
+    .from(hostIdentitySessions)
+    .where(eq(hostIdentitySessions.userId, userId))
+    .limit(1);
+  return session?.status === "verified" && session.nameMatches === false && session.adult === true;
 }

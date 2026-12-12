@@ -17,7 +17,11 @@ function barPath(x: number, y: number, w: number, h: number) {
   return `M${x},${y + h}V${y + r}Q${x},${y} ${x + r},${y}H${x + w - r}Q${x + w},${y} ${x + w},${y + r}V${y + h}Z`;
 }
 
-export function WeeklyBars({ title, weeks, unit }: { title: string; weeks: Week[]; unit: string }) {
+type Span = { caption: string; latest: string; column: string; bar: string };
+const WEEKS: Span = { caption: "Last 12 weeks", latest: "this week", column: "Week starting", bar: "Week of" };
+export const DAYS = (n: number): Span => ({ caption: `Last ${n} days`, latest: "today", column: "Day", bar: "" });
+
+export function WeeklyBars({ title, weeks, unit, span = WEEKS }: { title: string; weeks: Week[]; unit: string; span?: Span }) {
   const total = weeks.reduce((n, w) => n + w.count, 0);
   const last = weeks.at(-1)?.count ?? 0;
   const max = Math.max(1, ...weeks.map((w) => w.count));
@@ -29,13 +33,13 @@ export function WeeklyBars({ title, weeks, unit }: { title: string; weeks: Week[
     <figure className="flex flex-col rounded-2xl border border-zinc-200 bg-surface p-5 shadow-sm">
       <figcaption className="flex items-baseline justify-between gap-3">
         <span className="text-sm font-medium text-zinc-600">{title}</span>
-        <span className="text-xs text-zinc-500">Last 12 weeks</span>
+        <span className="text-xs text-zinc-500">{span.caption}</span>
       </figcaption>
       <p className="mt-1 flex items-baseline gap-2">
         <span className="font-display text-3xl font-bold text-zinc-900 tabular-nums">{total}</span>
-        <span className="text-sm text-zinc-500">{last} this week</span>
+        <span className="text-sm text-zinc-500">{last} {span.latest}</span>
       </p>
-      <svg viewBox={`0 0 ${W} ${H}`} className="mt-3 w-full overflow-visible" role="img" aria-label={`${title}: ${total} in the last 12 weeks, ${last} this week.`}>
+      <svg viewBox={`0 0 ${W} ${H}`} className="mt-3 w-full overflow-visible" role="img" aria-label={`${title}: ${total} in the ${span.caption.toLowerCase()}, ${last} ${span.latest}.`}>
         <line x1={0} x2={W} y1={TOP} y2={TOP} className="stroke-zinc-200" strokeDasharray="3 4" />
         <text x={0} y={TOP - 6} className="fill-zinc-500 text-[11px]">
           {max}
@@ -44,7 +48,7 @@ export function WeeklyBars({ title, weeks, unit }: { title: string; weeks: Week[
         {weeks.map((w, i) => {
           const h = (w.count / max) * PLOT;
           const x = i * slot + (slot - barW) / 2;
-          const label = `Week of ${shortDate(w.weekStart)}: ${w.count} ${unit}`;
+          const label = `${span.bar ? `${span.bar} ` : ""}${shortDate(w.weekStart)}: ${w.count} ${unit}`;
           return (
             <g key={w.weekStart} className="group">
               <title>{label}</title>
@@ -70,7 +74,7 @@ export function WeeklyBars({ title, weeks, unit }: { title: string; weeks: Week[
               {shortDate(weeks[0]!.weekStart)}
             </text>
             <text x={W} y={H - 4} textAnchor="end" className="fill-zinc-500 text-[11px]">
-              This week
+              {span.latest[0]!.toUpperCase() + span.latest.slice(1)}
             </text>
           </>
         )}
@@ -81,7 +85,7 @@ export function WeeklyBars({ title, weeks, unit }: { title: string; weeks: Week[
           <thead>
             <tr className="text-zinc-500">
               <th scope="col" className="py-1 font-medium">
-                Week starting
+                {span.column}
               </th>
               <th scope="col" className="py-1 text-right font-medium">
                 {unit[0]!.toUpperCase() + unit.slice(1)}

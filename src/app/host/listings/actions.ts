@@ -1,5 +1,4 @@
 "use server";
-import { billingStripeClient } from "@/modules/bookings/server";
 import { redirect } from "next/navigation";
 import { z } from "zod";
 import { getDb } from "@/db";
@@ -70,7 +69,7 @@ export async function sendListing(form: FormData) {
   const me = await requireUser({ roles: ["host"] });
   const id = idOf(form);
   const db = getDb();
-  await attempt(`/host/listings/${id}`, () => submitListing(db, me.id, id, new Date(), { requireBillingMethod: billingStripeClient() !== null }));
+  await attempt(`/host/listings/${id}`, () => submitListing(db, me.id, id));
   // Rooms that pass every check go live straight away (D-028); the rest wait for our team.
   const auto = await tryAutoApprove(db, id).catch((error: unknown) => {
     console.error("Auto-approval skipped:", error instanceof Error ? error.message : "failed");

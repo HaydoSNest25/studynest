@@ -1,6 +1,18 @@
 # Session handover
 
-## Latest: 12 Dec 2026 morning (Hayden's 10:32am list)
+## Latest: 12 Dec 2026 late morning (launch gaps, Hayden's 11:16am list)
+- D-071 per-state room caps (NSW 4, VIC 3, SA 1, others 4) in Fees and rates; migration 0046 rebuilds the setting-key enum.
+- D-065 uptime workflow (.github/workflows/uptime.yml). Hayden: add repository variable UPTIME_URL.
+- D-066 own analytics (page_views, /api/a beacon, Admin > Analytics, needs Marketing job).
+- D-067 host identity: people need Stripe Identity; organisations give ABN + 3 document types.
+- D-068 student photo ID once before the first application (/student/identity).
+- D-069 live chat in the Message Us button for students/hosts; staff heartbeat + pop-up.
+- D-070 card/direct debit only for Featured or bank transfer/Centrepay hosts.
+- Statement and documents fit the page when printed. Migration 0046.
+- Still to do from the list: translate signed-in areas, cancellation policy + refund buttons, other states'
+  rules research, granny flat/organisation agreements + bonds, National Crime Check API (needs keys).
+
+## 12 Dec 2026 morning (Hayden's 10:32am list)
 - PR 48 (languages, 0044) merged. New PR: D-062 to D-064, migration 0045. After merge: Migrate.
 - Fixed: search bar typing and position, photo arrows, collapsible student profile tile, centred portal
   menus, account menu closes on click-away and after choosing a page, police check is host-only.

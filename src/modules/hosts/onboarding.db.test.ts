@@ -4,7 +4,7 @@ import path from "node:path";
 import { eq } from "drizzle-orm";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
 import type { Database } from "@/db/client";
-import { auditLog, identityChecks, users } from "@/db/schema";
+import { auditLog, hostIdentitySessions, identityChecks, users } from "@/db/schema";
 import { localDisk, type PhotoStore } from "@/modules/photos/store";
 import { resetAndMigrate } from "../../../tests/db-setup";
 import { listProofs, reviewProof, uploadProof } from "./property-proofs";
@@ -133,7 +133,7 @@ describe("staff review", () => {
   });
 
   it("won't approve before an ID check is recorded", async () => {
-    await expect(reviewHost(db, { userId: "jo", decision: "approve", note: null, actorId: "staff1" })).rejects.toThrow(/ID check/);
+    await expect(reviewHost(db, { userId: "jo", decision: "approve", note: null, actorId: "staff1" })).rejects.toThrow(/photo ID/);
   });
 
   it("records that ID was seen, without keeping document numbers", async () => {
@@ -165,6 +165,12 @@ describe("staff review", () => {
     expect((await getHostOnboarding(db, "jo")).host!.reviewNote).toBeNull();
   });
 
+  it("needs Stripe's photo ID for a person; staff only confirm a name mismatch Stripe flagged", async () => {
+    // jo has only a staff-recorded check, which isn't enough on its own (D-067).
+    await expect(reviewHost(db, { userId: "jo", decision: "approve", note: null, actorId: "staff1" })).rejects.toThrow(/photo ID/);
+    await db.insert(hostIdentitySessions).values({ userId: "jo", stripeSessionId: "vs_testjo", status: "verified", nameMatches: false, adult: true });
+  });
+
   it("won't approve until staff accept the host's documents", async () => {
     await expect(reviewHost(db, { userId: "jo", decision: "approve", note: null, actorId: "staff1" })).rejects.toThrow(/documents/);
   });
@@ -187,6 +193,30 @@ describe("staff review", () => {
     const result = await reviewHost(db, { userId: "sam", decision: "decline", note: "Room is not separate.", actorId: "staff1" });
     expect(result.status).toBe("declined");
     expect((await getHostOnboarding(db, "sam")).editable).toBe(false);
+  });
+
+  it("lets an organisation in on its ABN and documents, without a personal photo ID", async () => {
+    await makeUser("org1");
+    const orgAbout = { ...about, kind: "student_accommodation", organisationName: "Campus Living Co" };
+    const bad = await saveSection(db, "org1", "about", { ...orgAbout, organisationAbn: "12 345 678 901" });
+    expect(bad).toMatchObject({ ok: false, fieldErrors: { organisationAbn: expect.any(String) } });
+    expect(await saveSection(db, "org1", "about", { ...orgAbout, organisationAbn: "85 693 700 364" })).toEqual({ ok: true });
+    for (const [section, data] of [["home", home], ["permission", permission], ["safety", safety]] as const) {
+      expect(await saveSection(db, "org1", section, data)).toEqual({ ok: true });
+    }
+    const before = await getHostOnboarding(db, "org1");
+    expect(before.host!.organisationAbn).toBe("85693700364");
+    expect(before.proofs.map((g) => g.key)).toEqual(["organisation", "representative", "ownership"]);
+    expect(before.readyToSubmit).toBe(false);
+    await uploadProof(db, store, "org1", "business_registration", pdf);
+    await uploadProof(db, store, "org1", "organisation_authority", pdf);
+    await uploadProof(db, store, "org1", "title_search", pdf);
+    await submitForReview(db, "org1");
+    expect(await reviewHost(db, { userId: "org1", decision: "approve", note: null, actorId: "staff1" }).catch((e: Error) => e.message)).toMatch(/organisation's documents/);
+    await acceptProofs("org1");
+    expect((await getHostForReview(db, "org1"))!.identityOk).toBe(true);
+    await reviewHost(db, { userId: "org1", decision: "approve", note: null, actorId: "staff1" });
+    expect((await getHostOnboarding(db, "org1")).status).toBe("approved");
   });
 
   it("returns nothing for someone who never started", async () => {

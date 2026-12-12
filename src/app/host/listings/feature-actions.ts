@@ -21,6 +21,8 @@ export async function featureRoomAction(form: FormData) {
   // A saved card is charged straight away (D-064); otherwise Stripe's payment page.
   const billing = billingStripeClient();
   const method = billing ? await getBillingMethod(getDb(), me.id) : null;
+  // Featured rooms are billed to the host's card or direct debit on file (D-064, as changed 12 Dec).
+  if (billing && !isActive(method)) back("Add a card or direct debit in Payments first. Featured weeks are charged to it.");
   if (billing && method?.type === "card" && isActive(method) && form.get("useSaved") !== "no") {
     let paid = false;
     try {

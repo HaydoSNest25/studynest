@@ -4,7 +4,7 @@ import path from "node:path";
 import { eq } from "drizzle-orm";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
 import type { Database } from "@/db/client";
-import { affordabilityLines, hostBackgroundChecks, hostProfiles, incomeDocuments, listings, profiles, studentProfiles, studentVerifications, userRoles, users } from "@/db/schema";
+import { affordabilityLines, hostBackgroundChecks, identityChecks, hostProfiles, incomeDocuments, listings, profiles, studentProfiles, studentVerifications, userRoles, users } from "@/db/schema";
 import { assessmentSchema, currentAssessment, incomeFileForStaff, recordAssessment, rentBadge, uploadIncomeDocument } from "@/modules/affordability/affordability";
 import { localDisk, type PhotoStore } from "@/modules/photos/store";
 import { resetAndMigrate } from "../../../tests/db-setup";
@@ -69,6 +69,13 @@ describe("applying", () => {
   it("needs a complete profile and a student check first", async () => {
     expect((await applyBlockers(db, "new", now)).map((b) => b.text)).toEqual(["Finish your profile", "Show you're a student"]);
     await expect(applyForRoom(db, { id: "new", roles: ["student"] }, { listingId: room, moveInOn: "2027-02-15", weeks: 40, message: "Hello, I would love to stay here." }, now)).rejects.toThrow(/Before you apply/);
+  });
+
+  it("asks for photo ID once, before the first application, when Stripe checks are on (D-068)", async () => {
+    const texts = async () => (await applyBlockers(db, stu.id, now, { photoId: true })).map((b) => b.text);
+    expect(await texts()).toEqual(["Verify your photo ID"]);
+    await db.insert(identityChecks).values({ userId: stu.id, method: "stripe_identity", nameMatches: true, photoMatches: true });
+    expect(await texts()).toEqual([]);
   });
 
   it("checks dates and stay length against the room", async () => {

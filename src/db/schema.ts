@@ -284,6 +284,8 @@ export const hostProfiles = pgTable(
     // For organisations: the name students see, and a room limit staff set after
     // checking registration (boarding houses). Null: the platform-wide limit.
     organisationName: text("organisation_name"),
+    // Organisations prove who they are with their ABN and documents, not a personal photo ID (D-067).
+    organisationAbn: text("organisation_abn"),
     roomLimit: integer("room_limit"),
     // About you (phone number lives in profiles, shared with other account types)
     town: text("town"),
@@ -325,6 +327,7 @@ export const hostProfiles = pgTable(
     check("host_profiles_about_length", sql`length(coalesce(${t.about}, '')) <= 2000`),
     check("host_profiles_room_limit", sql`${t.roomLimit} is null or ${t.roomLimit} between 1 and 2000`),
     check("host_profiles_org_name", sql`length(coalesce(${t.organisationName}, '')) <= 120`),
+    check("host_profiles_org_abn", sql`${t.organisationAbn} is null or ${t.organisationAbn} ~ '^[0-9]{11}$'`),
   ],
 );
 
@@ -366,6 +369,8 @@ export const propertyProofType = pgEnum("property_proof_type", [
   "lease",
   "landlord_consent",
   "owner_authority",
+  "business_registration",
+  "organisation_authority",
 ]);
 export const propertyProofStatus = pgEnum("property_proof_status", ["pending", "accepted", "rejected"]);
 
@@ -414,6 +419,14 @@ export const platformSettingKey = pgEnum("platform_setting_key", [
   // Auto-approval of rooms (D-028): 1 = on, 0 = off; spot checks as a percentage of automatic approvals.
   "auto_approve_rooms",
   "auto_approve_spot_check_percent",
+  // Student places per private host outside NSW (D-071). NSW uses max_student_rooms_per_host.
+  "max_student_rooms_vic",
+  "max_student_rooms_qld",
+  "max_student_rooms_sa",
+  "max_student_rooms_wa",
+  "max_student_rooms_tas",
+  "max_student_rooms_act",
+  "max_student_rooms_nt",
 ]);
 
 // Versioned operating rules that aren't money, e.g. the most student rooms one host
@@ -2011,4 +2024,38 @@ export const translations = pgTable(
 export const translationUsage = pgTable("translation_usage", {
   month: text("month").primaryKey(),
   chars: integer("chars").notNull().default(0),
+});
+
+// Privacy-friendly analytics (D-066). No cookies, no tracking scripts, no third party.
+// A page view keeps the page (with ids blanked), the referring site, a coarse device type
+// and a visitor code that changes every day: an HMAC of the day, IP and browser, so one
+// person's visits can't be linked across days and the IP itself is never stored. Never
+// tied to an account. Kept 13 months, then deleted by the daily job.
+export const pageViews = pgTable(
+  "page_views",
+  {
+    id: bigserial("id", { mode: "number" }).primaryKey(),
+    day: date("day", { mode: "string" }).notNull(),
+    visitor: text("visitor").notNull(),
+    path: text("path").notNull(),
+    referrer: text("referrer"),
+    source: text("source"),
+    device: text("device").notNull(),
+    lang: text("lang"),
+    at: createdAt(),
+  },
+  (t) => [
+    index("page_views_day_idx").on(t.day, t.visitor),
+    check("page_views_sizes", sql`length(${t.visitor}) = 16 and length(${t.path}) <= 200 and coalesce(length(${t.referrer}), 0) <= 120 and coalesce(length(${t.source}), 0) <= 60`),
+    check("page_views_device", sql`${t.device} in ('mobile', 'tablet', 'desktop')`),
+  ],
+);
+
+// Live support chat (D-069). When each team member last had the admin area open, so
+// the chat button can say whether someone is around to answer now.
+export const staffPresence = pgTable("staff_presence", {
+  userId: text("user_id")
+    .primaryKey()
+    .references(() => users.id, { onDelete: "cascade" }),
+  seenAt: timestamp("seen_at", { withTimezone: true }).notNull(),
 });
