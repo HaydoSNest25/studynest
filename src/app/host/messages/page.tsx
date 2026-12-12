@@ -37,7 +37,7 @@ async function Inbox() {
         <InboxList rows={rows} base="/host/messages" enquiryLabel="Student enquiry" />
       )}
       <Panel title="Message the StudyNest team" icon="message" id="new-message">
-        <ComposeForm action={startConversation} withSubject submitLabel="Send message" note="We usually reply within one business day." />
+        <ComposeForm action={startConversation} withSubject submitLabel="Send Message" note="We usually reply within one business day." />
       </Panel>
     </>
   );

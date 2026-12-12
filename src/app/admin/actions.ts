@@ -19,6 +19,7 @@ import { changeGstRegistration, gstRegistrationSchema, LedgerError } from "@/mod
 import { siteConfig } from "@/lib/site";
 import { emailSender } from "@/modules/email/server";
 import { hostDecisionEmail } from "@/modules/email/templates";
+import { changePolicySetting, policySettingSchema, RefundError } from "@/modules/bookings/refunds";
 import { changeRoomLimit, ListingError, listingReviewSchema, reviewListing, roomLimitSchema } from "@/modules/listings/listings";
 import { listingDecisionEmail } from "@/modules/email/templates";
 import { autoApprovalSettingsSchema, changeAutoApproval, finishSpotCheck, spotCheckRequestChanges } from "@/modules/listings/auto-approve";
@@ -196,6 +197,19 @@ export async function updateGstRegistration(form: FormData) {
     throw error;
   }
   back("/admin/settings", { ok: "GST registration saved. Receipts dated from then will show GST." });
+}
+
+export async function updatePolicySetting(form: FormData) {
+  const me = await requireUser({ roles: ["admin"] });
+  const parsed = policySettingSchema.safeParse(Object.fromEntries(form));
+  if (!parsed.success) back("/admin/settings", { error: parsed.error.issues[0]!.message });
+  try {
+    await changePolicySetting(getDb(), { ...parsed.data!, actorId: me.id });
+  } catch (error) {
+    if (error instanceof RefundError) back("/admin/settings", { error: error.message });
+    throw error;
+  }
+  back("/admin/settings", { ok: "Cancellation policy setting changed." });
 }
 
 export async function updateRoomLimit(form: FormData) {

@@ -5,8 +5,9 @@ import { settingsHistory } from "@/modules/admin/admin";
 import { requireUser } from "@/modules/auth/server";
 import { getPlatformSetting, ROOM_LIMIT_KEY } from "@/modules/listings/listings";
 import { AU_STATES } from "@/lib/au-states";
+import { policySettings } from "@/modules/bookings/refunds";
 import { isGstRegistered } from "@/modules/ledger/ledger";
-import { scheduleSetting, updateGstRegistration, updateRoomLimit, updateAffordabilityRule, updateAutoApproval } from "../actions";
+import { scheduleSetting, updateGstRegistration, updatePolicySetting, updateRoomLimit, updateAffordabilityRule, updateAutoApproval } from "../actions";
 import { AdminPage, Badge, Notice, sydney } from "../ui";
 import { BrandLoader } from "@/components/brand-loader";
 import { Icon, type IconName } from "@/components/app/icons";
@@ -33,6 +34,7 @@ async function Settings({ searchParams }: PageProps<"/admin/settings">) {
   const rows = await settingsHistory(getDb());
   const roomLimits = await Promise.all(AU_STATES.map(async (s) => [s, await getPlatformSetting(getDb(), ROOM_LIMIT_KEY[s])] as const));
   const roomLimit = roomLimits[0]![1];
+  const policy = await policySettings(getDb());
   const rentRule = await getPlatformSetting(getDb(), "affordability_max_rent_percent");
   const autoOn = (await getPlatformSetting(getDb(), "auto_approve_rooms")) === 1;
   const spotPercent = await getPlatformSetting(getDb(), "auto_approve_spot_check_percent");
@@ -189,6 +191,35 @@ async function Settings({ searchParams }: PageProps<"/admin/settings">) {
             <input name="reason" maxLength={500} className={field} />
           </label>
           <div><button type="submit" className={button}>Change Limit</button></div>
+        </form>
+      </section>
+      <section id="cancellations" className={card}>
+        <h3 className="mb-1 text-lg font-bold">Cancellations and Refunds</h3>
+        <p className="mb-3 text-sm text-zinc-600">
+          The cancellation policy (D-072). Changes apply to cancellations from now on. The policy wording for students and
+          hosts must be updated to match, so check with the lawyer before changing these.
+        </p>
+        <dl className="mb-4 space-y-1 text-sm">
+          {policy.map((p) => (
+            <div key={p.key} className="flex justify-between gap-4 border-b border-zinc-100 py-1">
+              <dt className="text-zinc-600">{p.label}</dt>
+              <dd className="font-bold tabular-nums">{p.value}</dd>
+            </div>
+          ))}
+        </dl>
+        <form action={updatePolicySetting} className="grid gap-4 sm:grid-cols-[1fr_6rem]">
+          <label className="block text-sm font-medium sm:col-span-2">Setting
+            <select name="key" className={field}>
+              {policy.map((p) => <option key={p.key} value={p.key}>{p.label}</option>)}
+            </select>
+          </label>
+          <label className="block text-sm font-medium">Reason
+            <input name="reason" maxLength={500} required className={field} />
+          </label>
+          <label className="block text-sm font-medium">New value
+            <input name="value" type="number" min={0} max={1000} required className={field} />
+          </label>
+          <div><button type="submit" className={button}>Change Setting</button></div>
         </form>
       </section>
       <section id="auto" className={card}>

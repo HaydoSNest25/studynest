@@ -12,6 +12,14 @@ import { AdminPage, Badge, Notice, SmallButton } from "../../ui";
 import { changeConversationStatus, replyAsTeam } from "../actions";
 import { BrandLoader } from "@/components/brand-loader";
 
+// Quick replies for live chat (D-073). They drop into the box to edit before sending.
+const TEAM_REPLIES = [
+  "Hi, thanks for getting in touch. I'm looking into this now.",
+  "Could you tell me the booking or room this is about?",
+  "Thanks for waiting. Here's what I found:",
+  "Is there anything else I can help with today?",
+];
+
 export default function TeamConversationPage(props: PageProps<"/admin/messages/[id]">) {
   return (
     <AdminPage title="Conversation" actions={<Link href="/admin/messages" className="text-sm text-brand-700 underline">All messages</Link>}>
@@ -46,7 +54,7 @@ async function Conversation({ params, searchParams }: PageProps<"/admin/messages
             ) : (
               "Deleted account"
             )}{" "}
-            {c.hostId ? "(host)" : "(student)"} <Badge tone={c.status === "open" ? "brand" : "grey"}>{c.status === "open" ? "Open" : "Closed"}</Badge>
+            {c.hostId ? "(host)" : "(student)"} <Badge tone={c.status === "open" ? "brand" : "grey"}>{c.status === "open" ? "Open" : "Closed"}</Badge>{c.rating && <> <Badge tone={c.rating === "good" ? "brand" : "grey"}>{c.rating === "good" ? "Rated Helpful" : "Rated Not Helpful"}</Badge></>}
           </p>
         </div>
         <form action={changeConversationStatus}>
@@ -64,7 +72,9 @@ async function Conversation({ params, searchParams }: PageProps<"/admin/messages
         <ComposeForm
           action={replyAsTeam}
           hidden={{ conversationId: String(c.id) }}
-          submitLabel="Send reply as StudyNest team"
+          submitLabel="Send Reply as StudyNest Team"
+          typingFor={c.id}
+          suggestions={c.kind === "support" ? TEAM_REPLIES : undefined}
           note={c.status === "closed" ? "Replying reopens the conversation. They'll get an email saying there's a new message." : "They'll get an email saying there's a new message (not the message itself)."}
         />
       </div>

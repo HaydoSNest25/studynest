@@ -330,6 +330,20 @@
       "when": 1797036836438,
       "tag": "0046_launch_gaps",
       "breakpoints": true
+    },
+    {
+      "idx": 47,
+      "version": "7",
+      "when": 1797037601834,
+      "tag": "0047_refunds",
+      "breakpoints": true
+    },
+    {
+      "idx": 48,
+      "version": "7",
+      "when": 1797038056287,
+      "tag": "0048_chat_upgrades",
+      "breakpoints": true
     }
   ]
 }

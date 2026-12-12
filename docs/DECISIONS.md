@@ -2,6 +2,22 @@
 
 Newest first. Each entry: date, decision, who approved, why, cost.
 
+## D-073 · 12 Dec 2026 · Live chat upgrades (Hayden asked)
+Members see "You're talking with <first name> from StudyNest", typing dots both ways, and a notice when that team
+member has left (no chat open for 2 minutes). Staff get a nudge that returns while a member has waited 3+ minutes,
+quick replies, and see ratings. Members can End Chat (emailed copy) and rate it Helpful or Not Helpful. Presence rows
+(conversation_presence) are pruned daily. The tab title shows "(1) New message" while the page is in the background.
+
+## D-072 · 12 Dec 2026 · Cancellation and refund policy and buttons (Hayden approved the draft; lawyer to review)
+Policy doc: https://claude.ai/artifact/R2mqihXvVPDG1KPC76YaHK. Student cancels before move-in: full refund within 48
+hours of booking if move-in is 14+ days away; 28+ days out the host keeps the lower of 10% or one week; 7-27 days one
+week; under 7 days two weeks; never more than was paid. Host cancels: full refund, host's live rooms pause for a staff
+check. Short stays paid up front: notice refunds every full unused week. Staff refund any amount with a reason; over
+$500 needs a second Finance team member. StudyNest's fee is refunded in proportion (Stripe refund_application_fee).
+Bank transfer and Centrepay: the host pays back and marks it paid; an unpaid fee invoice fully covered is cancelled.
+Every window and amount is a versioned platform setting. Ledger kinds rent_refunded and management_fee_refunded.
+TEST MODE ONLY.
+
 ## D-071 · 12 Dec 2026 · Room cap per state for private hosts (Hayden, card)
 Each state has its own "max student rooms per host" setting, picked by the host's postcode: NSW 4 (boarding house
 threshold), VIC 3 (rooming house at 4 residents), SA 1 (2+ rooms can be a supported residential facility), others 4.

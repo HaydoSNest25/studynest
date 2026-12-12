@@ -59,7 +59,7 @@ async function Conversation({ params, searchParams }: PageProps<"/student/messag
         </p>
       ) : (
         <div className="rounded-2xl border border-zinc-200 bg-surface p-5 shadow-sm">
-          <ComposeForm action={replyToConversation} hidden={{ conversationId: String(c.id) }} submitLabel="Send reply" />
+          <ComposeForm action={replyToConversation} hidden={{ conversationId: String(c.id) }} submitLabel="Send Reply" typingFor={c.id} />
         </div>
       )}
     </>

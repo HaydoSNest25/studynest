@@ -1,5 +1,6 @@
 "use client";
 import { useActionState, useRef, useState } from "react";
+import { useTypingPing } from "./live-thread";
 
 export type ComposeState = { error: string; values: { subject?: string; body: string }; attempt: number } | null;
 
@@ -16,6 +17,7 @@ export function ComposeForm({
   placeholder,
   note,
   suggestions,
+  typingFor,
 }: {
   action: (state: ComposeState, form: FormData) => Promise<ComposeState>;
   withSubject?: boolean;
@@ -24,7 +26,10 @@ export function ComposeForm({
   placeholder?: string;
   note?: string;
   suggestions?: string[];
+  /** The conversation to show typing dots in while this box is typed in (D-073). */
+  typingFor?: number;
 }) {
+  const ping = useTypingPing(typingFor);
   const [state, formAction, pending] = useActionState(action, null);
   const [length, setLength] = useState(state?.values.body.length ?? 0);
   const text = useRef<HTMLTextAreaElement>(null);
@@ -83,7 +88,10 @@ export function ComposeForm({
           required
           placeholder={placeholder}
           defaultValue={state?.values.body}
-          onInput={(e) => grow(e.currentTarget)}
+          onInput={(e) => {
+            grow(e.currentTarget);
+            ping();
+          }}
           onKeyDown={(e) => {
             const touch = typeof window !== "undefined" && window.matchMedia("(pointer: coarse)").matches;
             if (e.key === "Enter" && !e.shiftKey && !touch && !e.nativeEvent.isComposing) {

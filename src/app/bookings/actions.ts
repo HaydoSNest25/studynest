@@ -3,7 +3,8 @@ import { redirect } from "next/navigation";
 import { getDb } from "@/db";
 import { requireUser, requireStaff } from "@/modules/auth/server";
 import { BookingError, confirmPayment, getBooking, payerSchema, setPayer } from "@/modules/bookings/bookings";
-import { checkoutClient } from "@/modules/bookings/server";
+import { checkoutClient, refunderClient } from "@/modules/bookings/server";
+import { processRefunds, refundAfterEarlyEnd } from "@/modules/bookings/refunds";
 import { stripeLogDetail } from "@/modules/payouts/stripe";
 import { eq } from "drizzle-orm";
 import { bookings, hostPayoutAccounts, users } from "@/db/schema";
@@ -81,6 +82,10 @@ export async function giveNoticeAction(form: FormData) {
     const p = noticeSchema.safeParse(Object.fromEntries(form));
     if (!p.success) return fail(p.error.issues[0]!.message);
     const { booking, otherId } = await giveNotice(getDb(), userId, p.data);
+    // Short stays paid up front: unused weeks go back to the student (D-072).
+    const early = await refundAfterEarlyEnd(getDb(), userId, booking.id);
+    const refunder = refunderClient();
+    if (early.length && refunder) await processRefunds(getDb(), refunder, booking.id);
     const url = new URL(`/bookings/${booking.id}`, siteConfig().url).toString();
     await tell(otherId, "Notice given on a StudyNest stay", `Notice has been given on your stay. It now ends on ${booking.endsOn}. See the booking: ${url}`);
     return "notice=1";

@@ -39,16 +39,16 @@ async function Document({ params }: Pick<PageProps<"/host/payments/documents/[id
   const business = businessDetails();
   const title = documentTitle(entry.kind, gstRegistered);
   const isOwn = entry.hostId === me.id;
-  const isRent = entry.kind === "rent_received";
+  const isRent = entry.kind === "rent_received" || entry.kind === "rent_refunded";
   const gst = gstRegistered ? entry.gstCents : 0;
 
   const studynest: DocParty = {
-    heading: entry.kind === "police_check_refund" || entry.kind === "correction" ? "Issued by" : "From",
+    heading: entry.kind === "police_check_refund" || entry.kind === "management_fee_refunded" || entry.kind === "correction" ? "Issued by" : "From",
     name: business.name,
     lines: [business.abn && `ABN ${formatAbn(business.abn)}`, "Wagga Wagga NSW, Australia", "Support: message us from your StudyNest account"],
   };
   const hostParty: DocParty = {
-    heading: isRent ? "Received by" : signedCents > 0 ? "Paid to" : "Bill to",
+    heading: entry.kind === "rent_refunded" ? "Refunded by" : isRent ? "Received by" : signedCents > 0 ? "Paid to" : "Bill to",
     name: billing.legalName ?? host.name,
     lines: [
       billing.legalName && billing.legalName !== host.name && `Attention: ${host.name}`,
@@ -66,7 +66,7 @@ async function Document({ params }: Pick<PageProps<"/host/payments/documents/[id
         ? { label: "Cancelled", tone: "void" }
         : invoice?.status === "unpaid"
           ? { label: invoice.dueOn < sydneyToday() ? "Overdue" : "Payment due", tone: "due" }
-          : entry.kind === "police_check_refund"
+          : entry.kind === "police_check_refund" || entry.kind === "management_fee_refunded" || entry.kind === "rent_refunded"
             ? { label: "Refunded", tone: "info" }
             : { label: "Paid", tone: "paid" };
 
@@ -76,7 +76,7 @@ async function Document({ params }: Pick<PageProps<"/host/payments/documents/[id
         { label: "GST (10%)", cents: gst },
         { label: "Total (incl. GST)", cents: entry.amountCents, emphasis: true },
       ]
-    : [{ label: isRent ? "Rent received" : "Total", cents: entry.amountCents, emphasis: true }];
+    : [{ label: entry.kind === "rent_refunded" ? "Rent refunded" : isRent ? "Rent received" : "Total", cents: entry.amountCents, emphasis: true }];
   if (invoice && invoice.status === "unpaid") totals.push({ label: "Balance due", cents: invoice.amountCents });
 
   const meta = [

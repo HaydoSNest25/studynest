@@ -427,6 +427,16 @@ export const platformSettingKey = pgEnum("platform_setting_key", [
   "max_student_rooms_tas",
   "max_student_rooms_act",
   "max_student_rooms_nt",
+  // Cancellation and refund policy (D-072). Days, hours, weeks and percent as named.
+  "cancel_cooling_off_hours",
+  "cancel_cooling_off_min_days",
+  "cancel_early_days",
+  "cancel_late_days",
+  "cancel_early_keep_percent",
+  "cancel_mid_keep_weeks",
+  "cancel_late_keep_weeks",
+  // Staff refunds above this many dollars need a second staff member to approve.
+  "refund_second_approval_dollars",
 ]);
 
 // Versioned operating rules that aren't money, e.g. the most student rooms one host
@@ -661,9 +671,12 @@ export const conversations = pgTable(
     listingId: bigint("listing_id", { mode: "number" }).references(() => listings.id, { onDelete: "set null" }),
     subject: text("subject").notNull(),
     lastMessageAt: timestamp("last_message_at", { withTimezone: true }).notNull().defaultNow(),
+    // Live chat (D-073): how the member rated the help they got, after ending the chat.
+    rating: text("rating"),
     createdAt: createdAt(),
   },
   (t) => [
+    check("conversations_rating", sql`${t.rating} is null or ${t.rating} in ('good', 'bad')`),
     index("conversations_host_idx").on(t.hostId, t.lastMessageAt),
     index("conversations_student_idx").on(t.studentId, t.lastMessageAt),
     index("conversations_kind_status_idx").on(t.kind, t.status, t.lastMessageAt),
@@ -788,6 +801,9 @@ export const ledgerEntryKind = pgEnum("ledger_entry_kind", [
   "police_check_fee",
   "police_check_refund",
   "correction",
+  // Rent handed back to a student, and the StudyNest fee refunded with it (D-072).
+  "rent_refunded",
+  "management_fee_refunded",
 ]);
 
 export const ledgerEntries = pgTable(
@@ -828,7 +844,8 @@ export const ledgerEntries = pgTable(
     check("ledger_entries_description_length", sql`length(${t.description}) between 2 and 200`),
     check("ledger_entries_method_length", sql`${t.paymentMethod} is null or length(${t.paymentMethod}) <= 60`),
     check("ledger_entries_correction_link", sql`(${t.kind} = 'correction') = (${t.reversesEntryId} is not null)`),
-    check("ledger_entries_refund_link", sql`(${t.kind} = 'police_check_refund') = (${t.refundsEntryId} is not null)`),
+    // Compared as text so the migration that added the refund kinds can create it.
+    check("ledger_entries_refund_link", sql`(${t.kind}::text in ('police_check_refund', 'rent_refunded', 'management_fee_refunded')) = (${t.refundsEntryId} is not null)`),
   ],
 );
 
@@ -1265,6 +1282,8 @@ export const bookings = pgTable(
     noticeAt: timestamp("notice_at", { withTimezone: true }),
     originalEndsOn: date("original_ends_on", { mode: "string" }),
     cancelledBy: text("cancelled_by").references(() => users.id, { onDelete: "set null" }),
+    // Why a confirmed booking was cancelled (D-072), in the canceller's words.
+    cancelReason: text("cancel_reason"),
     // A lower StudyNest fee agreed for this booking (D-024). Null: the fee setting in force at payment.
     feeBps: integer("fee_bps"),
     // How the student pays (D-024): card through Stripe, or bank transfer or Centrepay straight to the host.
@@ -1320,6 +1339,48 @@ export const rentCharges = pgTable(
     check("rent_charges_period", sql`${t.periodTo} > ${t.periodFrom}`),
     check("rent_charges_paid", sql`(${t.status} = 'paid') = (${t.paidAt} is not null and ${t.feeCents} is not null and ${t.method} is not null)`),
     check("rent_charges_card_has_payment", sql`${t.method} is distinct from 'card' or ${t.paymentIntentId} is not null`),
+  ],
+);
+
+// ---- Refunds (D-072) ----
+
+export const refundRule = pgEnum("refund_rule", ["cooling_off", "early", "mid", "late", "host_cancelled", "early_end", "staff"]);
+export const refundStatus = pgEnum("refund_status", ["needs_approval", "processing", "awaiting_host", "done", "failed", "declined"]);
+
+// Money handed back to a student, one row per rent payment it comes from. Card refunds
+// go through the host's Stripe account; bank transfer and Centrepay refunds are paid by
+// the host and confirmed here. Rows are never deleted.
+export const bookingRefunds = pgTable(
+  "booking_refunds",
+  {
+    id: bigserial("id", { mode: "number" }).primaryKey(),
+    bookingId: bigint("booking_id", { mode: "number" })
+      .notNull()
+      .references(() => bookings.id, { onDelete: "restrict" }),
+    chargeId: bigint("charge_id", { mode: "number" })
+      .notNull()
+      .references(() => rentCharges.id, { onDelete: "restrict" }),
+    amountCents: integer("amount_cents").notNull(),
+    // The share of StudyNest's fee handed back with it.
+    feeCents: integer("fee_cents").notNull(),
+    rule: refundRule("rule").notNull(),
+    reason: text("reason").notNull(),
+    status: refundStatus("status").notNull(),
+    requestedBy: text("requested_by").references(() => users.id, { onDelete: "set null" }),
+    approvedBy: text("approved_by").references(() => users.id, { onDelete: "set null" }),
+    stripeRefundId: text("stripe_refund_id"),
+    failure: text("failure"),
+    doneAt: timestamp("done_at", { withTimezone: true }),
+    createdAt: createdAt(),
+  },
+  (t) => [
+    index("booking_refunds_booking_idx").on(t.bookingId),
+    index("booking_refunds_status_idx").on(t.status),
+    uniqueIndex("booking_refunds_stripe_uq").on(t.stripeRefundId),
+    check("booking_refunds_amount_positive", sql`${t.amountCents} > 0`),
+    check("booking_refunds_fee_range", sql`${t.feeCents} >= 0 and ${t.feeCents} <= ${t.amountCents}`),
+    check("booking_refunds_reason_length", sql`length(trim(${t.reason})) between 3 and 500`),
+    check("booking_refunds_done", sql`(${t.status} = 'done') = (${t.doneAt} is not null)`),
   ],
 );
 
@@ -2059,3 +2120,20 @@ export const staffPresence = pgTable("staff_presence", {
     .references(() => users.id, { onDelete: "cascade" }),
   seenAt: timestamp("seen_at", { withTimezone: true }).notNull(),
 });
+
+// Live chat (D-073): who is looking at a conversation and who is typing, so each side
+// sees typing dots, and a member sees when the team member answering has left.
+export const conversationPresence = pgTable(
+  "conversation_presence",
+  {
+    conversationId: bigint("conversation_id", { mode: "number" })
+      .notNull()
+      .references(() => conversations.id, { onDelete: "cascade" }),
+    userId: text("user_id")
+      .notNull()
+      .references(() => users.id, { onDelete: "cascade" }),
+    seenAt: timestamp("seen_at", { withTimezone: true }).notNull(),
+    typingAt: timestamp("typing_at", { withTimezone: true }),
+  },
+  (t) => [primaryKey({ columns: [t.conversationId, t.userId] })],
+);
