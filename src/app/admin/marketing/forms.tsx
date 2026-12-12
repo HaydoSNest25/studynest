@@ -62,7 +62,7 @@ export function AdForm({ ad }: { ad?: typeof adCampaigns.$inferSelect }) {
         <span className={label}>Team notes (optional, never shown)</span>
         <textarea name="notes" maxLength={500} rows={2} defaultValue={ad?.notes ?? ""} className={input} />
       </label>
-      <button type="submit" className="rounded-full bg-brand-600 px-5 py-2.5 font-semibold text-white hover:bg-brand-hover">{ad ? "Save ad" : "Save as draft"}</button>
+      <button type="submit" className="rounded-full bg-brand-600 px-5 py-2.5 font-semibold text-white hover:bg-brand-hover">{ad ? "Save Ad" : "Save as Draft"}</button>
     </form>
   );
 }
@@ -99,7 +99,7 @@ export function PartnerForm({ partner }: { partner?: typeof partnerLinks.$inferS
         <p id="h-dealNote" className={hint}>Commission, contact person, contract end date.</p>
         <textarea id="f-dealNote" aria-describedby="h-dealNote" name="dealNote" maxLength={500} rows={2} defaultValue={partner?.dealNote ?? ""} className={input} />
       </div>
-      <button type="submit" className="rounded-full bg-brand-600 px-5 py-2.5 font-semibold text-white hover:bg-brand-hover">{partner ? "Save partner" : "Save as proposed"}</button>
+      <button type="submit" className="rounded-full bg-brand-600 px-5 py-2.5 font-semibold text-white hover:bg-brand-hover">{partner ? "Save Partner" : "Save as Proposed"}</button>
     </form>
   );
 }

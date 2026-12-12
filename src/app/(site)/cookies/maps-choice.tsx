@@ -11,7 +11,7 @@ export function MapsChoice() {
         onClick={() => setMapsChoice(allowed ? null : "allowed")}
         className="rounded-full px-5 py-2.5 text-sm font-semibold text-brand-700 ring-1 ring-brand-200 hover:bg-brand-50"
       >
-        {allowed ? "Stop showing maps" : "Allow maps"}
+        {allowed ? "Stop Showing Maps" : "Allow Maps"}
       </button>
     </div>
   );

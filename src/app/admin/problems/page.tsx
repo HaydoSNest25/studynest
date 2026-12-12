@@ -52,7 +52,7 @@ async function List({ searchParams }: PageProps<"/admin/problems">) {
                     <span className="mb-1 block font-medium">What was done (the reporter sees this)</span>
                     <textarea name="resolution" required minLength={5} maxLength={1000} rows={2} className="block w-full rounded-md border border-zinc-300 bg-surface px-3 py-2" />
                   </label>
-                  <button type="submit" className="rounded-md bg-brand-600 px-4 py-2 text-sm font-semibold text-white hover:bg-brand-hover">Mark resolved</button>
+                  <button type="submit" className="rounded-md bg-brand-600 px-4 py-2 text-sm font-semibold text-white hover:bg-brand-hover">Mark Resolved</button>
                 </form>
               ) : (
                 <p className="mt-2 text-sm text-zinc-700">Resolved: {i.resolution}</p>

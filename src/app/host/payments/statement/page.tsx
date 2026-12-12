@@ -9,6 +9,7 @@ import { accountNumberOf } from "@/modules/accounts/accounts";
 import { isGstRegistered, KIND_LABEL, listHostEntries, totals } from "@/modules/ledger/ledger";
 import { businessDetails, formatAbn } from "@/modules/ledger/server";
 import { longDate } from "../format";
+import { getBillingDetails } from "@/modules/billing/billing";
 import { PrintButton } from "../print-button";
 import { fyFromParam } from "./fy";
 
@@ -27,7 +28,7 @@ async function Statement({ searchParams }: Pick<PageProps<"/host/payments/statem
   const fy = fyFromParam((await searchParams).fy);
   if (!fy) notFound();
   const db = getDb();
-  const [rows, gstNow, account] = await Promise.all([listHostEntries(db, me.id, fy), isGstRegistered(db), accountNumberOf(db, me.id)]);
+  const [rows, gstNow, account, billing] = await Promise.all([listHostEntries(db, me.id, fy), isGstRegistered(db), accountNumberOf(db, me.id), getBillingDetails(db, me.id)]);
   const sum = totals(rows);
   const business = businessDetails();
   const cell = "py-2.5 pr-4";
@@ -42,16 +43,25 @@ async function Statement({ searchParams }: Pick<PageProps<"/host/payments/statem
         </div>
       </div>
 
-      <article className="rounded-2xl border border-zinc-200 bg-surface p-6 shadow-sm sm:p-10 print:border-0 print:p-0 print:shadow-none">
+      <article className="overflow-hidden rounded-2xl bg-surface shadow-[0_1px_2px_rgba(0,0,0,0.04),0_12px_40px_-12px_rgba(1,71,80,0.25)] ring-1 ring-zinc-200 print:rounded-none print:shadow-none print:ring-0">
+        <div aria-hidden className="h-2 bg-gradient-to-r from-brand-800 via-brand-600 to-brand-400 print:[print-color-adjust:exact]" />
+        <div className="p-6 sm:p-10 print:p-0 print:pt-6">
         <header className="mb-8 flex flex-wrap items-start justify-between gap-6 border-b border-zinc-200 pb-6">
-          <div>
-            <p className="font-display text-xl font-bold text-brand-700">{business.name}</p>
-            {business.abn && <p className="text-sm text-zinc-600">ABN {formatAbn(business.abn)}</p>}
+          <div className="flex items-center gap-3">
+            {/* eslint-disable-next-line @next/next/no-img-element */}
+            <img src="/brand/studynest-mark.svg" alt="" width={48} height={48} className="h-12 w-12" />
+            <div>
+              <p className="font-display text-xl font-extrabold text-brand-800">{business.name}</p>
+              {business.abn && <p className="text-sm text-zinc-600">ABN {formatAbn(business.abn)}</p>}
+            </div>
           </div>
           <div className="text-right">
-            <h1 className="font-display text-2xl font-bold text-zinc-900">Statement {fy.label}</h1>
-            <p className="text-sm text-zinc-600">{longDate(fy.from)} to {longDate(fy.to)}</p>
-            <p className="text-sm text-zinc-600">{me.name} · Account {account} · {me.email}</p>
+            <h1 className="font-display text-2xl font-extrabold uppercase tracking-[0.06em] text-zinc-900">Statement {fy.label}</h1>
+            <p className="text-sm text-zinc-600">Financial year {longDate(fy.from)} to {longDate(fy.to)}</p>
+            <p className="mt-2 text-sm font-semibold">{billing.legalName ?? me.name}</p>
+            {billing.abn && <p className="text-sm text-zinc-600">ABN {formatAbn(billing.abn)}</p>}
+            {billing.address && <p className="text-sm text-zinc-600">{billing.address}</p>}
+            <p className="text-sm text-zinc-600">Account {account} · {me.email}</p>
           </div>
         </header>
 
@@ -118,6 +128,7 @@ async function Statement({ searchParams }: Pick<PageProps<"/host/payments/statem
             and StudyNest, with a numbered receipt for each line.
           </p>
         </footer>
+      </div>
       </article>
     </>
   );

@@ -56,6 +56,9 @@ test("a host makes an offer, the student signs, and contact details are shared",
   await expect(page.getByText("Phone numbers and emails are shared on", { exact: false })).toBeVisible();
   for (const scheme of ["light", "dark"] as const) {
     await page.emulateMedia({ colorScheme: scheme, reducedMotion: "reduce" });
+    // Park the mouse and let the new colour scheme settle, so a hover or half-applied theme isn't checked.
+    await page.mouse.move(0, 0);
+    await page.evaluate(() => new Promise((r) => requestAnimationFrame(() => requestAnimationFrame(r))));
     const axe = await new AxeBuilder({ page }).withTags(["wcag2a", "wcag2aa", "wcag21a", "wcag21aa", "wcag22aa"]).analyze();
     expect(axe.violations.map((v) => `${scheme}: ${v.id} ${v.nodes.map((n) => n.target.join(" ")).join(", ")}`)).toEqual([]);
   }
@@ -68,7 +71,7 @@ test("a host makes an offer, the student signs, and contact details are shared",
   await expect(page.getByRole("heading", { name: title })).toBeVisible();
   await expect(page.getByText("Paid weekly in advance")).toBeVisible();
   // 20 weekly payments, shown 8 at a time (header row + 8).
-  await expect(page.getByRole("link", { name: /Upcoming\s*20/ })).toBeVisible();
+  await expect(page.getByRole("link", { name: /Upcoming\s*20/i })).toBeVisible();
   await expect(page.getByRole("row")).toHaveCount(9);
   await expect(page.getByRole("link", { name: "Download (CSV)" })).toHaveAttribute("href", /payments\.csv$/);
   await page.getByRole("link", { name: "Pay $230.00" }).click();
@@ -84,6 +87,9 @@ test("a host makes an offer, the student signs, and contact details are shared",
   await expect(page.getByText("The window in my room won't lock properly.")).toBeVisible();
   for (const scheme of ["light", "dark"] as const) {
     await page.emulateMedia({ colorScheme: scheme, reducedMotion: "reduce" });
+    // Park the mouse and let the new colour scheme settle, so a hover or half-applied theme isn't checked.
+    await page.mouse.move(0, 0);
+    await page.evaluate(() => new Promise((r) => requestAnimationFrame(() => requestAnimationFrame(r))));
     const axe = await new AxeBuilder({ page }).withTags(["wcag2a", "wcag2aa", "wcag21a", "wcag21aa", "wcag22aa"]).analyze();
     expect(axe.violations.map((v) => `${scheme}: ${v.id} ${v.nodes.map((n) => n.target.join(" ")).join(", ")}`)).toEqual([]);
   }
@@ -110,7 +116,7 @@ test("a host makes an offer, the student signs, and contact details are shared",
   await expect(page).not.toHaveURL(/admin\/problems$/);
 
   await host.goto("/host/bookings");
-  await expect(host.getByRole("link", { name: /Riley Park/ })).toBeVisible();
+  await expect(host.getByRole("link", { name: /Riley Park/i })).toBeVisible();
   await expect(host.getByText("Waiting for first payment")).toBeVisible();
   await hostContext.close();
 });

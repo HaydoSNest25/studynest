@@ -23,9 +23,9 @@ export function EmailCodes({ on, email }: { on: boolean; email: string }) {
       <input type="hidden" name="on" value={on ? "no" : "yes"} />
       {password}
       {on ? (
-        <SecondaryButton type="submit" disabled={pending}>Turn off email codes</SecondaryButton>
+        <SecondaryButton type="submit" disabled={pending}>Turn Off Email Codes</SecondaryButton>
       ) : (
-        <Button type="submit" disabled={pending}>{pending ? "Turning on…" : "Turn on email codes"}</Button>
+        <Button type="submit" disabled={pending}>{pending ? "Turning On…" : "Turn On Email Codes"}</Button>
       )}
     </form>
   );
@@ -42,7 +42,7 @@ export function TextCodes({ ready, on, phone }: { ready: boolean; on: boolean; p
         <Outcome state={off ?? confirmed} />
         <p className="mb-3 text-sm text-zinc-600">Codes are texted to {phone}.</p>
         {password}
-        <SecondaryButton type="submit" disabled={turningOff}>Turn off text codes and remove my number</SecondaryButton>
+        <SecondaryButton type="submit" disabled={turningOff}>Turn Off Text Codes and Remove My Number</SecondaryButton>
       </form>
     );
   }
@@ -53,7 +53,7 @@ export function TextCodes({ ready, on, phone }: { ready: boolean; on: boolean; p
         <p className="mb-3 text-sm text-zinc-600">We texted a code to {sent.masked}. It expires in 10 minutes.</p>
         <Field label="Code from the text" name="code" autoComplete="one-time-code" inputMode="numeric" required />
         {password}
-        <Button type="submit" disabled={confirming}>{confirming ? "Checking…" : "Confirm and turn on"}</Button>
+        <Button type="submit" disabled={confirming}>{confirming ? "Checking…" : "Confirm and Turn On"}</Button>
       </form>
     );
   }
@@ -62,7 +62,7 @@ export function TextCodes({ ready, on, phone }: { ready: boolean; on: boolean; p
       <Outcome state={sent} />
       <p className="mb-3 text-sm text-zinc-600">We text a 6-digit code to your mobile each time you sign in. Australian mobiles only.</p>
       <Field label="Mobile number" name="phone" type="tel" autoComplete="tel" inputMode="tel" placeholder="0412 345 678" required />
-      <Button type="submit" disabled={sending}>{sending ? "Sending…" : "Text me a code"}</Button>
+      <Button type="submit" disabled={sending}>{sending ? "Sending…" : "Text Me a Code"}</Button>
     </form>
   );
 }
@@ -73,7 +73,7 @@ export function RemoveApp() {
     <form action={action}>
       <Outcome state={state} />
       {password}
-      <SecondaryButton type="submit" disabled={pending}>Remove authenticator app</SecondaryButton>
+      <SecondaryButton type="submit" disabled={pending}>Remove Authenticator App</SecondaryButton>
     </form>
   );
 }

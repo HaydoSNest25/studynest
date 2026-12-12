@@ -82,7 +82,7 @@ export function AffordabilityCalculator({ studentId, maxRentPercent, rentHint, w
         </div>
         {lines.length < 12 && (
           <button type="button" onClick={() => setLines((ls) => [...ls, { key: Math.max(...ls.map((x) => x.key)) + 1, category: "", description: "", amount: "", frequency: "weekly" }])} className="mt-3 rounded-md px-3 py-1.5 text-sm font-medium text-brand-700 ring-1 ring-brand-200 hover:bg-brand-50">
-            Add another source
+            Add Another Source
           </button>
         )}
       </fieldset>
@@ -130,7 +130,7 @@ export function AffordabilityCalculator({ studentId, maxRentPercent, rentHint, w
         <textarea name="note" rows={2} maxLength={500} className={field} placeholder="e.g. Two payslips and a Centrelink statement seen." />
       </label>
       <p className="text-sm text-zinc-600">Saving records this working and <strong>deletes every document the student has waiting</strong>. The check lasts 6 months.</p>
-      <button type="submit" className="rounded-md bg-brand-600 px-4 py-2 font-medium text-white hover:bg-brand-hover">Save check and delete documents</button>
+      <button type="submit" className="rounded-md bg-brand-600 px-4 py-2 font-medium text-white hover:bg-brand-hover">Save Check and Delete Documents</button>
     </form>
   );
 }

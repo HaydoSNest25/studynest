@@ -1,6 +1,7 @@
 // Room listings. An approved host drafts a listing, sends it for review, and staff
 // approve it, ask for changes or reject it. Listings aren't public until the
 // student side is built (Phase 3). The street address is private by design.
+import { isActive } from "@/modules/billing/active";
 import { canHaveCurfew, curfewReasonable, GUESTS, TIME, type GuestsRule } from "./house-rules";
 import { shortStayRule } from "@/lib/state-rules";
 import { and, count, desc, eq, lte, ne, notInArray, sql } from "drizzle-orm";
@@ -12,6 +13,7 @@ import {
   bathroomType,
   furnishing,
   hostProfiles,
+  hostBillingMethods,
   kitchenAccess,
   listingPhotos,
   listings,
@@ -297,12 +299,21 @@ async function placesInUse(tx: Db, hostId: string, exceptId?: number) {
   return row!.total;
 }
 
+/**
+ * How many student places a host may offer: the platform limit, unless staff set a
+ * limit for this host (organisations, after checking a boarding house registration).
+ */
+export async function roomLimitFor(tx: Db, hostId: string): Promise<number> {
+  const [h] = await tx.select({ limit: hostProfiles.roomLimit }).from(hostProfiles).where(eq(hostProfiles.userId, hostId));
+  return h?.limit ?? (await getPlatformSetting(tx, "max_student_rooms_per_host"));
+}
+
 async function assertWithinLimit(tx: Db, hostId: string, places: number, exceptId?: number) {
-  const max = await getPlatformSetting(tx, "max_student_rooms_per_host");
+  const max = await roomLimitFor(tx, hostId);
   const used = await placesInUse(tx, hostId, exceptId);
   if (used + places > max) {
     throw new ListingError(
-      `Each host can offer up to ${max} student places in total (you'd have ${used + places}). This keeps homes under the NSW boarding house rules.`,
+      `Each host can offer up to ${max} student places in total (you'd have ${used + places}). This keeps homes under the boarding house rules. Organisations: contact us to raise your limit once we have checked your registration.`,
     );
   }
 }
@@ -377,7 +388,7 @@ export async function saveListing(db: Database, hostId: string, id: number, raw:
   }
 }
 
-export async function submitListing(db: Database, hostId: string, id: number, now = new Date()) {
+export async function submitListing(db: Database, hostId: string, id: number, now = new Date(), opts: { requireBillingMethod?: boolean } = {}) {
   await db.transaction(async (tx) => {
     const l = await lockOwned(tx, hostId, id);
     if (l.status !== "draft" && l.status !== "changes_requested") throw new ListingError("This listing can't be sent for review right now.");
@@ -386,6 +397,10 @@ export async function submitListing(db: Database, hostId: string, id: number, no
     const missing = missingAnswers(l, photos);
     if (missing.length) throw new ListingError(`Please answer: ${missing.join(", ")}.`);
     await assertWithinLimit(tx, hostId, l.studentPlaces, id);
+    if (opts.requireBillingMethod) {
+      const [m] = await tx.select().from(hostBillingMethods).where(eq(hostBillingMethods.userId, hostId));
+      if (!isActive(m, now)) throw new ListingError("Add a card or direct debit for StudyNest fees first, in Payments. Stripe keeps the details; we never see them.");
+    }
     await tx.update(listings).set({ status: "submitted", submittedAt: now, reviewNote: null, updatedAt: now }).where(eq(listings.id, id));
     await audit(tx, hostId, "listing.submitted", id);
   });

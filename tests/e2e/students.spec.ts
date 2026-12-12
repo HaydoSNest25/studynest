@@ -29,7 +29,7 @@ test("staff add a campus, and a student fills in their profile", async ({ page, 
   // --- Student ---
   const email = await signUpConfirmed(page, sql, "Ari Student");
   await signIn(page, email);
-  await page.getByRole("link", { name: /Your student profile/ }).click();
+  await page.getByRole("link", { name: /Your student profile/i }).click();
   await expect(page.getByText("0 of 5 done")).toBeVisible();
 
   await page.getByRole("link", { name: "Start About you" }).click();
@@ -113,7 +113,7 @@ test("a student verifies with a document, staff check it and the file is deleted
   await setUpAuthenticator(staff);
   await staff.goto("/admin/students");
   const item = staff.getByRole("listitem").filter({ hasText: "Vic Student" });
-  await expect(item.getByRole("link", { name: /Open document/ })).toBeVisible();
+  await expect(item.getByRole("link", { name: /Open document/i })).toBeVisible();
   await item.getByRole("button", { name: "Verify student" }).click();
   await expect(staff.getByRole("status")).toContainText("Student verified and the file deleted.");
   await expect(staff.getByRole("row", { name: /Vic Student/ }).first()).toContainText("Verified");

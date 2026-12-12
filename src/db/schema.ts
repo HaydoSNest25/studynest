@@ -265,6 +265,10 @@ export const enquiries = pgTable(
 export const hostStatus = pgEnum("host_status", ["draft", "submitted", "changes_requested", "approved", "declined"]);
 export const hostAuthority = pgEnum("host_authority", ["owner", "tenant_with_consent", "authorised_manager"]);
 export const propertyType = pgEnum("property_type", ["house", "townhouse", "unit", "rural", "other"]);
+// Who is hosting (D-062): a person in their own home, a tenant subletting with consent,
+// or an organisation (boarding house, dedicated student accommodation, university
+// housing, or another organisation such as a community housing provider).
+export const hostKind = pgEnum("host_kind", ["private_host", "subletter", "boarding_house", "student_accommodation", "university", "organisation"]);
 
 // One row per host: the onboarding answers, saved section by section. Columns stay
 // null until answered. Nothing here identifies the host beyond what students will
@@ -276,6 +280,11 @@ export const hostProfiles = pgTable(
       .primaryKey()
       .references(() => users.id, { onDelete: "cascade" }),
     status: hostStatus("status").notNull().default("draft"),
+    kind: hostKind("kind").notNull().default("private_host"),
+    // For organisations: the name students see, and a room limit staff set after
+    // checking registration (boarding houses). Null: the platform-wide limit.
+    organisationName: text("organisation_name"),
+    roomLimit: integer("room_limit"),
     // About you (phone number lives in profiles, shared with other account types)
     town: text("town"),
     suburb: text("suburb"),
@@ -314,6 +323,8 @@ export const hostProfiles = pgTable(
     index("host_profiles_town_idx").on(t.town),
     check("host_profiles_people_range", sql`coalesce(${t.adultsInHome}, 1) between 1 and 20 and coalesce(${t.childrenInHome}, 0) between 0 and 20`),
     check("host_profiles_about_length", sql`length(coalesce(${t.about}, '')) <= 2000`),
+    check("host_profiles_room_limit", sql`${t.roomLimit} is null or ${t.roomLimit} between 1 and 2000`),
+    check("host_profiles_org_name", sql`length(coalesce(${t.organisationName}, '')) <= 120`),
   ],
 );
 
@@ -431,7 +442,9 @@ export const platformSettings = pgTable(
 export const listingStatus = pgEnum("listing_status", ["draft", "submitted", "changes_requested", "approved", "paused", "rejected", "archived"]);
 // Room in the host's home: usually a lodger (outside the Residential Tenancies Act).
 // Granny flat / self-contained: likely a full tenancy (bond, standard lease). See compliance notes.
-export const accommodationType = pgEnum("accommodation_type", ["room_in_home", "granny_flat", "self_contained"]);
+// Boarding house room and student residence (dedicated student accommodation or
+// university housing) added for organisation hosts (D-062).
+export const accommodationType = pgEnum("accommodation_type", ["room_in_home", "granny_flat", "self_contained", "boarding_house_room", "student_residence"]);
 // Structured access features (D-019): students say what they need, listings say what
 // they offer, so search can filter and matching can explain. An assistance animal is
 // not a pet and is never matched against "pets allowed".
@@ -1438,6 +1451,50 @@ export const hostPaymentDetails = pgTable(
   ],
 );
 
+// The name, ABN and address a person or organisation wants on their invoices and
+// receipts (D-062). All optional; an ABN is checked with the ATO check digits first.
+export const billingDetails = pgTable(
+  "billing_details",
+  {
+    userId: text("user_id")
+      .primaryKey()
+      .references(() => users.id, { onDelete: "cascade" }),
+    legalName: text("legal_name"),
+    abn: text("abn"),
+    address: text("address"),
+    updatedAt: updatedAt(),
+  },
+  (t) => [
+    check("billing_details_abn", sql`${t.abn} is null or ${t.abn} ~ '^[0-9]{11}$'`),
+    check("billing_details_lengths", sql`length(coalesce(${t.legalName}, '')) <= 120 and length(coalesce(${t.address}, '')) <= 200`),
+  ],
+);
+
+// The card or bank account a host keeps on file with Stripe for StudyNest's fees and
+// charges (D-064). Stripe holds the details; we keep only ids and a label such as
+// "Visa ending 4242", plus when the host agreed to automatic charges.
+export const billingMethodType = pgEnum("billing_method_type", ["card", "au_becs_debit"]);
+export const hostBillingMethods = pgTable(
+  "host_billing_methods",
+  {
+    userId: text("user_id")
+      .primaryKey()
+      .references(() => users.id, { onDelete: "cascade" }),
+    stripeCustomerId: text("stripe_customer_id").notNull(),
+    setupSessionId: text("setup_session_id"),
+    paymentMethodId: text("payment_method_id"),
+    type: billingMethodType("type"),
+    label: text("label"),
+    expires: text("expires"),
+    consentedAt: timestamp("consented_at", { withTimezone: true }),
+    updatedAt: updatedAt(),
+  },
+  (t) => [
+    uniqueIndex("host_billing_methods_customer_uq").on(t.stripeCustomerId),
+    check("host_billing_methods_ids", sql`${t.stripeCustomerId} ~ '^cus_[A-Za-z0-9]+$' and (${t.paymentMethodId} is null or ${t.paymentMethodId} ~ '^pm_[A-Za-z0-9]+$')`),
+  ],
+);
+
 // StudyNest's fee on rent paid outside Stripe, invoiced to the host. The invoice
 // number is the fee's ledger document number.
 export const feeInvoices = pgTable(
@@ -1462,6 +1519,11 @@ export const feeInvoices = pgTable(
     status: feeInvoiceStatus("status").notNull().default("unpaid"),
     paidOn: date("paid_on", { mode: "string" }),
     recordedBy: text("recorded_by").references(() => users.id, { onDelete: "set null" }),
+    // A card payment page on StudyNest's own Stripe account (D-063), if the host chose to pay by card.
+    checkoutSessionId: text("checkout_session_id"),
+    // An automatic charge to the host's saved card or direct debit (D-064).
+    paymentIntentId: text("payment_intent_id"),
+    autoChargeFailedAt: timestamp("auto_charge_failed_at", { withTimezone: true }),
     createdAt: createdAt(),
   },
   (t) => [

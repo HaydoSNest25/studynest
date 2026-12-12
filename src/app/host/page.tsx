@@ -1,4 +1,6 @@
+import { roomLimitFor } from "@/modules/listings/listings";
 import Link from "next/link";
+import { Greeting } from "@/components/app/greeting";
 import { Suspense } from "react";
 import { Alert } from "@/components/form";
 import { getDb } from "@/db";
@@ -11,7 +13,7 @@ import { StepCard, StepProgress } from "@/components/app/step-shell";
 import { getHostOnboarding, SECTIONS, type HostStatus } from "@/modules/hosts/onboarding";
 import { formatAud } from "@/lib/money";
 import { currentFeeRates } from "@/modules/host-earnings/fee-rates";
-import { getPlatformSetting, listHostListings, reconfirmState } from "@/modules/listings/listings";
+import { listHostListings, reconfirmState } from "@/modules/listings/listings";
 import { getPayoutAccount, payoutState, type PayoutAccount } from "@/modules/payouts/payouts";
 import { payoutsClient } from "@/modules/payouts/server";
 import { getIdentitySession, identityState, type IdentityState } from "@/modules/identity/identity";
@@ -89,7 +91,7 @@ async function Overview({ searchParams }: PageProps<"/host">) {
 
   return (
     <>
-      <PageHeader title={approved ? `Welcome back, ${first}` : "Your hosting"} intro={message}>
+      <PageHeader title={approved ? <Greeting name={first} /> : "Your hosting"} intro={message}>
         <span className={`inline-flex items-center gap-1.5 rounded-full px-3 py-1 text-sm font-semibold ring-1 ${PILL[state.status]}`}>
           <span className="sr-only">Status: </span>
           {status.label}
@@ -118,7 +120,7 @@ async function Overview({ searchParams }: PageProps<"/host">) {
 
       {(approved || state.status === "submitted") && <PoliceChecks s={police} />}
 
-      {approved && <ApprovedHost rows={rows} account={account} stripeOn={stripeOn} />}
+      {approved && <ApprovedHost hostId={me.id} rows={rows} account={account} stripeOn={stripeOn} />}
 
       <details open={!approved} className="group mb-6 rounded-2xl border border-zinc-200 bg-surface shadow-sm">
         <summary className="flex cursor-pointer list-none items-center justify-between gap-3 p-5 sm:p-6 [&::-webkit-details-marker]:hidden">
@@ -172,7 +174,7 @@ async function Overview({ searchParams }: PageProps<"/host">) {
               disabled={!state.readyToSubmit}
               className="rounded-full bg-brand-600 px-6 py-3 font-semibold text-white shadow-sm hover:bg-brand-hover disabled:cursor-not-allowed disabled:opacity-50"
             >
-              Send my details for review
+              Send My Details for Review
             </button>
           </form>
         </Panel>
@@ -187,7 +189,7 @@ function PoliceChecks({ s }: { s: CheckSummary }) {
     <Panel className="mb-6" title="Police checks" icon="shield" id="police-checks">
       {s.state === "clear" ? (
         <p className={`text-sm font-medium ${s.expiringSoon ? "text-amber-700" : "text-brand-700"}`}>
-          {s.expiringSoon ? `Renew soon: valid until ${day(s.until)}` : `✓ Everyone in your home is checked, valid until ${day(s.until)}`}
+          {s.expiringSoon ? `Renew soon: valid until ${day(s.until)}` : `✓ Your police check is clear, valid until ${day(s.until)}`}
         </p>
       ) : s.state === "needs_review" ? (
         <p className="text-sm font-medium text-amber-700">Our team is reviewing a check and will be in touch.</p>
@@ -197,9 +199,9 @@ function PoliceChecks({ s }: { s: CheckSummary }) {
         </p>
       )}
       <p className="mt-2 text-sm text-zinc-600">
-        To keep students safe, you need a current National Police Check
-        before a room goes live. Our team will contact you to arrange it. We record only the outcome and date, never a copy
-        of the certificate. Checks are renewed every 3 years.
+        To keep students safe, you (the host) need a current National Police Check before a room goes live. Other people in
+        your home don&apos;t need one. Our team will contact you to arrange it. We record only the outcome and date, never a
+        copy of the certificate. Checks are renewed every 3 years.
       </p>
     </Panel>
   );
@@ -251,7 +253,7 @@ function YourProfile(props: { hostId: string; firstName: string; host: HostRow; 
               <HostPhotoUploader hasPhoto={photo !== "none"} />
               {photo !== "none" && (
                 <form action={deleteHostPhoto}>
-                  <button type="submit" className="text-sm font-medium text-red-700 hover:underline">Remove photo</button>
+                  <button type="submit" className="text-sm font-medium text-red-700 hover:underline">Remove Photo</button>
                 </form>
               )}
             </div>
@@ -278,9 +280,9 @@ const NEXT_HINT: Record<string, string> = {
   paid: "connect Stripe so rent can be paid straight to your bank.",
 };
 
-async function ApprovedHost({ rows, account, stripeOn }: { rows: HostListing[]; account: PayoutAccount | null; stripeOn: boolean }) {
+async function ApprovedHost({ hostId, rows, account, stripeOn }: { hostId: string; rows: HostListing[]; account: PayoutAccount | null; stripeOn: boolean }) {
   const db = getDb();
-  const [max, rates] = await Promise.all([getPlatformSetting(db, "max_student_rooms_per_host"), currentFeeRates()]);
+  const [max, rates] = await Promise.all([roomLimitFor(db, hostId), currentFeeRates()]);
   const d = hostDashboard({ listings: rows, rates });
   return (
     <>
@@ -326,7 +328,7 @@ function Rooms({ rows, max }: { rows: HostListing[]; max: number }) {
         {used < max && (
           <form action={addListing}>
             <button type="submit" className={button}>
-              Add a room
+              Add a Room
             </button>
           </form>
         )}
@@ -403,16 +405,16 @@ function Payouts({ account, managementFeeBps }: { account: PayoutAccount | null;
           <form action={beginPayoutSetup}>
             <button type="submit" className={button}>
               {state === "not_started"
-                ? "Set up payouts with Stripe"
+                ? "Set Up Payouts with Stripe"
                 : state === "in_progress"
-                  ? "Continue setup with Stripe"
-                  : "Give Stripe the missing details"}
+                  ? "Continue Setup with Stripe"
+                  : "Give Stripe the Missing Details"}
             </button>
           </form>
         )}
         {account && (
           <form action={checkPayoutStatus}>
-            <button type="submit" className={quiet}>Check status</button>
+            <button type="submit" className={quiet}>Check Status</button>
           </form>
         )}
         <Link href="/host/payments" className="self-center text-sm font-medium text-brand-700 underline">
@@ -465,13 +467,13 @@ function PhotoId({ state }: { state: IdentityState }) {
         {(state === "not_started" || state === "in_progress" || state === "retry") && (
           <form action={beginIdentityCheck}>
             <button type="submit" className={button}>
-              {state === "not_started" ? "Verify my ID with Stripe" : state === "retry" ? "Try again" : "Continue with Stripe"}
+              {state === "not_started" ? "Verify My ID with Stripe" : state === "retry" ? "Try Again" : "Continue with Stripe"}
             </button>
           </form>
         )}
         {(state === "processing" || state === "in_progress") && (
           <form action={checkIdentityStatus}>
-            <button type="submit" className={quiet}>Check status</button>
+            <button type="submit" className={quiet}>Check Status</button>
           </form>
         )}
       </div>

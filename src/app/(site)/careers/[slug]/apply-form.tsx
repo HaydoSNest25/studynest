@@ -80,7 +80,7 @@ export function ApplyForm({ slug, title }: { slug: string; title: string }) {
       </label>
       {err("consent")}
       <Captcha action="careers" attempt={state} />
-      <Button type="submit" disabled={pending}>{pending ? "Sending…" : "Send application"}</Button>
+      <Button type="submit" disabled={pending}>{pending ? "Sending…" : "Send Application"}</Button>
     </form>
   );
 }

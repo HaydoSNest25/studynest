@@ -51,7 +51,7 @@ async function List({ searchParams }: PageProps<"/admin/reviews">) {
                     <span className="mb-1 block font-medium">Reason for hiding</span>
                     <input name="reason" required minLength={5} maxLength={300} className="block w-72 rounded-md border border-zinc-300 bg-surface px-3 py-2" />
                   </label>
-                  <button type="submit" className="rounded-md border border-red-300 px-3 py-2 text-sm font-semibold text-red-800 hover:bg-red-50">Hide review</button>
+                  <button type="submit" className="rounded-md border border-red-300 px-3 py-2 text-sm font-semibold text-red-800 hover:bg-red-50">Hide Review</button>
                 </form>
               )}
             </li>
@@ -74,7 +74,7 @@ async function List({ searchParams }: PageProps<"/admin/reviews">) {
                 <input type="hidden" name="referenceId" value={x.id} />
                 <input type="hidden" name="hide" value={x.hiddenAt ? "0" : "1"} />
                 <button type="submit" className={x.hiddenAt ? "rounded-md border border-zinc-300 px-3 py-2 text-sm font-semibold hover:bg-zinc-50" : "rounded-md border border-red-300 px-3 py-2 text-sm font-semibold text-red-800 hover:bg-red-50"}>
-                  {x.hiddenAt ? "Show again" : "Hide letter"}
+                  {x.hiddenAt ? "Show Again" : "Hide Letter"}
                 </button>
               </form>
             </li>

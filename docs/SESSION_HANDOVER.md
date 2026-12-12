@@ -1,6 +1,22 @@
 # Session handover
 
-## Latest: 11 Dec 2026 night, batch D2
+## Latest: 12 Dec 2026 morning (Hayden's 10:32am list)
+- PR 48 (languages, 0044) merged. New PR: D-062 to D-064, migration 0045. After merge: Migrate.
+- Fixed: search bar typing and position, photo arrows, collapsible student profile tile, centred portal
+  menus, account menu closes on click-away and after choosing a page, police check is host-only.
+- New: G'day greeting (hello in the chosen language), redesigned chat button/panel and emails, enterprise
+  receipts + student rent receipts, invoice details with ABN, host types incl. organisations, Title Case.
+- Payments: webhook + daily sweep, fee invoices payable by card, card or direct debit on file for hosts
+  (required before sending a room for review), auto-charged fee invoices and featured rooms.
+- Hayden to do in Vercel (optional but recommended): add Stripe webhook endpoints
+  (https://<site>/api/stripe/webhook, events checkout.session.completed and
+  checkout.session.async_payment_succeeded; one for "Your account", one for "Connected accounts") and set
+  STRIPE_WEBHOOK_SECRET / STRIPE_CONNECT_WEBHOOK_SECRET. Turn on BECS Direct Debit in Stripe test mode.
+- Lawyer: auto-charge authority wording (D-064), occupancy agreements for boarding houses/student residences.
+- Local dev gotcha: Postgres enum values can't be removed, so re-generating a migration that adds enum values
+  needs the dev DB patched by hand (apply the SQL minus ADD VALUE, then insert the migration hash).
+
+## 11 Dec 2026 night, batch D2
 - PR 46 merged (batch C + chat). Hayden: Migrate (0041), then "Make me the owner".
 - Batch D2 (D-059, migration 0042): detailed review ratings + reference letters (bookings page,
   /student/references, public /references/[code], Admin > Reviews hide/show). After merge: Migrate.

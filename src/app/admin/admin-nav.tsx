@@ -1,9 +1,9 @@
 "use client";
+import { MenuDetails } from "@/components/app/menu-details";
 // The admin sidebar: pages grouped by the job they do, with a count beside any
 // page that has work waiting. Counts come from the same list as the dashboard queue.
 import Link from "next/link";
 import { usePathname } from "next/navigation";
-import { useEffect, useRef } from "react";
 import { Icon } from "@/components/app/icons";
 import { ADMIN_NAV, type Item } from "./admin-nav-items";
 
@@ -58,19 +58,13 @@ function Links({ counts, allowed, onNavigate }: { counts: Record<string, number>
 }
 
 export function AdminNav({ counts, allowed }: { counts: Record<string, number>; allowed: string[] }) {
-  const menu = useRef<HTMLDetailsElement>(null);
-  const path = usePathname();
-  // Close the phone menu after moving to another page.
-  useEffect(() => {
-    if (menu.current) menu.current.open = false;
-  }, [path]);
   const waiting = Object.values(counts).reduce((a, b) => a + b, 0);
   return (
     <>
       <nav aria-label="Admin" className="hidden lg:block">
         <Links counts={counts} allowed={allowed} />
       </nav>
-      <details ref={menu} className="lg:hidden">
+      <MenuDetails className="lg:hidden">
         <summary className="flex cursor-pointer list-none items-center gap-2 rounded-lg px-3 py-2 text-sm font-medium text-zinc-700 ring-1 ring-zinc-200 [&::-webkit-details-marker]:hidden">
           <Icon name="menu" className="size-[18px]" />
           Admin menu
@@ -79,7 +73,7 @@ export function AdminNav({ counts, allowed }: { counts: Record<string, number>; 
         <nav aria-label="Admin (phone)" className="animate-rise absolute inset-x-3 top-full z-40 mt-1 max-h-[75vh] overflow-y-auto rounded-xl border border-zinc-200 bg-surface p-3 shadow-lg">
           <Links counts={counts} allowed={allowed} />
         </nav>
-      </details>
+      </MenuDetails>
     </>
   );
 }

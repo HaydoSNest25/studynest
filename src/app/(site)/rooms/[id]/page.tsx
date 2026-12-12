@@ -1,3 +1,4 @@
+import { HOST_KIND_SHORT } from "@/app/host/labels";
 import type { Metadata } from "next";
 import { shortStayRule } from "@/lib/state-rules";
 import Link from "next/link";
@@ -240,6 +241,7 @@ async function Room({ params, searchParams }: PageProps<"/rooms/[id]">) {
                   Hosted by {room.host.firstName ?? "a StudyNest host"}
                   {room.host.pronouns && <span className="ml-1.5 text-sm font-normal text-zinc-600">({room.host.pronouns})</span>}
                 </p>
+                {room.host.kind !== "private_host" && <p className="text-sm font-medium text-brand-700">{HOST_KIND_SHORT[room.host.kind]}</p>}
                 {room.host.since && <p className="text-sm text-zinc-500">Host since {new Intl.DateTimeFormat("en-AU", { month: "long", year: "numeric", timeZone: "Australia/Sydney" }).format(room.host.since)}</p>}
               </div>
             </div>

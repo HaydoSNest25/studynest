@@ -76,7 +76,28 @@ export const ACCOMMODATION_TYPES = {
   room_in_home: "A room in my home (I live there too)",
   granny_flat: "A granny flat or studio on my property",
   self_contained: "A separate self-contained home or unit",
+  boarding_house_room: "A room in a registered boarding house",
+  student_residence: "A room or studio in a student residence (purpose-built or university)",
 } as const;
+
+/** Who is hosting (D-062). The first two are people; the rest are organisations. */
+export const HOST_KINDS = {
+  private_host: "A person hosting in my own home",
+  subletter: "A renter subletting a room, with my landlord's written permission",
+  boarding_house: "A boarding house operator",
+  student_accommodation: "A student accommodation provider (purpose-built)",
+  university: "A university, college or TAFE with student housing",
+  organisation: "Another organisation (for example a community housing provider)",
+} as const;
+export const HOST_KIND_SHORT = {
+  private_host: "Private host",
+  subletter: "Subletter",
+  boarding_house: "Boarding house",
+  student_accommodation: "Student accommodation provider",
+  university: "University housing",
+  organisation: "Organisation",
+} as const;
+export const isOrganisationKind = (k: keyof typeof HOST_KINDS) => k !== "private_host" && k !== "subletter";
 export const FURNISHING = { furnished: "Furnished", partly_furnished: "Partly furnished", unfurnished: "Unfurnished" } as const;
 export const BATHROOM = { ensuite: "Ensuite (attached to the room)", private: "Private bathroom", shared: "Shared bathroom" } as const;
 export const KITCHEN = { full: "Full use of the kitchen", shared: "Shared kitchen at set times", own_kitchen: "Their own kitchen", limited: "Limited (e.g. microwave and fridge)" } as const;

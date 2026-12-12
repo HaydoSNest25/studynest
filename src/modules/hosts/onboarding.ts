@@ -15,6 +15,7 @@ import {
   identityDocumentType,
   profiles,
   propertyType,
+  hostKind,
   users,
 } from "@/db/schema";
 import { hostProofProgress, proofsAccepted, proofsSent } from "./property-proofs";
@@ -42,7 +43,12 @@ const text = (min: number, max: number, message: string) =>
 const yesNo = (message: string) =>
   z.enum(["yes", "no"], { error: message }).transform((v) => v === "yes");
 
+const ORG_KINDS = ["boarding_house", "student_accommodation", "university", "organisation"] as const;
+export const isOrganisation = (kind: string | null | undefined) => (ORG_KINDS as readonly string[]).includes(kind ?? "");
+
 export const aboutSchema = z.object({
+  kind: z.enum(hostKind.enumValues, { error: "Choose who is hosting." }).default("private_host"),
+  organisationName: z.string().trim().max(120, "Please keep this under 120 characters.").optional().transform((v) => v || null),
   givenName: text(1, 100, "Enter your first name."),
   familyName: text(1, 100, "Enter your last name."),
   // Australian numbers: 10 digits starting 0, or +61 followed by 9 digits.
@@ -54,7 +60,11 @@ export const aboutSchema = z.object({
   suburb: text(2, 80, "Enter your suburb."),
   postcode: z.string().trim().regex(/^\d{4}$/, "Enter a 4-digit postcode."),
   about: text(40, 2000, "Tell students a little about you and your home (at least 40 characters)."),
-});
+}).superRefine((v, ctx) => {
+  if (isOrganisation(v.kind) && (!v.organisationName || v.organisationName.length < 2)) {
+    ctx.addIssue({ code: "custom", path: ["organisationName"], message: "Enter the organisation's name." });
+  }
+}).transform((v) => ({ ...v, organisationName: isOrganisation(v.kind) ? v.organisationName : null }));
 
 export const homeSchema = z.object({
   propertyType: z.enum(propertyType.enumValues, { error: "Choose the type of home." }),

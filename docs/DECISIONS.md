@@ -2,6 +2,44 @@
 
 Newest first. Each entry: date, decision, who approved, why, cost.
 
+## D-064 · 12 Dec 2026 · Card or direct debit on file for every host (Hayden asked)
+- Hayden (12 Dec, 10:55am): hosts must keep at least one card on file, held by Stripe, and StudyNest
+  direct-debits its fees and charges from it.
+- Stripe Customer on StudyNest's own account; host adds a card or Australian bank account (BECS direct
+  debit) on Stripe's setup page. We store only ids, a label ("Visa ending 4242") and expiry month.
+- The host ticks an authority to charge (wording in `AUTO_CHARGE_CONSENT`, kept in the audit log with the
+  date). LAWYER TO REVIEW this wording before live payments, with the BECS direct debit service agreement
+  Stripe shows on its page.
+- Enforced when sending a room for review (only once Stripe is switched on). Existing live rooms aren't paused.
+- Fee invoices are charged automatically on their due date by the daily job; direct debits are checked again
+  the next day; a decline is retried after 3 days. Featured rooms are charged to a saved card straight away
+  (direct debit falls back to Stripe's payment page, since it takes days to clear).
+- Test mode only, like all payments. Cost: Stripe's normal fees on StudyNest's own account.
+
+## D-063 · 12 Dec 2026 · Payment safety nets and security hardening
+- Stripe webhook `/api/stripe/webhook` (signature checked with STRIPE_WEBHOOK_SECRET /
+  STRIPE_CONNECT_WEBHOOK_SECRET). The event is only a hint: every payment is confirmed by asking Stripe.
+- Daily job re-checks open rent payment pages, so a payment still records if the payer closed the tab.
+- Hosts can pay StudyNest fee invoices by card (Stripe Checkout on StudyNest's account).
+- Breached passwords refused at sign-up and password change (Have I Been Pwned range check: only 5
+  characters of the password's SHA-1 hash leave the server). PASSWORD_BREACH_CHECK=auto (on except localhost).
+- Private areas, pay links and reference letters are marked noindex and listed in robots.txt.
+- `/.well-known/security.txt` points security reports to the contact form.
+
+## D-062 · 12 Dec 2026 · Enterprise receipts, invoice details, more host types
+- One document design for every receipt, tax invoice and statement: logo, both parties with ABNs, numbered
+  lines, GST column and totals once StudyNest is GST-registered, payment details, notes, A4 print.
+- Anyone can add invoice details in Account (name on invoices, ABN checked with the ATO check digits,
+  billing address). They print on new documents.
+- Students (or the organisation paying) get a printable rent receipt for every paid amount, in the host's
+  name, issued by StudyNest as the platform. Residential rent shown with no GST.
+- Hosts choose who is hosting: private host, subletter, boarding house, student accommodation provider,
+  university housing or another organisation (organisation name shown to students). New room types:
+  boarding house room, student residence. Staff can set a room limit per host after checking registration;
+  otherwise the platform limit applies. Online signing stays lodger-only, so boarding houses and student
+  residences arrange their own occupancy agreement for now (needs legal advice).
+- Menus and buttons use Title Case across the platform (Hayden, 12 Dec).
+
 ## D-061 · 12 Dec 2026 · Languages on public pages (Google Cloud Translation, free tier)
 - Hayden approved Google Cloud Translation on the free tier (500,000 characters a month, then US$20 per
   million). Switched on with GOOGLE_TRANSLATE=on; uses GOOGLE_TRANSLATE_KEY or the Maps server key with the

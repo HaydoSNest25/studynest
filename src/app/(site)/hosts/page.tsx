@@ -26,8 +26,8 @@ export default function HostsPage() {
           brings the two together and takes care of matching, checks, agreements and payments. You stay in charge of your home.
         </Lead>
         <div className="mt-8 flex flex-col gap-3 sm:flex-row">
-          <ButtonLink href="/sign-up">Register as a host</ButtonLink>
-          <ButtonLink href="#calculator" variant="secondary">Estimate your earnings</ButtonLink>
+          <ButtonLink href="/sign-up">Register as a Host</ButtonLink>
+          <ButtonLink href="#calculator" variant="secondary">Estimate Your Earnings</ButtonLink>
         </div>
       </PhotoHero>
 
@@ -52,6 +52,29 @@ export default function HostsPage() {
             </p>
           </Card>
         </div>
+      </Section>
+
+      <Section aria-labelledby="who-hosts-heading">
+        <Eyebrow>Who can host</Eyebrow>
+        <h2 id="who-hosts-heading" className="mb-3 text-3xl font-bold tracking-tight sm:text-4xl">Homeowners, renters and organisations</h2>
+        <p className="mb-6 max-w-2xl leading-relaxed text-zinc-700">
+          Most hosts are people with a spare room. Organisations can list too, with the same checks and the same tools.
+        </p>
+        <ul className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
+          {[
+            ["Homeowners", "A spare room in the home you live in, or a granny flat on your block."],
+            ["Renters subletting", "A room in a home you rent, with your landlord's written permission."],
+            ["Boarding houses", "Registered boarding house operators listing their rooms."],
+            ["Student accommodation", "Purpose-built student residences filling rooms and studios."],
+            ["Universities and colleges", "University, college and TAFE housing reaching more students."],
+            ["Other organisations", "Community and social housing providers with rooms for students."],
+          ].map(([title, text]) => (
+            <li key={title} className="rounded-xl bg-surface p-4 ring-1 ring-zinc-200">
+              <p className="font-semibold">{title}</p>
+              <p className="text-sm text-zinc-600">{text}</p>
+            </li>
+          ))}
+        </ul>
       </Section>
 
       <Section tone="tint" id="calculator" aria-labelledby="calculator-heading">

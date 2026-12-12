@@ -89,7 +89,7 @@ async function Verify({ searchParams }: PageProps<"/student/verify">) {
                   <span className="mb-1 block text-sm font-medium">Student email</span>
                   <input type="email" name="email" autoComplete="email" required placeholder="you@student.uni.edu.au" className={field} />
                 </label>
-                <button type="submit" className={primary}>Email me a code</button>
+                <button type="submit" className={primary}>Email Me a Code</button>
               </form>
             )}
           </Panel>

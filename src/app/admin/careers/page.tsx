@@ -10,7 +10,7 @@ export default function CareersAdminPage({ searchParams }: PageProps<"/admin/car
   return (
     <AdminPage
       title="Careers"
-      actions={<Link href="/admin/careers/new" className="rounded-full bg-brand-600 px-4 py-2 text-sm font-semibold text-white hover:bg-brand-hover">New job</Link>}
+      actions={<Link href="/admin/careers/new" className="rounded-full bg-brand-600 px-4 py-2 text-sm font-semibold text-white hover:bg-brand-hover">New Job</Link>}
     >
       <Suspense fallback={<BrandLoader />}>
         <Jobs searchParams={searchParams} />

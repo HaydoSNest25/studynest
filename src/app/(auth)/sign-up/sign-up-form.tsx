@@ -76,7 +76,7 @@ export function SignUpForm() {
       />
       <Captcha action="sign_up" attempt={attempt} />
       <Button type="submit" disabled={pending}>
-        {pending ? "Creating account…" : "Create account"}
+        {pending ? "Creating Account…" : "Create Account"}
       </Button>
     </form>
   );

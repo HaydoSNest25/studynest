@@ -6,12 +6,12 @@ import { Suspense, type ReactNode } from "react";
 import { getDb } from "@/db";
 import { requireStaff } from "@/modules/auth/server";
 import { getHostForReview } from "@/modules/hosts/onboarding";
-import { AUTHORITY, ID_DOCUMENTS, ID_METHODS, PROPERTY_TYPES, STATUS_INFO, statusTone } from "../../../host/labels";
+import { HOST_KIND_SHORT, AUTHORITY, ID_DOCUMENTS, ID_METHODS, PROPERTY_TYPES, STATUS_INFO, statusTone } from "../../../host/labels";
 import { getPayoutAccount, payoutState } from "@/modules/payouts/payouts";
 import { getIdentitySession, identityState } from "@/modules/identity/identity";
 import { checkHostIdentity, checkHostPayouts, recordHostIdentityCheck, reviewHostApplication } from "../../actions";
 import { listBackgroundChecks, summariseChecks, type CheckSummary } from "@/modules/background-checks/background-checks";
-import { correctLedgerEntry, decideHostPhoto, decideProof, recordPoliceCheck, recordPoliceFee, refundPoliceFee, withdrawPoliceCheck } from "./host-actions";
+import { correctLedgerEntry, decideHostPhoto, decideProof, recordPoliceCheck, recordPoliceFee, refundPoliceFee, setRoomLimit, withdrawPoliceCheck } from "./host-actions";
 import { KIND_LABEL, listHostEntries, sydneyToday, type LedgerRow } from "@/modules/ledger/ledger";
 import { FEE_STATUS, longDate, signedAud } from "../../../host/payments/format";
 import { hostPhotoState } from "@/modules/hosts/host-photo";
@@ -90,6 +90,7 @@ async function Detail({ params, searchParams }: PageProps<"/admin/hosts/[id]">) 
         <h2 className="mb-3 font-semibold">About</h2>
         <HostPhoto userId={userId} state={hostPhotoState(p)} isSelf={isSelf} />
         <dl className="mb-6 grid gap-3 sm:grid-cols-2">
+          <Item label="Hosting as">{HOST_KIND_SHORT[p.kind]}{p.organisationName ? `: ${p.organisationName}` : ""}</Item>
           <Item label="Name on account">{h.name}</Item>
           <Item label="Legal name">{[h.personal.givenName, h.personal.familyName].filter(Boolean).join(" ") || null}</Item>
           <Item label="Email"><a className="text-brand-700 underline" href={`mailto:${h.email}`}>{h.email}</a></Item>
@@ -97,6 +98,19 @@ async function Detail({ params, searchParams }: PageProps<"/admin/hosts/[id]">) 
           <Item label="Where">{[p.suburb, p.town, p.postcode].filter(Boolean).join(", ") || null}</Item>
         </dl>
         <Item label="Introduction">{p.about}</Item>
+        <form action={setRoomLimit} className="mt-4 flex flex-wrap items-end gap-3 rounded-lg bg-zinc-50 p-4 text-sm ring-1 ring-zinc-200">
+          <input type="hidden" name="userId" value={userId} />
+          <label className="block">
+            <span className="mb-1 block font-medium">Room limit for this host</span>
+            <input name="roomLimit" inputMode="numeric" defaultValue={p.roomLimit ?? ""} placeholder="Platform limit" className="w-36 rounded-md border border-zinc-300 bg-white px-3 py-2" />
+          </label>
+          <label className="block min-w-60 flex-1">
+            <span className="mb-1 block font-medium">Why (registration checked)</span>
+            <input name="reason" maxLength={300} className="w-full rounded-md border border-zinc-300 bg-white px-3 py-2" />
+          </label>
+          <button type="submit" className="rounded-md bg-brand-600 px-4 py-2 font-semibold text-white hover:bg-brand-hover">Save Limit</button>
+          <p className="basis-full text-zinc-600">Only raise it for an organisation after checking its boarding house registration or equivalent. Blank uses the platform limit.</p>
+        </form>
 
         <h2 className="mt-6 mb-3 font-semibold">Home and household</h2>
         <dl className="grid gap-3 sm:grid-cols-2">
@@ -165,7 +179,7 @@ async function Detail({ params, searchParams }: PageProps<"/admin/hosts/[id]">) 
                         Accept
                       </button>
                       <button name="decision" value="reject" className="rounded-md px-3 py-1.5 text-sm font-medium text-red-700 ring-1 ring-inset ring-red-300 hover:bg-red-50">
-                        Not accepted
+                        Not Accepted
                       </button>
                     </form>
                   </>
@@ -241,7 +255,7 @@ async function Detail({ params, searchParams }: PageProps<"/admin/hosts/[id]">) 
             <label className="block text-sm font-medium sm:col-span-2">Note (optional, no ID numbers)
               <input name="note" maxLength={500} className={input} />
             </label>
-            <div><SmallButton>Record ID check</SmallButton></div>
+            <div><SmallButton>Record ID Check</SmallButton></div>
           </form>
         )}
       </div>
@@ -249,9 +263,9 @@ async function Detail({ params, searchParams }: PageProps<"/admin/hosts/[id]">) 
       <div className={box}>
         <h2 className="mb-1 font-semibold">Police checks</h2>
         <p className="mb-3 text-sm text-zinc-600">
-          The host needs a current clear National Police Check before any room goes live. Checks for other adults
-          ({p.adultsInHome ?? 1} adult{(p.adultsInHome ?? 1) === 1 ? "" : "s"} in this home) are optional and don&apos;t count. Record what
-          you saw on the certificate. Never keep a copy or its reference number. A check counts for 3 years from its date.
+          The host (the person students sign with) needs a current clear National Police Check before any room goes live.
+          Only the host is checked. Record what you saw on the host&apos;s certificate. Never keep a copy or its reference
+          number. A check counts for 3 years from its date.
         </p>
         <p className="mb-4"><CheckBadge s={checkSummary} /></p>
         {checks.length > 0 && (
@@ -259,7 +273,7 @@ async function Detail({ params, searchParams }: PageProps<"/admin/hosts/[id]">) 
             {checks.map((c) => (
               <li key={c.id} className="flex flex-wrap items-center justify-between gap-2 rounded-lg bg-zinc-50 p-3">
                 <span>
-                  <strong>{c.subjectName}</strong> {c.subjectIsHost ? "(host)" : "(other adult)"} ·{" "}
+                  <strong>{c.subjectName}</strong> {c.subjectIsHost ? "(host)" : "(another adult, not counted)"} ·{" "}
                   {c.status === "clear" ? "Clear" : c.status === "needs_review" ? "Needs review" : c.status === "requested" ? "Requested" : "In progress"}
                   {c.checkedOn ? ` · dated ${c.checkedOn}` : ""}
                   {c.expiresOn ? ` · valid until ${c.expiresOn}` : ""}
@@ -281,14 +295,11 @@ async function Detail({ params, searchParams }: PageProps<"/admin/hosts/[id]">) 
         ) : (
           <form action={recordPoliceCheck} className="grid gap-4 sm:grid-cols-2">
             <input type="hidden" name="userId" value={userId} />
-            <label className="block text-sm font-medium">Full name on the certificate
-              <input name="subjectName" required minLength={2} maxLength={120} className={input} />
+            {/* Only the host is checked (D-044), so the check is always recorded against them. */}
+            <input type="hidden" name="subjectIsHost" value="yes" />
+            <label className="block text-sm font-medium">Host&apos;s full name on the certificate
+              <input name="subjectName" required minLength={2} maxLength={120} defaultValue={[h.personal.givenName, h.personal.familyName].filter(Boolean).join(" ")} className={input} />
             </label>
-            <fieldset className="text-sm">
-              <legend className="font-medium">Who is this?</legend>
-              <label className="mr-4 inline-flex items-center gap-2"><input type="radio" name="subjectIsHost" value="yes" required /> The host</label>
-              <label className="inline-flex items-center gap-2"><input type="radio" name="subjectIsHost" value="no" /> Another adult in the home</label>
-            </fieldset>
             <label className="block text-sm font-medium">Date on the certificate
               <DateInput name="checkedOn" required className={input} />
             </label>
@@ -302,7 +313,7 @@ async function Detail({ params, searchParams }: PageProps<"/admin/hosts/[id]">) 
             <label className="block text-sm font-medium sm:col-span-2">Note (needed if it needs review; no certificate details)
               <input name="note" maxLength={500} className={input} />
             </label>
-            <div><SmallButton>Record police check</SmallButton></div>
+            <div><SmallButton>Record Police Check</SmallButton></div>
           </form>
         )}
       </div>
@@ -339,7 +350,7 @@ async function Detail({ params, searchParams }: PageProps<"/admin/hosts/[id]">) 
               Approve
             </button>
             <button name="decision" value="request_changes" className="rounded-md px-4 py-2 text-sm font-medium text-brand-700 ring-1 ring-brand-200 hover:bg-brand-50">
-              Ask for changes
+              Ask for Changes
             </button>
             <button name="decision" value="decline" className="rounded-md px-4 py-2 text-sm font-medium text-red-700 ring-1 ring-red-300 hover:bg-red-50">
               Decline
@@ -388,7 +399,7 @@ function Money({ userId, rows, isSelf }: { userId: string; rows: LedgerRow[]; is
                         <label className="text-xs font-medium">How
                           <input name="paymentMethod" required minLength={2} maxLength={60} placeholder="Added to payout" className={input} />
                         </label>
-                        <SmallButton>Record refund of {formatAudPlain(r.amountCents)}</SmallButton>
+                        <SmallButton>Record Refund of {formatAudPlain(r.amountCents)}</SmallButton>
                       </form>
                     </details>
                   )}
@@ -429,7 +440,7 @@ function Money({ userId, rows, isSelf }: { userId: string; rows: LedgerRow[]; is
           <label className="block text-sm font-medium">How it was paid
             <input name="paymentMethod" required minLength={2} maxLength={60} placeholder="Card, bank transfer" className={input} />
           </label>
-          <div><SmallButton>Record fee</SmallButton></div>
+          <div><SmallButton>Record Fee</SmallButton></div>
         </form>
       )}
     </div>
@@ -440,12 +451,12 @@ const formatAudPlain = (cents: number) => signedAud(cents).slice(1);
 
 function CheckBadge({ s }: { s: CheckSummary }) {
   if (s.state === "clear") {
-    return <Badge tone={s.expiringSoon ? "amber" : "brand"}>All {s.required} adults clear until {s.until}{s.expiringSoon ? " (renew soon)" : ""}</Badge>;
+    return <Badge tone={s.expiringSoon ? "amber" : "brand"}>Host&apos;s check clear until {s.until}{s.expiringSoon ? " (renew soon)" : ""}</Badge>;
   }
   if (s.state === "needs_review") return <Badge tone="red">A check needs review: rooms can&apos;t go live</Badge>;
   return (
     <Badge tone="amber">
-      {s.covered} of {s.required} adults checked{s.hostCovered ? "" : " (host still needed)"}{s.expiredOn ? ` · a check expired ${s.expiredOn}` : ""}: rooms can&apos;t go live yet
+      {s.pending ? "Host's check in progress" : "Host's check needed"}{s.expiredOn ? ` · the last one expired ${s.expiredOn}` : ""}: rooms can&apos;t go live yet
     </Badge>
   );
 }
@@ -467,13 +478,13 @@ function HostPhoto({ userId, state, isSelf }: { userId: string; state: "none" | 
               <form action={decideHostPhoto}>
                 <input type="hidden" name="userId" value={userId} />
                 <input type="hidden" name="decision" value="approve" />
-                <SmallButton>Approve photo</SmallButton>
+                <SmallButton>Approve Photo</SmallButton>
               </form>
             )}
             <form action={decideHostPhoto}>
               <input type="hidden" name="userId" value={userId} />
               <input type="hidden" name="decision" value="reject" />
-              <SmallButton danger>Remove photo</SmallButton>
+              <SmallButton danger>Remove Photo</SmallButton>
             </form>
           </div>
         )}

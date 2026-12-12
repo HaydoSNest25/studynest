@@ -32,6 +32,8 @@ async function Content({ params, searchParams }: PageProps<"/host/[section]">) {
   const str = (v: string | number | null | undefined) => (v == null ? "" : String(v));
   // Current answers as form values (strings), so the form opens filled in.
   const defaults: Record<string, string> = {
+    kind: str(h?.kind ?? "private_host"),
+    organisationName: str(h?.organisationName),
     givenName: str(state.personal.givenName),
     familyName: str(state.personal.familyName),
     phone: str(state.personal.phone),

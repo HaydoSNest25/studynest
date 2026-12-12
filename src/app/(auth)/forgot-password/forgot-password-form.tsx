@@ -39,7 +39,7 @@ export function ForgotPasswordForm() {
       <Field label="Email" name="email" type="email" autoComplete="email" required />
       <Captcha action="password_reset" attempt={attempt} />
       <Button type="submit" disabled={pending}>
-        {pending ? "Sending…" : "Email me a reset link"}
+        {pending ? "Sending…" : "Email Me a Reset Link"}
       </Button>
     </form>
   );

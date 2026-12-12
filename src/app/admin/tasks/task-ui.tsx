@@ -40,7 +40,7 @@ export function TaskRow({ t, me, admin, people, back }: { t: Task; me: string; a
             <input type="hidden" name="id" value={t.id} />
             <input type="hidden" name="back" value={back} />
             <input type="hidden" name="status" value={t.status === "open" ? "done" : "open"} />
-            <SmallButton>{t.status === "open" ? "Mark done" : "Reopen"}</SmallButton>
+            <SmallButton>{t.status === "open" ? "Mark Done" : "Reopen"}</SmallButton>
           </form>
         )}
         {canChange && t.status === "open" && people.length > 1 && (
@@ -51,7 +51,7 @@ export function TaskRow({ t, me, admin, people, back }: { t: Task; me: string; a
             <select id={`reassign-${t.id}`} name="assigneeId" defaultValue={t.assigneeId ?? ""} className="rounded-md border border-zinc-300 bg-surface px-2 py-1.5 text-sm">
               {people.map((p) => <option key={p.id} value={p.id}>{p.name}</option>)}
             </select>
-            <SmallButton>Hand over</SmallButton>
+            <SmallButton>Hand Over</SmallButton>
           </form>
         )}
       </div>
@@ -86,7 +86,7 @@ export function NewTaskForm({ kind, refId, people, back, me, defaultTitle }: { k
         <textarea id={`${id}-note`} name="note" rows={2} maxLength={2000} className={field} />
       </div>
       <div className="sm:col-span-2">
-        <SmallButton>Assign task</SmallButton>
+        <SmallButton>Assign Task</SmallButton>
       </div>
     </form>
   );

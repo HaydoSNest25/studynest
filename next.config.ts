@@ -106,6 +106,9 @@ const nextConfig: NextConfig = {
     return [
       // Everything except the map frame gets the strict headers.
       { source: "/((?!maps/area|maps/rooms|maps/supply|api/host-proofs/|api/student-docs/|api/income-docs/|api/careers-cv/).*)", headers: securityHeaders },
+      // Private links (pay links, reference letters) and signed-in areas never go in search engines (D-063).
+      { source: "/:area(pay|references|bookings|account|admin|host|student)/:path*", headers: [{ key: "X-Robots-Tag", value: "noindex, nofollow" }] },
+      { source: "/:area(account|admin|host|student)", headers: [{ key: "X-Robots-Tag", value: "noindex, nofollow" }] },
       { source: "/maps/area", headers: mapFrameHeaders },
       { source: "/maps/rooms", headers: mapFrameHeaders },
       { source: "/maps/supply", headers: mapFrameHeaders },

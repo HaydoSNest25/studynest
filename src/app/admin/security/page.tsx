@@ -117,7 +117,7 @@ async function Monitor({ searchParams }: PageProps<"/admin/security">) {
               </select>
             </label>
             <label className="text-sm sm:col-span-2"><span className="mb-1 block font-medium">Reason</span><input name="reason" required maxLength={300} className={`${field} w-full`} /></label>
-            <div className="sm:col-span-2"><SmallButton danger>Block address</SmallButton></div>
+            <div className="sm:col-span-2"><SmallButton danger>Block Address</SmallButton></div>
           </form>
           {blocked.length > 0 && (
             <ul className="mt-4 space-y-2 border-t border-zinc-200 pt-3 text-sm">
@@ -142,7 +142,7 @@ async function Monitor({ searchParams }: PageProps<"/admin/security">) {
         <div className="flex flex-wrap gap-2">
           {[7, 30, 90, 180].map((d) => (
             <a key={d} href={`/admin/security/export?days=${d}`} className="rounded-md px-3 py-1.5 text-sm font-medium text-brand-700 ring-1 ring-brand-200 ring-inset hover:bg-brand-50">
-              Last {d} days
+              Last {d} Days
             </a>
           ))}
         </div>

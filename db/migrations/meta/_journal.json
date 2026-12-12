@@ -316,6 +316,13 @@
       "when": 1797030964900,
       "tag": "0044_translations",
       "breakpoints": true
+    },
+    {
+      "idx": 45,
+      "version": "7",
+      "when": 1797033386288,
+      "tag": "0045_host_kinds_billing",
+      "breakpoints": true
     }
   ]
 }

@@ -86,7 +86,7 @@ export function ContactForm() {
       </p>
       <Captcha action="contact" attempt={state} />
       <Button type="submit" disabled={pending}>
-        {pending ? "Sending…" : "Send message"}
+        {pending ? "Sending…" : "Send Message"}
       </Button>
     </form>
   );

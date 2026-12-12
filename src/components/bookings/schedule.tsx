@@ -37,11 +37,14 @@ export function Schedule({
   charges,
   today,
   payHref,
+  receiptHref,
   nav,
 }: {
   charges: RentCharge[];
   today: string;
   payHref?: (chargeId: number) => string;
+  /** A link to the printable rent receipt for each paid amount. */
+  receiptHref?: (chargeId: number) => string;
   /** Tabs, pages and a download link. Without it every row shows. */
   nav?: { view: ScheduleView; page: number; href: (view: ScheduleView, page: number) => string; csvHref?: string };
 }) {
@@ -84,12 +87,12 @@ export function Schedule({
             <th scope="col" className="px-4 py-2 font-medium">Due</th>
             <th scope="col" className="px-4 py-2 text-right font-medium">Amount</th>
             <th scope="col" className="px-4 py-2 font-medium">Status</th>
-            {payHref && <th scope="col" className="px-4 py-2"><span className="sr-only">Pay</span></th>}
+            {(payHref || receiptHref) && <th scope="col" className="px-4 py-2"><span className="sr-only">Pay or receipt</span></th>}
           </tr>
         </thead>
         <tbody className="divide-y divide-zinc-100">
           {slice.rows.length === 0 && (
-            <tr><td colSpan={payHref ? 5 : 4} className="px-4 py-6 text-center text-zinc-600">Nothing here.</td></tr>
+            <tr><td colSpan={payHref || receiptHref ? 5 : 4} className="px-4 py-6 text-center text-zinc-600">Nothing here.</td></tr>
           )}
           {slice.rows.map((c) => {
             const s = STATE[chargeState(c, today)];
@@ -99,9 +102,14 @@ export function Schedule({
                 <td className="px-4 py-2">{c.status === "paid" && c.paidAt ? `Paid ${new Intl.DateTimeFormat("en-AU", { day: "numeric", month: "short", timeZone: "Australia/Sydney" }).format(c.paidAt)}` : shortDate(c.dueOn)}</td>
                 <td className="px-4 py-2 text-right tabular-nums">{formatAud(c.amountCents)}</td>
                 <td className="px-4 py-2"><span className={`rounded-full px-2 py-0.5 text-xs font-medium ${s.cls}`}>{s.label}</span></td>
-                {payHref && (
+                {(payHref || receiptHref) && (
                   <td className="px-4 py-2 text-right">
-                    {next?.id === c.id && (
+                    {receiptHref && c.status === "paid" && (
+                      <Link href={receiptHref(c.id)} prefetch={false} className="font-medium text-brand-700 underline">
+                        Receipt
+                      </Link>
+                    )}
+                    {payHref && next?.id === c.id && (
                       <Link href={payHref(c.id)} prefetch={false} className="inline-block rounded-md bg-brand-600 px-3 py-1.5 font-semibold text-white hover:bg-brand-hover">
                         Pay {formatAud(c.amountCents)}
                       </Link>

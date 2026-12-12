@@ -5,12 +5,13 @@ import { Suspense } from "react";
 import { getCurrentUser } from "@/modules/auth/server";
 import { ButtonLink, Container } from "./ui";
 import { LanguageSlot } from "./i18n/language-slot";
+import { MenuDetails } from "./app/menu-details";
 
 export const NAV = [
-  { href: "/rooms", label: "Find a room" },
-  { href: "/hosts", label: "Become a host" },
-  { href: "/students", label: "For students" },
-  { href: "/how-it-works", label: "How it works" },
+  { href: "/rooms", label: "Find a Room" },
+  { href: "/hosts", label: "Become a Host" },
+  { href: "/students", label: "For Students" },
+  { href: "/how-it-works", label: "How It Works" },
   { href: "/faq", label: "FAQ" },
   { href: "/contact", label: "Contact" },
 ] as const;
@@ -50,7 +51,7 @@ export function SiteHeader() {
           </div>
         </div>
         {/* Mobile menu: a native disclosure, works without JavaScript. */}
-        <details className="group xl:hidden">
+        <MenuDetails className="group xl:hidden">
           <summary className="flex cursor-pointer list-none items-center gap-2 rounded-full px-3 py-2 font-medium text-brand-700 ring-1 ring-brand-200 [&::-webkit-details-marker]:hidden">
             <svg aria-hidden viewBox="0 0 24 24" className="h-5 w-5 stroke-current" fill="none" strokeWidth="2">
               <path d="M4 7h16M4 12h16M4 17h16" className="group-open:hidden" />
@@ -72,7 +73,7 @@ export function SiteHeader() {
               </div>
             </Container>
           </nav>
-        </details>
+        </MenuDetails>
       </Container>
     </header>
   );
@@ -81,16 +82,16 @@ export function SiteHeader() {
 /** Where a signed-in person's own area is: their main role decides. */
 function homeFor(roles: readonly string[]) {
   if (roles.includes("admin") || roles.includes("staff")) return { href: "/admin", label: "Admin" };
-  if (roles.includes("host")) return { href: "/host", label: "Host home" };
+  if (roles.includes("host")) return { href: "/host", label: "Host Home" };
   if (roles.includes("student")) return { href: "/student", label: "My Home" };
-  return { href: "/account", label: "My account" };
+  return { href: "/account", label: "My Account" };
 }
 
 function SignedOutLinks() {
   return (
     <>
-      <Link href="/sign-in" className="whitespace-nowrap text-[15px] font-medium text-zinc-700 hover:text-brand-700">Sign in</Link>
-      <ButtonLink href="/sign-up" className="whitespace-nowrap px-5 py-2.5 text-[15px]">Create account</ButtonLink>
+      <Link href="/sign-in" className="whitespace-nowrap text-[15px] font-medium text-zinc-700 hover:text-brand-700">Sign In</Link>
+      <ButtonLink href="/sign-up" className="whitespace-nowrap px-5 py-2.5 text-[15px]">Create Account</ButtonLink>
     </>
   );
 }
@@ -98,8 +99,8 @@ function SignedOutLinks() {
 function SignedOutButtons() {
   return (
     <>
-      <ButtonLink href="/sign-up" className="flex-1">Create account</ButtonLink>
-      <ButtonLink href="/sign-in" variant="secondary" className="flex-1">Sign in</ButtonLink>
+      <ButtonLink href="/sign-up" className="flex-1">Create Account</ButtonLink>
+      <ButtonLink href="/sign-in" variant="secondary" className="flex-1">Sign In</ButtonLink>
     </>
   );
 }
@@ -121,7 +122,7 @@ async function AccountLinks() {
       <Link href={home.href} className="inline-flex items-center gap-2 rounded-full px-4 py-2 text-[15px] font-semibold text-brand-800 ring-1 ring-brand-200 hover:bg-brand-50">
         {home.label}
       </Link>
-      <details className="group relative">
+      <MenuDetails className="group relative">
         <summary className="flex cursor-pointer list-none items-center rounded-full p-0.5 ring-1 ring-zinc-200 hover:ring-brand-300 [&::-webkit-details-marker]:hidden">
           <Initials name={user.name} />
           <span className="sr-only">Your account menu</span>
@@ -132,7 +133,7 @@ async function AccountLinks() {
           <Link href="/account" className="block rounded-lg px-3 py-2.5 text-[15px] font-medium text-zinc-700 hover:bg-zinc-50">Account and security</Link>
           <div className="mt-1 border-t border-zinc-200 pt-1"><QuickSignOut /></div>
         </div>
-      </details>
+      </MenuDetails>
     </>
   );
 }

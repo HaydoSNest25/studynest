@@ -48,11 +48,11 @@ async function List({ searchParams }: PageProps<"/student/references">) {
                       <span className="mb-1 block font-medium">Private link</span>
                       <input readOnly value={`${base}/references/${r.shareCode}`} className="w-full rounded-lg border border-zinc-300 bg-zinc-50 px-3 py-2 font-mono text-xs" />
                     </label>
-                    <a href={`/references/${r.shareCode}`} target="_blank" rel="noopener" className="rounded-full px-4 py-2 font-semibold text-brand-700 ring-1 ring-brand-200 hover:bg-brand-50">Open to print</a>
+                    <a href={`/references/${r.shareCode}`} target="_blank" rel="noopener" className="rounded-full px-4 py-2 font-semibold text-brand-700 ring-1 ring-brand-200 hover:bg-brand-50">Open to Print</a>
                     <form action={referenceSharingAction}>
                       <input type="hidden" name="referenceId" value={r.id} />
                       <input type="hidden" name="share" value="off" />
-                      <button type="submit" className="rounded-full px-4 py-2 font-semibold text-red-700 ring-1 ring-red-300 hover:bg-red-50">Turn link off</button>
+                      <button type="submit" className="rounded-full px-4 py-2 font-semibold text-red-700 ring-1 ring-red-300 hover:bg-red-50">Turn Link Off</button>
                     </form>
                   </>
                 ) : (
@@ -60,7 +60,7 @@ async function List({ searchParams }: PageProps<"/student/references">) {
                     <input type="hidden" name="referenceId" value={r.id} />
                     <input type="hidden" name="share" value="on" />
                     <span className="text-zinc-600">Sharing is off.</span>
-                    <button type="submit" className="rounded-full px-4 py-2 font-semibold text-brand-700 ring-1 ring-brand-200 hover:bg-brand-50">Create a private link</button>
+                    <button type="submit" className="rounded-full px-4 py-2 font-semibold text-brand-700 ring-1 ring-brand-200 hover:bg-brand-50">Create a Private Link</button>
                   </form>
                 )}
               </div>

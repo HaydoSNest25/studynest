@@ -46,7 +46,7 @@ test("staff post a job, a visitor applies with a CV, and staff decide it", async
 
   // Staff open it, read the CV and decline without emailing.
   await page.reload();
-  await page.getByRole("link", { name: /Sam Applicant/ }).click();
+  await page.getByRole("link", { name: /Sam Applicant/i }).click();
   const cv = await page.request.get(await page.getByRole("link", { name: "Open CV (PDF)" }).getAttribute("href") as string);
   expect(cv.status()).toBe(200);
   await page.getByLabel("Status").selectOption("declined");

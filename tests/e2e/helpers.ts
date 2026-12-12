@@ -49,6 +49,6 @@ export async function setUpAuthenticator(page: Page) {
   await page.getByRole("button", { name: "Set up authenticator app" }).click();
   const key = (await page.locator("code").textContent())!.trim();
   await page.getByLabel("6-digit code").fill(await createOTP(new TextDecoder().decode(base32.decode(key))).totp());
-  await page.getByRole("button", { name: "Turn on", exact: true }).click();
+  await page.getByRole("button", { name: "Turn On", exact: true }).click();
   await expect(page).toHaveURL(/\/account$/);
 }

@@ -54,7 +54,7 @@ async function Agreements({ searchParams }: PageProps<"/admin/agreements">) {
                   <label className="min-w-72 flex-1">Who approved it, and when
                     <input name="note" required minLength={5} maxLength={500} placeholder="e.g. Smith Legal, email 12 Feb 2027" className="mt-1 block w-full rounded-md border border-zinc-300 px-3 py-1.5" />
                   </label>
-                  <button className="rounded-md bg-brand-600 px-3 py-1.5 font-medium text-white hover:bg-brand-hover">Mark lawyer approved</button>
+                  <button className="rounded-md bg-brand-600 px-3 py-1.5 font-medium text-white hover:bg-brand-hover">Mark Lawyer Approved</button>
                 </form>
               )}
             </li>

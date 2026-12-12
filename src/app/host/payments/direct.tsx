@@ -1,7 +1,8 @@
 import { Panel } from "@/components/app/app-shell";
 import { formatAud } from "@/lib/money";
 import type { getPaymentDetails, invoicesForHost } from "@/modules/bookings/offline";
-import { savePaymentDetailsAction } from "./actions";
+import Link from "next/link";
+import { payInvoiceAction, savePaymentDetailsAction } from "./actions";
 
 const field = "block w-full max-w-sm rounded-md border border-zinc-300 bg-surface px-3 py-2";
 const shortDate = (iso: string) => new Intl.DateTimeFormat("en-AU", { day: "numeric", month: "short", year: "numeric", timeZone: "UTC" }).format(new Date(`${iso}T00:00:00Z`));
@@ -31,21 +32,22 @@ export function DirectPayments({ details }: { details: Awaited<ReturnType<typeof
           <input name="centrepayReference" maxLength={20} defaultValue={details?.centrepayReference ?? ""} className={field} />
         </label>
         <div className="sm:col-span-2">
-          <button type="submit" className="rounded-full bg-brand-600 px-5 py-2.5 text-sm font-semibold text-white shadow-sm hover:bg-brand-hover">Save details</button>
+          <button type="submit" className="rounded-full bg-brand-600 px-5 py-2.5 text-sm font-semibold text-white shadow-sm hover:bg-brand-hover">Save Details</button>
         </div>
       </form>
     </Panel>
   );
 }
 
-export function FeeInvoices({ rows, payTo, accountNumber }: { rows: Awaited<ReturnType<typeof invoicesForHost>>; payTo: string | null; accountNumber: string | null }) {
+export function FeeInvoices({ rows, payTo, accountNumber, cardOn }: { rows: Awaited<ReturnType<typeof invoicesForHost>>; payTo: string | null; accountNumber: string | null; cardOn: boolean }) {
   if (!rows.length) return null;
   const owing = rows.filter((r) => r.i.status === "unpaid").reduce((n, r) => n + r.i.amountCents, 0);
   return (
     <Panel title="StudyNest fee invoices" icon="receipt" id="invoices">
       <p className="mb-3 text-sm text-zinc-700">
         Your account {accountNumber}. For rent paid to you by bank transfer or Centrepay. {owing > 0 ? `You owe ${formatAud(owing)}. ` : "All paid, thank you. "}
-        {payTo ? `Pay to ${payTo}, using the invoice number as the reference.` : "Our team will email you how to pay."}
+        {cardOn ? "Pay any invoice by card below, or by bank transfer. " : ""}
+        {payTo ? `Bank transfer: pay to ${payTo}, using the invoice number as the reference.` : cardOn ? "" : "Our team will email you how to pay."}
       </p>
       <div className="overflow-x-auto">
         <table className="w-full text-left text-sm">
@@ -56,7 +58,8 @@ export function FeeInvoices({ rows, payTo, accountNumber }: { rows: Awaited<Retu
               <th scope="col" className="py-1 pr-4 font-medium">Room</th>
               <th scope="col" className="py-1 pr-4 font-medium">Due</th>
               <th scope="col" className="py-1 pr-4 text-right font-medium">Amount</th>
-              <th scope="col" className="py-1 font-medium">Status</th>
+              <th scope="col" className="py-1 pr-4 font-medium">Status</th>
+              <th scope="col" className="py-1"><span className="sr-only">Actions</span></th>
             </tr>
           </thead>
           <tbody className="divide-y divide-zinc-100">
@@ -66,7 +69,16 @@ export function FeeInvoices({ rows, payTo, accountNumber }: { rows: Awaited<Retu
                 <td className="py-1.5 pr-4">{title ?? "Room"}</td>
                 <td className="py-1.5 pr-4">{shortDate(i.dueOn)}</td>
                 <td className="py-1.5 pr-4 text-right tabular-nums">{formatAud(i.amountCents)}</td>
-                <td className="py-1.5">{i.status === "paid" ? `Paid ${shortDate(i.paidOn!)}` : i.status === "cancelled" ? "Cancelled" : "Unpaid"}</td>
+                <td className="py-1.5 pr-4">{i.status === "paid" ? `Paid ${shortDate(i.paidOn!)}` : i.status === "cancelled" ? "Cancelled" : "Unpaid"}</td>
+                <td className="py-1.5 text-right whitespace-nowrap">
+                  <Link href={`/host/payments/documents/${i.ledgerEntryId}`} className="font-medium text-brand-700 underline">View</Link>
+                  {cardOn && i.status === "unpaid" && (
+                    <form action={payInvoiceAction} className="ml-3 inline">
+                      <input type="hidden" name="invoiceId" value={i.id} />
+                      <button type="submit" className="rounded-full bg-brand-600 px-3 py-1 text-xs font-semibold text-white hover:bg-brand-hover">Pay {formatAud(i.amountCents)} by Card</button>
+                    </form>
+                  )}
+                </td>
               </tr>
             ))}
           </tbody>

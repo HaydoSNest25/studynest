@@ -31,6 +31,9 @@ for (const scheme of ["light", "dark"] as const) {
   test(`public and host pages pass automated accessibility checks (${scheme})`, async ({ page }) => {
     test.setTimeout(120_000);
     await page.emulateMedia({ colorScheme: scheme, reducedMotion: "reduce" });
+    // Park the mouse and let the new colour scheme settle, so a hover or half-applied theme isn't checked.
+    await page.mouse.move(0, 0);
+    await page.evaluate(() => new Promise((r) => requestAnimationFrame(() => requestAnimationFrame(r))));
 
     const found = [];
     for (const path of ["/", "/hosts", "/students", "/how-it-works", "/faq", "/contact", "/about", "/careers", "/sign-in", "/sign-up", "/rooms"]) {
@@ -96,6 +99,9 @@ for (const scheme of ["light", "dark"] as const) {
 for (const scheme of ["light", "dark"] as const) {
   test(`large text and high contrast pass accessibility checks (${scheme})`, async ({ page }) => {
     await page.emulateMedia({ colorScheme: scheme, reducedMotion: "reduce" });
+    // Park the mouse and let the new colour scheme settle, so a hover or half-applied theme isn't checked.
+    await page.mouse.move(0, 0);
+    await page.evaluate(() => new Promise((r) => requestAnimationFrame(() => requestAnimationFrame(r))));
     await page.goto("/");
     const footer = page.getByRole("contentinfo");
     await footer.getByRole("button", { name: "Largest text" }).click();

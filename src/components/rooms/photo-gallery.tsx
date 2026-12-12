@@ -97,9 +97,12 @@ function Viewer({ photos, start, onClose }: { photos: Photo[]; start: number; on
           <button type="button" className={tool} onClick={onClose} aria-label="Close photos" autoFocus><Icon name="close" /></button>
         </div>
       </div>
+      {/* The arrows sit beside the photo area, not inside it: the photo area captures the
+          pointer for dragging, which used to swallow clicks on the arrows (Hayden, 12 Dec). */}
+      <div className="relative flex-1">
       <div
         ref={stage}
-        className={`relative flex-1 touch-none select-none overflow-hidden ${zoom > 1 ? "cursor-grab active:cursor-grabbing" : "cursor-zoom-in"}`}
+        className={`absolute inset-0 touch-none select-none overflow-hidden ${zoom > 1 ? "cursor-grab active:cursor-grabbing" : "cursor-zoom-in"}`}
         onWheel={(e) => zoomTo(zoom * (e.deltaY < 0 ? 1.15 : 1 / 1.15))}
         onDoubleClick={() => (zoom > 1 ? reset() : zoomTo(2))}
         onPointerDown={(e) => {
@@ -145,10 +148,11 @@ function Viewer({ photos, start, onClose }: { photos: Photo[]; start: number; on
           className="absolute inset-0 m-auto max-h-full max-w-full object-contain transition-transform duration-100 motion-reduce:transition-none"
           style={{ transform: `translate(${pan.x}px, ${pan.y}px) scale(${zoom})` }}
         />
+      </div>
         {photos.length > 1 && (
           <>
-            <button type="button" onClick={() => go(-1)} className={`${tool} absolute left-3 top-1/2 -translate-y-1/2`} aria-label="Previous photo"><Icon name="chevronLeft" /></button>
-            <button type="button" onClick={() => go(1)} className={`${tool} absolute right-3 top-1/2 -translate-y-1/2`} aria-label="Next photo"><Icon name="chevron" /></button>
+            <button type="button" onClick={() => go(-1)} className={`${tool} absolute left-3 top-1/2 z-10 -translate-y-1/2`} aria-label="Previous photo"><Icon name="chevronLeft" /></button>
+            <button type="button" onClick={() => go(1)} className={`${tool} absolute right-3 top-1/2 z-10 -translate-y-1/2`} aria-label="Next photo"><Icon name="chevron" /></button>
           </>
         )}
       </div>

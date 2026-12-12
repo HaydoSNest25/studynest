@@ -1,3 +1,5 @@
+import { BillingMethodPanel } from "./billing-method";
+import { getBillingMethod } from "@/modules/billing/methods";
 import Link from "next/link";
 import { unstable_rethrow } from "next/navigation";
 import { Suspense, type ReactNode } from "react";
@@ -66,7 +68,7 @@ async function Payments({ searchParams }: Pick<PageProps<"/host/payments">, "sea
     }
   }
   const error = typeof params.error === "string" ? params.error : null;
-  const [details, invoices, accountNumber] = await Promise.all([getPaymentDetails(db, me.id), invoicesForHost(db, me.id), accountNumberOf(db, me.id)]);
+  const [details, invoices, accountNumber, billingMethod] = await Promise.all([getPaymentDetails(db, me.id), invoicesForHost(db, me.id), accountNumberOf(db, me.id), getBillingMethod(db, me.id)]);
 
   return (
     <div className="space-y-6">
@@ -79,8 +81,13 @@ async function Payments({ searchParams }: Pick<PageProps<"/host/payments">, "sea
         managementFeeBps={rates.managementFeeBps}
       />
       {params.direct && <Alert tone="info">Bank transfer and Centrepay details saved.</Alert>}
+      {params.invoicePaid && <Alert tone="info">Payment received. Thank you: the invoice is marked paid.</Alert>}
+      {params.invoicePending && <Alert tone="info">Stripe hasn&apos;t confirmed that payment yet. It will show as paid here once it does.</Alert>}
+      {params.method === "saved" && <Alert tone="info">Saved. StudyNest fees will be charged to it automatically.</Alert>}
+      {params.method === "pending" && <Alert tone="info">Stripe hasn&apos;t finished saving it yet. Refresh in a minute.</Alert>}
+      <BillingMethodPanel method={billingMethod} on={Boolean(parseEnv(process.env).STRIPE_SECRET_KEY) && profile?.status === "approved"} />
       {money && <StripeMoneyPanel money={money} />}
-      <FeeInvoices rows={invoices} payTo={parseEnv(process.env).FEE_INVOICE_PAY_TO ?? null} accountNumber={accountNumber} />
+      <FeeInvoices rows={invoices} payTo={parseEnv(process.env).FEE_INVOICE_PAY_TO ?? null} accountNumber={accountNumber} cardOn={Boolean(parseEnv(process.env).STRIPE_SECRET_KEY)} />
       <DirectPayments details={details} />
       <Receipts rows={rows} gstRegistered={gstRegistered} />
       <Statements years={years} />
@@ -129,14 +136,14 @@ function StripeAccount({ on, approved, account, managementFeeBps }: { on: boolea
               <form action={beginPayoutSetup}>
                 <input type="hidden" name="from" value="payments" />
                 <button type="submit" className={button}>
-                  {state === "not_started" ? "Set up payouts with Stripe" : state === "in_progress" ? "Continue setup with Stripe" : "Give Stripe the missing details"}
+                  {state === "not_started" ? "Set Up Payouts with Stripe" : state === "in_progress" ? "Continue Setup with Stripe" : "Give Stripe the Missing Details"}
                 </button>
               </form>
             )}
             {account && (
               <form action={checkPayoutStatus}>
                 <input type="hidden" name="from" value="payments" />
-                <button type="submit" className={quiet}>Check status</button>
+                <button type="submit" className={quiet}>Check Status</button>
               </form>
             )}
             {account && (

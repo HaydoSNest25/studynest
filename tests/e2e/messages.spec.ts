@@ -9,7 +9,7 @@ test("a host messages the team, staff reply and handle a report", async ({ page,
   // --- Host writes to the team ---
   const hostEmail = await signUpConfirmed(page, sql, "Morgan Host", "a host with a room");
   await signIn(page, hostEmail);
-  await page.getByRole("navigation", { name: "Your StudyNest" }).getByRole("link", { name: /Messages/ }).click();
+  await page.getByRole("navigation", { name: "Your StudyNest" }).getByRole("link", { name: /Messages/i }).click();
   await expect(page.getByRole("heading", { name: "Messages", level: 1 })).toBeVisible();
   await expect(page.getByText("No messages yet")).toBeVisible();
   const subject = `Bond question ${Date.now()}`;

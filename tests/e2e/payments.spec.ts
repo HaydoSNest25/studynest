@@ -38,7 +38,7 @@ test("staff record a police check fee and refund; the host gets receipts and a s
   await expect(staff.getByRole("status")).toContainText("Fee recorded.");
   await money.getByText("Cancel (mistake)").click();
   await money.getByLabel("What was wrong").fill("Typed 599 instead of 59.90");
-  await money.getByRole("button", { name: /^Cancel SN-/ }).click();
+  await money.getByRole("button", { name: /^Cancel SN-/i }).click();
   await expect(staff.getByRole("status")).toContainText("Entry cancelled");
   await money.getByLabel("Amount (dollars)").fill("59.90");
   await money.getByLabel("How it was paid").fill("Card");
@@ -83,7 +83,7 @@ test("staff record a police check fee and refund; the host gets receipts and a s
   await expect(receipts.getByText("+$59.90")).toBeVisible();
 
   // Statement: totals net to zero, and the CSV downloads.
-  await page.getByRole("link", { name: /View or print.*statement/ }).first().click();
+  await page.getByRole("link", { name: /View or print.*statement/i }).first().click();
   await expect(page.getByRole("heading", { name: /^Statement / })).toBeVisible();
   await expect(page.getByRole("definition").filter({ hasText: "$0.00" })).toBeVisible(); // net
   const [download] = await Promise.all([page.waitForEvent("download"), page.getByRole("link", { name: "Download spreadsheet (CSV)" }).click()]);

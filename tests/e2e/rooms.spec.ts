@@ -49,13 +49,23 @@ test("a student finds a live room, saves it and asks the host a question", async
   await signIn(page, email);
   await expect(page).toHaveURL(/\/account$/);
   await page.goto("/rooms");
+  // Wait until the page has finished loading and hydrating, or a click can land on
+  // markup that React is about to replace.
+  await page.waitForLoadState("networkidle");
   const filters = page.getByRole("form", { name: "Search filters" });
+  // A student's profile may already have set up a search, which shows folded.
+  const edit = filters.getByRole("button", { name: "Edit Search" });
+  await expect(async () => {
+    if (await edit.isVisible()) await edit.click();
+    await expect(filters.getByLabel("Most a week ($)")).toBeVisible({ timeout: 1000 });
+  }).toPass();
   await filters.getByLabel("Most a week ($)").fill("200");
   await filters.getByRole("button", { name: "Search", exact: true }).click();
   await expect(page.getByRole("link", { name: title, exact: true })).toHaveCount(0);
   // Once a search is set up, the bar folds to one line until you choose Edit search.
-  await expect(filters.getByText("Up to $200 a week")).toBeVisible();
-  await filters.getByRole("button", { name: "Edit search" }).click();
+  await expect(filters.getByText("Up to $200", { exact: true })).toBeVisible();
+  await page.waitForLoadState("networkidle");
+  await filters.getByRole("button", { name: "Edit Search" }).click();
   await filters.getByLabel("Most a week ($)").fill("220");
   await filters.getByRole("button", { name: "Search", exact: true }).click();
   await filters.getByRole("link", { name: "Bills included" }).click();

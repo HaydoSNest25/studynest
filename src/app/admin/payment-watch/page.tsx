@@ -67,7 +67,7 @@ async function Watch({ searchParams }: PageProps<"/admin/payment-watch">) {
                     <span className="mb-1 block font-medium">Paid on<span className="sr-only"> for invoice {number}</span></span>
                     <DateInput name="paidOn" required max={today} defaultValue={today} className="rounded-md border border-zinc-300 bg-surface px-2 py-1.5" />
                   </label>
-                  <button type="submit" className="rounded-md bg-brand-600 px-3 py-1.5 font-semibold text-white hover:bg-brand-hover">Mark paid</button>
+                  <button type="submit" className="rounded-md bg-brand-600 px-3 py-1.5 font-semibold text-white hover:bg-brand-hover">Mark Paid</button>
                 </form>
               </li>
             ))}

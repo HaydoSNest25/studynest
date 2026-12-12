@@ -102,7 +102,7 @@ async function Settings({ searchParams }: PageProps<"/admin/settings">) {
             <span className="mb-1 block text-sm font-medium">Reason</span>
             <input name="reason" required minLength={5} maxLength={500} placeholder="e.g. Launch pricing approved" className={field} />
           </label>
-          <div className="sm:col-span-2"><button type="submit" className={button}>Schedule change</button></div>
+          <div className="sm:col-span-2"><button type="submit" className={button}>Schedule Change</button></div>
         </form>
       </section>
 
@@ -120,7 +120,7 @@ async function Settings({ searchParams }: PageProps<"/admin/settings">) {
           <label className="block text-sm font-medium">Reason
             <input name="reason" required maxLength={500} placeholder="e.g. Launch price" className={field} />
           </label>
-          <div><button type="submit" className={button}>Save price</button></div>
+          <div><button type="submit" className={button}>Save Price</button></div>
         </form>
         {featuredHistory.length > 0 && (
           <details className="mt-4 text-sm">
@@ -151,7 +151,7 @@ async function Settings({ searchParams }: PageProps<"/admin/settings">) {
           <label className="block text-sm font-medium">Reason
             <input name="reason" maxLength={500} className={field} />
           </label>
-          <div><button type="submit" className={button}>Save GST registration</button></div>
+          <div><button type="submit" className={button}>Save GST Registration</button></div>
         </form>
       </section>
       </div>
@@ -172,7 +172,7 @@ async function Settings({ searchParams }: PageProps<"/admin/settings">) {
           <label className="block text-sm font-medium">Reason
             <input name="reason" maxLength={500} className={field} />
           </label>
-          <div><button type="submit" className={button}>Change limit</button></div>
+          <div><button type="submit" className={button}>Change Limit</button></div>
         </form>
       </section>
       <section id="auto" className={card}>
@@ -213,7 +213,7 @@ async function Settings({ searchParams }: PageProps<"/admin/settings">) {
           <label className="block text-sm font-medium">Reason
             <input name="reason" maxLength={500} className={field} />
           </label>
-          <div><button type="submit" className={button}>Change rule</button></div>
+          <div><button type="submit" className={button}>Change Rule</button></div>
         </form>
       </section>
       </div>

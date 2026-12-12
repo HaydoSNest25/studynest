@@ -73,7 +73,7 @@ export function TwoFactorSettings({ enabled, required }: { enabled: boolean; req
         <p className="mb-2 text-sm font-medium">3. Enter the 6-digit code from the app</p>
         <Field label="6-digit code" name="code" autoComplete="one-time-code" inputMode="numeric" required />
         <Button type="submit" disabled={pending}>
-          {pending ? "Checking…" : "Turn on"}
+          {pending ? "Checking…" : "Turn On"}
         </Button>
       </form>
     );
@@ -84,7 +84,7 @@ export function TwoFactorSettings({ enabled, required }: { enabled: boolean; req
       {error && <Alert>{error}</Alert>}
       <Field label="Your password" name="password" type="password" autoComplete="current-password" required />
       <Button type="submit" disabled={pending}>
-        {pending ? "Starting…" : "Set up authenticator app"}
+        {pending ? "Starting…" : "Set Up Authenticator App"}
       </Button>
     </form>
   );

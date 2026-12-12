@@ -43,7 +43,7 @@ async function List({ searchParams }: PageProps<"/student/applications">) {
           <Icon name="home" className="mx-auto size-8 text-zinc-400" />
           <p className="mt-2 font-medium text-zinc-900">No applications yet</p>
           <p className="mt-1 text-sm text-zinc-600">Find a room you like and press Apply.</p>
-          <Link href="/rooms" className="mt-4 inline-block rounded-md bg-brand-600 px-4 py-2 text-sm font-semibold text-white hover:bg-brand-hover">Find a room</Link>
+          <Link href="/rooms" className="mt-4 inline-block rounded-md bg-brand-600 px-4 py-2 text-sm font-semibold text-white hover:bg-brand-hover">Find a Room</Link>
         </div>
       ) : (
         <ul className="space-y-3">

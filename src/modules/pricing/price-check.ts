@@ -15,7 +15,7 @@
 //    can judge for themselves. The badge is guidance, never a valuation.
 import { and, eq, isNotNull } from "drizzle-orm";
 import type { Database } from "@/db/client";
-import { hostProfiles, listings } from "@/db/schema";
+import { accommodationType, hostProfiles, listings } from "@/db/schema";
 import { stateFromPostcode } from "@/lib/au-states";
 
 export const MIN_COMPARABLES = 5;
@@ -24,7 +24,7 @@ export type PriceRoom = {
   id: number;
   town: string | null;
   postcode: string | null;
-  accommodationType: "room_in_home" | "granny_flat" | "self_contained" | null;
+  accommodationType: (typeof accommodationType.enumValues)[number] | null;
   billsIncluded: boolean | null;
   weeklyPriceCents: number | null;
   furnishing: "furnished" | "partly_furnished" | "unfurnished" | null;

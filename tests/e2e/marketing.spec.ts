@@ -14,6 +14,9 @@ test.afterAll(async () => {
 async function axe(page: import("@playwright/test").Page) {
   for (const scheme of ["light", "dark"] as const) {
     await page.emulateMedia({ colorScheme: scheme, reducedMotion: "reduce" });
+    // Park the mouse and let the new colour scheme settle, so a hover or half-applied theme isn't checked.
+    await page.mouse.move(0, 0);
+    await page.evaluate(() => new Promise((r) => requestAnimationFrame(() => requestAnimationFrame(r))));
     const r = await new AxeBuilder({ page }).withTags(["wcag2a", "wcag2aa", "wcag21a", "wcag21aa", "wcag22aa"]).analyze();
     expect(r.violations.map((v) => `${scheme}: ${v.id} ${v.nodes.map((n) => n.target.join(" ")).join(", ")}`)).toEqual([]);
   }
@@ -65,7 +68,7 @@ test("staff run an ad in a space they switch on, and add a partner to Student de
   if (await visitor.getByRole("heading", { name: "Nothing fits those filters right now." }).count() === 0) {
     await expect(adBox).toContainText("Ad");
     await adBox.scrollIntoViewIfNeeded(); // views count once the ad is on screen for a second
-    await expect(adBox.getByRole("link", { name: /See the offer/ })).toHaveAttribute("rel", "sponsored noopener");
+    await expect(adBox.getByRole("link", { name: /See the offer/i })).toHaveAttribute("rel", "sponsored noopener");
     await expect.poll(async () => (await sql`select coalesce(sum(views), 0)::int as n from ad_daily_stats d join ad_campaigns c on c.id = d.campaign_id where c.advertiser = ${advertiser}`)[0]!.n).toBeGreaterThan(0);
   }
   const [{ id }] = await sql`select id from ad_campaigns where advertiser = ${advertiser}`;

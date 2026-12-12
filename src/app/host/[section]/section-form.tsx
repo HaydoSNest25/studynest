@@ -4,7 +4,7 @@ import { Alert } from "@/components/form";
 import { SECTIONS, type Section } from "@/modules/hosts/sections";
 import { saveHostSection } from "../actions";
 import { BUTTON, Choice, Consent, Select, TextArea, TextField, YES_NO } from "@/components/fields";
-import { AUTHORITY, PROPERTY_TYPES } from "../labels";
+import { AUTHORITY, HOST_KINDS, PROPERTY_TYPES } from "../labels";
 
 const { primary, secondary } = BUTTON;
 
@@ -20,6 +20,16 @@ export function SectionForm({ section, defaults }: { section: Section; defaults:
       {state && <Alert>{state.error}</Alert>}
       {section === "about" && (
         <>
+          <Select name="kind" label="Who is hosting?" options={HOST_KINDS} defaultValue={values.kind} error={errors.kind} />
+          <TextField
+            name="organisationName"
+            label="Organisation name (organisations only)"
+            hint="Students see this name. Leave blank if you're hosting as a person. Organisations: the contact person below is who our team deals with."
+            autoComplete="organization"
+            maxLength={120}
+            defaultValue={values.organisationName}
+            error={errors.organisationName}
+          />
           <div className="grid gap-x-4 sm:grid-cols-2">
             <TextField name="givenName" label="First name" autoComplete="given-name" defaultValue={values.givenName} error={errors.givenName} />
             <TextField name="familyName" label="Last name" autoComplete="family-name" defaultValue={values.familyName} error={errors.familyName} />
@@ -72,15 +82,15 @@ export function SectionForm({ section, defaults }: { section: Section; defaults:
       <div className="mt-2 flex flex-wrap items-center gap-3 border-t border-zinc-200 pt-6">
         {isLast ? (
           <button type="submit" name="then" value="exit" disabled={pending} className={primary}>
-            {pending ? "Saving…" : "Save and finish"}
+            {pending ? "Saving…" : "Save and Finish"}
           </button>
         ) : (
           <>
             <button type="submit" name="then" value="continue" disabled={pending} className={primary}>
-              {pending ? "Saving…" : "Save and continue"}
+              {pending ? "Saving…" : "Save and Continue"}
             </button>
             <button type="submit" name="then" value="exit" disabled={pending} className={secondary}>
-              Save and exit
+              Save and Exit
             </button>
           </>
         )}

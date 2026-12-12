@@ -74,7 +74,7 @@ test("a student applies, staff check their income, and the host sees only badges
   await setUpAuthenticator(staff);
   await staff.goto("/admin/students");
   await staff.getByRole("link", { name: "Jordan Student" }).first().click();
-  await expect(staff.getByRole("link", { name: /Open document/ })).toBeVisible();
+  await expect(staff.getByRole("link", { name: /Open document/i })).toBeVisible();
   await staff.getByLabel("Source 1").selectOption("wages");
   await staff.getByLabel("Amount ($)").fill("900");
   await staff.getByLabel("How often").selectOption("fortnightly");

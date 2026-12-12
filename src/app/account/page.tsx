@@ -1,4 +1,5 @@
 import type { Metadata } from "next";
+import { Greeting } from "@/components/app/greeting";
 import Link from "next/link";
 import { Suspense } from "react";
 import { PageHeader, Panel } from "@/components/app/app-shell";
@@ -10,7 +11,9 @@ import { accountNumberOf } from "@/modules/accounts/accounts";
 import type { Role } from "@/modules/auth/roles";
 import { SignOutButtons } from "./sign-out-buttons";
 import { setRemindersAction } from "./actions";
-import { DeleteAccount, EmailForm, NameForm, PasswordForm } from "./account-forms";
+import { BillingForm, DeleteAccount, EmailForm, NameForm, PasswordForm } from "./account-forms";
+import { getBillingDetails } from "@/modules/billing/billing";
+import { formatAbn } from "@/lib/company";
 import { openRequestFor } from "@/modules/accounts/deletion";
 import { users } from "@/db/schema";
 import { eq } from "drizzle-orm";
@@ -56,17 +59,18 @@ function Shortcut({ href, icon, title, text }: { href: string; icon: "home" | "g
 async function Details({ searchParams }: Pick<PageProps<"/account">, "searchParams">) {
   const user = await requireUser();
   const { denied, email: emailChanged } = await searchParams;
-  const [locked, deletion, [prefs]] = await Promise.all([
+  const [locked, deletion, [prefs], billing] = await Promise.all([
     nameLocked(getDb(), user.id),
     openRequestFor(getDb(), user.id),
     getDb().select({ reminders: users.emailReminders }).from(users).where(eq(users.id, user.id)),
+    getBillingDetails(getDb(), user.id),
   ]);
   const requestedOn = deletion ? new Intl.DateTimeFormat("en-AU", { dateStyle: "long", timeZone: "Australia/Sydney" }).format(deletion.requestedAt) : null;
   const first = user.name.split(" ")[0];
   const accountNumber = await accountNumberOf(getDb(), user.id);
   return (
     <>
-      <PageHeader title={`Hi ${first}`} intro="Your account details and security." />
+      <PageHeader title={<Greeting name={first} />} intro="Your account details and security." />
       {denied && <Alert>You don&apos;t have access to that page.</Alert>}
       {emailChanged && <div className="mb-6"><Alert tone="info">Your email address is updated. Use it next time you sign in.</Alert></div>}
 
@@ -96,6 +100,7 @@ async function Details({ searchParams }: Pick<PageProps<"/account">, "searchPara
           <NameForm name={user.name} locked={locked} />
           <EmailForm email={user.email} />
           <PasswordForm />
+          <BillingForm legalName={billing.legalName} abnText={billing.abn ? formatAbn(billing.abn) : null} address={billing.address} />
         </div>
       </Panel>
 
@@ -125,7 +130,7 @@ async function Details({ searchParams }: Pick<PageProps<"/account">, "searchPara
             </p>
           </div>
           <Link href="/account/security" className="rounded-md px-4 py-2 text-sm font-medium text-brand-700 ring-1 ring-brand-200 hover:bg-brand-50">
-            {user.twoFactorEnabled ? "Manage" : "Set up"}
+            {user.twoFactorEnabled ? "Manage" : "Set Up"}
           </Link>
         </div>
       </Panel>
@@ -142,7 +147,7 @@ async function Details({ searchParams }: Pick<PageProps<"/account">, "searchPara
           <form action={setRemindersAction}>
             <input type="hidden" name="on" value={prefs?.reminders ? "no" : "yes"} />
             <button type="submit" className="rounded-md px-4 py-2 text-sm font-medium text-brand-700 ring-1 ring-brand-200 hover:bg-brand-50">
-              {prefs?.reminders ? "Turn off reminders" : "Turn on reminders"}
+              {prefs?.reminders ? "Turn Off Reminders" : "Turn On Reminders"}
             </button>
           </form>
         </div>
@@ -153,7 +158,7 @@ async function Details({ searchParams }: Pick<PageProps<"/account">, "searchPara
           You own your data. Download a copy of everything StudyNest holds about you: your details, listings, checks and messages.
         </p>
         <a href="/account/my-data" download className="inline-block rounded-full px-5 py-2.5 text-sm font-semibold text-brand-700 ring-1 ring-brand-200 hover:bg-brand-50">
-          Download my data
+          Download My Data
         </a>
       </Panel>
 

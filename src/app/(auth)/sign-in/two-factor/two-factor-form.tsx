@@ -103,7 +103,7 @@ export function TwoFactorForm() {
       <p className="mb-4 text-sm text-zinc-600">{intro}</p>
       {needsSend ? (
         <Button type="button" disabled={pending} onClick={() => sendCode(mode as "sms" | "email")}>
-          {pending ? "Sending…" : mode === "sms" ? "Text me a code" : "Email me a code"}
+          {pending ? "Sending…" : mode === "sms" ? "Text Me a Code" : "Email Me a Code"}
         </Button>
       ) : (
         <form onSubmit={onSubmit}>
@@ -121,7 +121,7 @@ export function TwoFactorForm() {
           </Button>
           {(mode === "sms" || mode === "email") && (
             <button type="button" className="mt-3 block text-sm font-medium text-brand-700 underline" onClick={() => sendCode(mode)} disabled={pending}>
-              Send a new code
+              Send a New Code
             </button>
           )}
         </form>

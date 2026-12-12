@@ -47,7 +47,7 @@ async function List({ searchParams }: PageProps<"/admin/errors">) {
                 </div>
                 <form action={resolveErrorAction}>
                   <input type="hidden" name="id" value={e.id} />
-                  <button type="submit" className="rounded-md px-3 py-2 text-sm font-semibold text-brand-700 ring-1 ring-brand-200 hover:bg-brand-50">Mark fixed</button>
+                  <button type="submit" className="rounded-md px-3 py-2 text-sm font-semibold text-brand-700 ring-1 ring-brand-200 hover:bg-brand-50">Mark Fixed</button>
                 </form>
               </div>
             </li>

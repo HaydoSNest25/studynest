@@ -270,7 +270,7 @@ export async function searchListings(
   if (f.access?.length) conditions.push(sql`${listings.accessFeatures} @> array[${sql.join(f.access.map((a) => sql`${a}`), sql`, `)}]::access_feature[]`);
 
   const rows = await db
-    .select({ listing: listings, adults: hostProfiles.adultsInHome, household: hostProfiles.householdGender, hostFirstName: profiles.givenName })
+    .select({ listing: listings, adults: hostProfiles.adultsInHome, household: hostProfiles.householdGender, hostFirstName: sql<string | null>`coalesce(${hostProfiles.organisationName}, ${profiles.givenName})` })
     .from(listings)
     .innerJoin(hostProfiles, eq(hostProfiles.userId, listings.hostId))
     .leftJoin(profiles, eq(profiles.userId, listings.hostId))
@@ -334,7 +334,8 @@ export async function getLiveListing(db: Database, id: number) {
       hostAbout: hostProfiles.about,
       hostPhotoApproved: hostProfiles.photoApprovedAt,
       hostPhotoKey: hostProfiles.photoKey,
-      hostFirstName: profiles.givenName,
+      hostFirstName: sql<string | null>`coalesce(${hostProfiles.organisationName}, ${profiles.givenName})`,
+      hostKind: hostProfiles.kind,
       hostSince: hostProfiles.reviewedAt,
     })
     .from(listings)
@@ -359,6 +360,7 @@ export async function getLiveListing(db: Database, id: number) {
     host: {
       id: l.hostId,
       firstName: row.hostFirstName,
+      kind: row.hostKind,
       pronouns: row.hostPronouns,
       about: row.hostAbout,
       hasPhoto: !!(row.hostPhotoKey && row.hostPhotoApproved),

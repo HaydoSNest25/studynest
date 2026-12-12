@@ -65,11 +65,11 @@ test("host signs up, confirms email, turns on an authenticator app and signs in 
   await page.getByRole("button", { name: "Set up authenticator app" }).click();
   const key = (await page.locator("code").textContent())!.trim();
   await page.getByLabel("6-digit code").fill(await codeFor(key));
-  await page.getByRole("button", { name: "Turn on", exact: true }).click();
+  await page.getByRole("button", { name: "Turn On", exact: true }).click();
   await expect(page).toHaveURL(/\/account$/);
   await expect(page.getByText("A code from your authenticator app, a text or an email is needed to sign in.")).toBeVisible();
 
-  await page.getByRole("button", { name: "Sign out", exact: true }).click();
+  await page.getByRole("button", { name: "Sign Out", exact: true }).click();
   await expect(page).toHaveURL(/\/sign-in$/);
 
   await signIn(page, email);
@@ -93,7 +93,7 @@ test("a student turns on email codes and is asked for one at sign-in (D-030)", a
   await expect(panel.getByRole("button", { name: "Turn off email codes" })).toBeVisible();
 
   await page.goto("/account");
-  await page.getByRole("button", { name: "Sign out", exact: true }).click();
+  await page.getByRole("button", { name: "Sign Out", exact: true }).click();
   await signIn(page, email);
   await expect(page).toHaveURL(/\/sign-in\/two-factor$/);
   await page.getByRole("button", { name: "Email me a code" }).click();
@@ -123,8 +123,8 @@ test("a person changes their name and password from their account (D-032)", asyn
   await expect(details.getByText(/Password changed/)).toBeVisible();
 
   await page.reload();
-  await expect(page.getByRole("heading", { name: "Hi Casey" })).toBeVisible();
-  await page.getByRole("button", { name: "Sign out", exact: true }).click();
+  await expect(page.getByRole("heading", { name: "G'day, Casey" })).toBeVisible();
+  await page.getByRole("button", { name: "Sign Out", exact: true }).click();
   await page.goto("/sign-in");
   await page.getByLabel("Email").fill(email);
   await page.getByLabel("Password").fill("an even longer brand new password");
