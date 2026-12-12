@@ -10,6 +10,7 @@ import { auditLog, hostProfiles, propertyProofs, propertyProofType, users } from
 import type { Role } from "@/modules/auth/roles";
 import type { PhotoStore } from "@/modules/photos/store";
 import { EDITABLE, type HostStatus } from "./onboarding";
+import { isOrganisation } from "./sections";
 
 export class ProofError extends Error {}
 
@@ -19,12 +20,14 @@ export type ProofRow = typeof propertyProofs.$inferSelect;
 
 export const PROOF_TYPE_LABEL: Record<ProofType, string> = {
   council_rates_notice: "Council rates notice",
-  title_search: "Title search (NSW Land Registry)",
+  title_search: "Title search (land titles office)",
   utility_bill: "Utility bill (power, gas, water or internet)",
   bank_statement: "Bank statement showing the address",
   lease: "Your residential lease",
   landlord_consent: "Landlord's or agent's written permission",
   owner_authority: "Owner's signed written authority",
+  business_registration: "Organisation registration (ASIC or ABN record, or a licence or registration)",
+  organisation_authority: "Letter authorising you to act for the organisation",
 };
 
 export type ProofGroup = { key: string; title: string; help: string; accepts: ProofType[] };
@@ -60,8 +63,30 @@ const OWNER_AUTHORITY: ProofGroup = {
   accepts: ["owner_authority"],
 };
 
-/** Which documents a host needs, from what they told us in "Permission to host". */
-export function proofGroups(authority: Authority | null | undefined): ProofGroup[] {
+// Organisations (D-067): no personal photo ID. Instead, proof the organisation is real,
+// proof the account holder may act for it, and proof it may let the rooms.
+const ORGANISATION: ProofGroup = {
+  key: "organisation",
+  title: "Proof of the organisation",
+  help: "An ASIC company extract or ABN record, or the organisation's licence or registration (for example a boarding house registration).",
+  accepts: ["business_registration"],
+};
+const ORG_AUTHORITY: ProofGroup = {
+  key: "representative",
+  title: "Your authority to act for the organisation",
+  help: "A letter on the organisation's letterhead, signed by a director, manager or officer, saying you may list rooms for it on StudyNest.",
+  accepts: ["organisation_authority"],
+};
+const ORG_PROPERTY: ProofGroup = {
+  key: "ownership",
+  title: "Proof the organisation may let these rooms",
+  help: "A council rates notice or title search in the organisation's name, its head lease, or the owner's signed authority.",
+  accepts: ["council_rates_notice", "title_search", "lease", "owner_authority"],
+};
+
+/** Which documents a host needs, from who is hosting and what they told us in "Permission to host". */
+export function proofGroups(authority: Authority | null | undefined, organisation = false): ProofGroup[] {
+  if (organisation) return authority ? [ORGANISATION, ORG_AUTHORITY, ORG_PROPERTY] : [];
   if (authority === "owner") return [OWNERSHIP, OWNER_RESIDENCE];
   if (authority === "tenant_with_consent") return [TENANT_RESIDENCE, LANDLORD];
   if (authority === "authorised_manager") return [OWNER_AUTHORITY];
@@ -75,8 +100,12 @@ export type GroupState = "needed" | "waiting" | "accepted" | "rejected";
  * decides: accepted beats waiting beats rejected (a host may upload again after a
  * rejection, and an older acceptance still counts).
  */
-export function proofProgress(authority: Authority | null | undefined, rows: Pick<ProofRow, "documentType" | "status" | "reviewNote">[]) {
-  return proofGroups(authority).map((group) => {
+export function proofProgress(
+  authority: Authority | null | undefined,
+  rows: Pick<ProofRow, "documentType" | "status" | "reviewNote">[],
+  organisation = false,
+) {
+  return proofGroups(authority, organisation).map((group) => {
     const mine = rows.filter((r) => group.accepts.includes(r.documentType));
     const state: GroupState = mine.some((r) => r.status === "accepted")
       ? "accepted"
@@ -101,8 +130,8 @@ export async function listProofs(db: Database, hostId: string) {
   return db.select().from(propertyProofs).where(eq(propertyProofs.hostId, hostId)).orderBy(desc(propertyProofs.uploadedAt), desc(propertyProofs.id));
 }
 
-export async function hostProofProgress(db: Database, hostId: string, authority: Authority | null | undefined) {
-  return proofProgress(authority, await listProofs(db, hostId));
+export async function hostProofProgress(db: Database, hostId: string, authority: Authority | null | undefined, organisation = false) {
+  return proofProgress(authority, await listProofs(db, hostId), organisation);
 }
 
 // ---- Upload ----
@@ -136,13 +165,13 @@ export async function uploadProof(db: Database, store: PhotoStore, hostId: strin
   try {
     await db.transaction(async (tx) => {
       const [h] = await tx
-        .select({ status: hostProfiles.status, authority: hostProfiles.authority })
+        .select({ status: hostProfiles.status, authority: hostProfiles.authority, kind: hostProfiles.kind })
         .from(hostProfiles)
         .where(eq(hostProfiles.userId, hostId))
         .for("update");
       if (!h) throw new ProofError("Fill in 'About you' first.");
       if (!EDITABLE.includes(h.status as HostStatus)) throw new ProofError("Your details are with our team, so documents can't be added right now.");
-      if (!proofGroups(h.authority).some((g) => g.accepts.includes(documentType))) {
+      if (!proofGroups(h.authority, isOrganisation(h.kind)).some((g) => g.accepts.includes(documentType))) {
         throw new ProofError("That document doesn't match your answer in 'Permission to host'.");
       }
       const pending = await tx

@@ -6,17 +6,18 @@ import { Alert } from "@/components/form";
 import { getDb } from "@/db";
 import { requireUser } from "@/modules/auth/server";
 import { PageHeader, Panel } from "@/components/app/app-shell";
+import { PhotoId } from "@/components/identity/photo-id";
 import { Icon } from "@/components/app/icons";
 import { hostDashboard, hostJourney } from "@/modules/hosts/dashboard";
 import { Journey, Stat } from "@/components/app/journey";
 import { StepCard, StepProgress } from "@/components/app/step-shell";
-import { getHostOnboarding, SECTIONS, type HostStatus } from "@/modules/hosts/onboarding";
+import { getHostOnboarding, isOrganisation, SECTIONS, type HostStatus } from "@/modules/hosts/onboarding";
 import { formatAud } from "@/lib/money";
 import { currentFeeRates } from "@/modules/host-earnings/fee-rates";
 import { listHostListings, reconfirmState } from "@/modules/listings/listings";
 import { getPayoutAccount, payoutState, type PayoutAccount } from "@/modules/payouts/payouts";
 import { payoutsClient } from "@/modules/payouts/server";
-import { getIdentitySession, identityState, type IdentityState } from "@/modules/identity/identity";
+import { getIdentitySession, identityState } from "@/modules/identity/identity";
 import { identityClient } from "@/modules/identity/server";
 import { hostPhotoState } from "@/modules/hosts/host-photo";
 import { photoStore } from "@/modules/photos/store";
@@ -74,9 +75,11 @@ async function Overview({ searchParams }: PageProps<"/host">) {
   const police = summariseChecks(checks, state.host?.adultsInHome ?? null);
   const status = STATUS_INFO[state.status];
   const done = SECTIONS.filter((s) => state.sections[s]).length;
+  // Organisations prove themselves with their ABN and documents, not a personal photo ID (D-067).
+  const organisation = isOrganisation(state.host?.kind);
   const journey = hostJourney({
     status: state.status,
-    identity: idOn ? identityState(idSession) : null,
+    identity: idOn && !organisation ? identityState(idSession) : null,
     roomsSent: rows.some((l) => l.status !== "draft"),
     roomsLive: rows.filter((l) => l.status === "approved").length,
     payout: stripeOn ? payoutState(account) : null,
@@ -158,7 +161,7 @@ async function Overview({ searchParams }: PageProps<"/host">) {
         />
       )}
 
-      {idOn && ["draft", "submitted", "changes_requested"].includes(state.status) && <PhotoId state={identityState(idSession)} />}
+      {idOn && !organisation && ["draft", "submitted", "changes_requested"].includes(state.status) && <PhotoId state={identityState(idSession)} begin={beginIdentityCheck} check={checkIdentityStatus} nameField="About you" />}
 
       {state.editable && (
         <Panel className="mb-6">
@@ -425,58 +428,3 @@ function Payouts({ account, managementFeeBps }: { account: PayoutAccount | null;
   );
 }
 
-const ID_INFO: Record<IdentityState, { label: string; tone: string; message: string }> = {
-  not_started: {
-    label: "To do",
-    tone: "text-amber-700",
-    message: "Take a photo of your driver licence, passport or photo card, then a quick selfie. It takes about two minutes on your phone or computer.",
-  },
-  in_progress: { label: "Started, not finished", tone: "text-amber-700", message: "Pick up where you left off." },
-  retry: {
-    label: "Please try again",
-    tone: "text-amber-700",
-    message: "Stripe couldn't read your ID that time. Try again in good light, with the whole card in view and no glare.",
-  },
-  processing: {
-    label: "Being checked",
-    tone: "text-zinc-700",
-    message: "Stripe is checking your ID. This usually takes a few minutes.",
-  },
-  passed: { label: "✓ Verified", tone: "text-brand-700", message: "Your photo ID has been verified. Thanks!" },
-  needs_staff: {
-    label: "We'll be in touch",
-    tone: "text-amber-700",
-    message:
-      "Stripe checked your ID, but it didn't match the name in 'About you' or showed you're under 18. Make sure 'About you' uses the name on your ID. Our team will contact you to sort it out.",
-  },
-};
-
-function PhotoId({ state }: { state: IdentityState }) {
-  const info = ID_INFO[state];
-  return (
-    <Panel className="mb-6" title="Verify your photo ID" icon="id" id="photo-id">
-      <p className={`mb-2 text-sm font-medium ${info.tone}`}>{info.label}</p>
-      <p className="mb-3 text-sm text-zinc-600">{info.message}</p>
-      {state !== "passed" && state !== "needs_staff" && (
-        <p className="mb-4 text-xs text-zinc-500">
-          This happens on Stripe&apos;s secure page. Stripe keeps the images; StudyNest only learns whether the check
-          passed. Test mode: use Stripe&apos;s test options, not a real ID.
-        </p>
-      )}
-      <div className="flex flex-wrap gap-3">
-        {(state === "not_started" || state === "in_progress" || state === "retry") && (
-          <form action={beginIdentityCheck}>
-            <button type="submit" className={button}>
-              {state === "not_started" ? "Verify My ID with Stripe" : state === "retry" ? "Try Again" : "Continue with Stripe"}
-            </button>
-          </form>
-        )}
-        {(state === "processing" || state === "in_progress") && (
-          <form action={checkIdentityStatus}>
-            <button type="submit" className={quiet}>Check Status</button>
-          </form>
-        )}
-      </div>
-    </Panel>
-  );
-}

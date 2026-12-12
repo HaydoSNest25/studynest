@@ -30,6 +30,15 @@ export function SectionForm({ section, defaults }: { section: Section; defaults:
             defaultValue={values.organisationName}
             error={errors.organisationName}
           />
+          <TextField
+            name="organisationAbn"
+            label="Organisation ABN (organisations only)"
+            hint="We check it on ABN Lookup. Organisations prove who they are with their ABN and documents instead of a personal photo ID."
+            inputMode="numeric"
+            maxLength={14}
+            defaultValue={values.organisationAbn}
+            error={errors.organisationAbn}
+          />
           <div className="grid gap-x-4 sm:grid-cols-2">
             <TextField name="givenName" label="First name" autoComplete="given-name" defaultValue={values.givenName} error={errors.givenName} />
             <TextField name="familyName" label="Last name" autoComplete="family-name" defaultValue={values.familyName} error={errors.familyName} />

@@ -4,6 +4,7 @@
 // Every step is written to the audit log in the same transaction.
 import { and, desc, eq, sql } from "drizzle-orm";
 import { z } from "zod";
+import { isValidAbn, normaliseAbn } from "@/lib/abn";
 import type { Database } from "@/db/client";
 import {
   auditLog,
@@ -24,7 +25,9 @@ export class HostError extends Error {}
 
 export type HostStatus = (typeof hostStatus.enumValues)[number];
 export type HostProfile = typeof hostProfiles.$inferSelect;
-import { SECTIONS, type Section } from "./sections";
+import { identityOk } from "@/modules/identity/identity";
+import { isOrganisation, SECTIONS, type Section } from "./sections";
+export { isOrganisation };
 export { SECTIONS, type Section };
 
 // Hosts can edit while drafting or after staff ask for changes. Once submitted the
@@ -43,12 +46,11 @@ const text = (min: number, max: number, message: string) =>
 const yesNo = (message: string) =>
   z.enum(["yes", "no"], { error: message }).transform((v) => v === "yes");
 
-const ORG_KINDS = ["boarding_house", "student_accommodation", "university", "organisation"] as const;
-export const isOrganisation = (kind: string | null | undefined) => (ORG_KINDS as readonly string[]).includes(kind ?? "");
 
 export const aboutSchema = z.object({
   kind: z.enum(hostKind.enumValues, { error: "Choose who is hosting." }).default("private_host"),
   organisationName: z.string().trim().max(120, "Please keep this under 120 characters.").optional().transform((v) => v || null),
+  organisationAbn: z.string().optional().transform((v) => (v ? normaliseAbn(v) : null)),
   givenName: text(1, 100, "Enter your first name."),
   familyName: text(1, 100, "Enter your last name."),
   // Australian numbers: 10 digits starting 0, or +61 followed by 9 digits.
@@ -64,7 +66,14 @@ export const aboutSchema = z.object({
   if (isOrganisation(v.kind) && (!v.organisationName || v.organisationName.length < 2)) {
     ctx.addIssue({ code: "custom", path: ["organisationName"], message: "Enter the organisation's name." });
   }
-}).transform((v) => ({ ...v, organisationName: isOrganisation(v.kind) ? v.organisationName : null }));
+  if (isOrganisation(v.kind) && (!v.organisationAbn || !isValidAbn(v.organisationAbn))) {
+    ctx.addIssue({ code: "custom", path: ["organisationAbn"], message: "Enter the organisation's 11-digit ABN." });
+  }
+}).transform((v) => ({
+  ...v,
+  organisationName: isOrganisation(v.kind) ? v.organisationName : null,
+  organisationAbn: isOrganisation(v.kind) ? v.organisationAbn : null,
+}));
 
 export const homeSchema = z.object({
   propertyType: z.enum(propertyType.enumValues, { error: "Choose the type of home." }),
@@ -135,7 +144,7 @@ export async function getHostOnboarding(db: Database, userId: string) {
   const host = row?.host ?? null;
   const phone = row?.phone ?? null;
   const status: HostStatus = host?.status ?? "draft";
-  const proofs = host ? await hostProofProgress(db, userId, host.authority) : [];
+  const proofs = host ? await hostProofProgress(db, userId, host.authority, isOrganisation(host.kind)) : [];
   // Hosts approved before documents were required (D-016) aren't sent back for them.
   const proofsReady = proofsSent(proofs) || !EDITABLE.includes(status);
   const sections = completedSections(host, phone, proofsReady);
@@ -255,7 +264,8 @@ export async function getHostForReview(db: Database, userId: string) {
     .leftJoin(users, eq(users.id, identityChecks.checkedBy))
     .where(eq(identityChecks.userId, userId))
     .orderBy(desc(identityChecks.checkedAt));
-  return { ...row, ...onboarding, identityChecks: checks };
+  const organisation = isOrganisation(onboarding.host.kind);
+  return { ...row, ...onboarding, identityChecks: checks, organisation, identityOk: organisation || (await identityOk(db, userId)) };
 }
 
 export const identityCheckSchema = z.object({
@@ -323,15 +333,18 @@ export async function reviewHost(
     if (!host) throw new HostError("That host no longer exists.");
     if (host.status !== "submitted") throw new HostError("Only submitted applications can be reviewed.");
     if (input.decision === "approve") {
-      const [check] = await tx
-        .select({ id: identityChecks.id })
-        .from(identityChecks)
-        .where(eq(identityChecks.userId, input.userId))
-        .limit(1);
-      if (!check) throw new HostError("Record an ID check before approving.");
-      const [h] = await tx.select({ authority: hostProfiles.authority }).from(hostProfiles).where(eq(hostProfiles.userId, input.userId));
-      if (!proofsAccepted(await hostProofProgress(tx as unknown as Database, input.userId, h?.authority))) {
-        throw new HostError("Check and accept the host's documents before approving.");
+      const [h] = await tx
+        .select({ authority: hostProfiles.authority, kind: hostProfiles.kind })
+        .from(hostProfiles)
+        .where(eq(hostProfiles.userId, input.userId));
+      const organisation = isOrganisation(h?.kind);
+      // People hosting in their own name must pass Stripe's photo ID check (D-012, D-067).
+      // Organisations prove themselves with their documents instead.
+      if (!organisation && !(await identityOk(tx, input.userId))) {
+        throw new HostError("This host needs to pass the Stripe photo ID check before approval.");
+      }
+      if (!proofsAccepted(await hostProofProgress(tx as unknown as Database, input.userId, h?.authority, organisation))) {
+        throw new HostError(organisation ? "Check and accept the organisation's documents before approving." : "Check and accept the host's documents before approving.");
       }
     }
     const status = DECISION_STATUS[input.decision];

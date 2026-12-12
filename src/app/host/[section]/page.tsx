@@ -34,6 +34,7 @@ async function Content({ params, searchParams }: PageProps<"/host/[section]">) {
   const defaults: Record<string, string> = {
     kind: str(h?.kind ?? "private_host"),
     organisationName: str(h?.organisationName),
+    organisationAbn: str(h?.organisationAbn),
     givenName: str(state.personal.givenName),
     familyName: str(state.personal.familyName),
     phone: str(state.personal.phone),

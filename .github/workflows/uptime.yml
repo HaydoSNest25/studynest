@@ -1,0 +1,74 @@
+# Uptime alerts (D-065). Every 10 minutes GitHub checks the live site and its database.
+# If three tries in a row fail, it opens an issue labelled "site-down" in this repository,
+# and GitHub emails the repository owner. When the site answers again it comments and closes
+# the issue, which sends a "back up" email. No outside service and no cost.
+# The address checked is the UPTIME_URL repository variable (Settings > Secrets and variables >
+# Actions > Variables). Leave it unset to switch the checks off.
+name: Uptime check
+
+on:
+  schedule:
+    - cron: "*/10 * * * *"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  issues: write
+
+concurrency:
+  group: uptime-check
+  cancel-in-progress: false
+
+jobs:
+  check:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - name: Check the site
+        id: probe
+        env:
+          SITE: ${{ vars.UPTIME_URL }}
+        run: |
+          if [ -z "$SITE" ]; then
+            echo "UPTIME_URL is not set, so the site was not checked."
+            echo "result=skipped" >> "$GITHUB_OUTPUT"; exit 0
+          fi
+          url="${SITE%/}/api/health?check=db"
+          for attempt in 1 2 3; do
+            code=$(curl -s -o /tmp/body -w '%{http_code}' --max-time 20 "$url" || echo 000)
+            if [ "$code" = "200" ]; then echo "result=up" >> "$GITHUB_OUTPUT"; echo "Up ($code)"; exit 0; fi
+            echo "Try $attempt: HTTP $code"
+            [ "$attempt" -lt 3 ] && sleep 30
+          done
+          echo "result=down" >> "$GITHUB_OUTPUT"
+          echo "code=$code" >> "$GITHUB_OUTPUT"
+      - name: Raise or clear the alert
+        if: steps.probe.outputs.result == 'up' || steps.probe.outputs.result == 'down'
+        env:
+          GH_TOKEN: ${{ github.token }}
+          RESULT: ${{ steps.probe.outputs.result }}
+          CODE: ${{ steps.probe.outputs.code }}
+          SITE: ${{ vars.UPTIME_URL }}
+          REPO: ${{ github.repository }}
+          RUN: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}
+        run: |
+          gh api "repos/$REPO/labels" -f name=site-down -f color=d73a4a -f description="Uptime check failing" >/dev/null 2>&1 || true
+          open=$(gh api "repos/$REPO/issues?labels=site-down&state=open&per_page=1" --jq '.[0].number // empty')
+          now=$(TZ=Australia/Sydney date '+%a %d %b %Y, %-I:%M %p Sydney time')
+          if [ "$RESULT" = "down" ]; then
+            if [ -z "$open" ]; then
+              case "$CODE" in
+                503) why="The website is running but can't reach its database." ;;
+                000) why="The website didn't answer at all (no connection or a timeout)." ;;
+                *)   why="The website answered with an error (HTTP $CODE)." ;;
+              esac
+              printf '%s\n\n%s\n\nChecked: %s\nFirst failed: %s\nDetails: %s\n\nThis issue closes by itself when the site answers again.\n' \
+                "StudyNest looks down." "$why" "$SITE" "$now" "$RUN" > /tmp/issue.md
+              gh api "repos/$REPO/issues" -f title="Site down: $SITE" -F body=@/tmp/issue.md -f 'labels[]=site-down' >/dev/null
+            fi
+            exit 1
+          fi
+          if [ -n "$open" ]; then
+            gh api "repos/$REPO/issues/$open/comments" -f body="Back up at $now. $RUN" >/dev/null
+            gh api -X PATCH "repos/$REPO/issues/$open" -f state=closed >/dev/null
+          fi
