@@ -9,6 +9,7 @@ import { finishStays } from "@/modules/stays/stays";
 import { takeUnnotified } from "@/modules/monitoring/errors";
 import { errorDigestEmail, securityDigestEmail } from "@/modules/email/templates";
 import { pruneViews } from "@/modules/analytics/analytics";
+import { prunePresence } from "@/modules/messaging/live-chat";
 import { pruneSecurityEvents, securityAlerts, securityCounts } from "@/modules/security/events";
 import { teamNotifier } from "@/modules/email/server";
 import { sweepOpenCheckouts } from "@/modules/bookings/bookings";
@@ -44,6 +45,7 @@ export async function GET(request: Request) {
   // Security summary (D-048): sent when something looks off; old events are tidied.
   await pruneSecurityEvents(db);
   await pruneViews(db);
+  await prunePresence(db);
   if (team) {
     const [alerts, counts] = await Promise.all([securityAlerts(db), securityCounts(db)]);
     if (alerts.length || counts.sign_in_failed >= 20 || counts.blocked_ip > 0 || counts.permission_denied > 0) {

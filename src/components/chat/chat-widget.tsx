@@ -79,10 +79,10 @@ export function ChatWidget({
                   <img src="/brand/studynest-mark.svg" alt="" className="size-8" />
                 </span>
                 <div>
-                  <h2 id={`${panelId}-title`} className="font-display text-lg font-bold leading-tight">StudyNest support</h2>
+                  <h2 id={`${panelId}-title`} className="font-display text-lg font-bold leading-tight">StudyNest Support</h2>
                   <p className="flex items-center gap-1.5 text-sm text-white/85">
                     {live?.online && <span aria-hidden className="size-2 rounded-full bg-emerald-300 ring-2 ring-emerald-300/30" />}
-                    {live?.online ? "Online now" : "Real people in Australia"}
+                    {live?.online ? "Online Now" : "Real People in Australia"}
                   </p>
                 </div>
               </div>

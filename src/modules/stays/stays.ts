@@ -59,15 +59,16 @@ export async function giveNotice(db: Database, userId: string, input: z.infer<ty
     if (!row || !side) throw new StayError("That booking isn't there.");
     const { b } = row;
     if (b.status !== "confirmed") throw new StayError("Notice can only be given on a confirmed stay.");
-    if (b.plan === "upfront") throw new StayError("Short stays are paid up front. To end one early, report a problem and our team will help with any refund.");
     if (b.noticeAt) throw new StayError("Notice has already been given on this stay.");
     const today = sydneyToday(now);
+    if (b.plan === "upfront" && today < b.startsOn) throw new StayError("This stay hasn't started yet. Use Cancel Booking instead.");
     const earliest = earliestNoticeEnd(b, row.noticeWeeks, today);
     const newEnd = roundUpToWeek(b.startsOn, input.endsOn);
     if (input.endsOn < earliest) throw new StayError(`The agreement needs ${row.noticeWeeks} weeks' notice, so the stay can end on ${earliest} at the earliest.`);
     if (newEnd >= b.endsOn) throw new StayError("That's not earlier than the current end of the stay.");
     const paidTo = await tx.select({ to: rentCharges.periodTo }).from(rentCharges).where(and(eq(rentCharges.bookingId, b.id), eq(rentCharges.status, "paid"))).orderBy(desc(rentCharges.periodTo)).limit(1);
-    if (paidTo[0] && paidTo[0].to > newEnd) throw new StayError(`Rent is already paid up to ${paidTo[0].to}. Choose that date or later.`);
+    // Short stays are paid up front: unused weeks are refunded instead (D-072).
+    if (b.plan === "weekly" && paidTo[0] && paidTo[0].to > newEnd) throw new StayError(`Rent is already paid up to ${paidTo[0].to}. Choose that date or later.`);
     await tx.update(rentCharges).set({ status: "cancelled" }).where(and(eq(rentCharges.bookingId, b.id), eq(rentCharges.status, "due"), gt(rentCharges.periodTo, newEnd)));
     const [updated] = await tx
       .update(bookings)

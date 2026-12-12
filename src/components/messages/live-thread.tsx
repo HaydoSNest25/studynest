@@ -2,8 +2,24 @@
 // The chat view (Hayden: "world-class chat"). Messages grouped by day and sender,
 // a "New" divider at the first unread message, "Seen" under your latest message once
 // the other side has read it, and live updates: it checks for new messages every few
-// seconds while the tab is open, slowing down when nothing is happening.
+// seconds while the tab is open, slowing down when nothing is happening. Live chat
+// extras (D-073): typing dots for the other side, a notice when the team member
+// answering has left, and "(1) New message" in the tab title while it's in the background.
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
+
+export type ChatPresence = { typing: boolean; agent: string | null; agentLeft: boolean };
+
+/** Tells the other side "typing…" at most every few seconds while someone types. */
+export function useTypingPing(conversationId: number | null | undefined) {
+  const last = useRef(0);
+  return useCallback(() => {
+    if (!conversationId) return;
+    const now = Date.now();
+    if (now - last.current < 3_000) return;
+    last.current = now;
+    void fetch(`/api/messages/${conversationId}/typing`, { method: "POST", cache: "no-store" }).catch(() => {});
+  }, [conversationId]);
+}
 
 export type ChatMessage = {
   id: number;
@@ -40,6 +56,9 @@ export function LiveThread({
   theirRead: initialRead,
   otherLabel,
   report,
+  className = "max-h-[65vh]",
+  onPresence,
+  leftNote,
 }: {
   conversationId: number;
   initial: ChatMessage[];
@@ -49,7 +68,15 @@ export function LiveThread({
   theirRead: number;
   otherLabel: string;
   report?: (form: FormData) => Promise<void>;
+  /** Height rules for the scrolling area, so it fits whatever holds it. */
+  className?: string;
+  onPresence?: (p: ChatPresence) => void;
+  /** Shown when the team member answering has left (member side of live chat). */
+  leftNote?: (agent: string) => string;
 }) {
+  const [presence, setPresence] = useState<ChatPresence>({ typing: false, agent: null, agentLeft: false });
+  const unseen = useRef(0);
+  const baseTitle = useRef<string | null>(null);
   const [extra, setExtra] = useState<ChatMessage[]>([]);
   const [theirRead, setTheirRead] = useState(initialRead);
   const all = useMemo(() => {
@@ -74,16 +101,43 @@ export function LiveThread({
     try {
       const res = await fetch(`/api/messages/${conversationId}?after=${lastIdRef.current}`, { cache: "no-store" });
       if (!res.ok) return;
-      const data = (await res.json()) as { messages: ChatMessage[]; theirRead: number };
+      const data = (await res.json()) as { messages: ChatMessage[]; theirRead: number } & Partial<ChatPresence>;
       setTheirRead(data.theirRead);
+      const p = { typing: !!data.typing, agent: data.agent ?? null, agentLeft: !!data.agentLeft };
+      setPresence(p);
+      onPresence?.(p);
+      if (p.typing) lastActivity.current = Date.now();
       if (data.messages.length) {
         lastActivity.current = Date.now();
         setExtra((prev) => [...prev, ...data.messages]);
+        // A quiet nudge in the tab title while the page is in the background.
+        const theirs = data.messages.filter((m) => (teamIsMe ? !m.fromStaff : m.senderId !== viewerId)).length;
+        if (theirs && document.hidden) {
+          if (baseTitle.current === null) baseTitle.current = document.title;
+          unseen.current += theirs;
+          document.title = `(${unseen.current}) New message · ${baseTitle.current}`;
+        }
       }
     } catch {
       // Offline for a moment: try again next time.
     }
-  }, [conversationId]);
+  }, [conversationId, onPresence, teamIsMe, viewerId]);
+
+  // Put the tab title back once the page is looked at again.
+  useEffect(() => {
+    const reset = () => {
+      if (!document.hidden && baseTitle.current !== null) {
+        document.title = baseTitle.current;
+        baseTitle.current = null;
+        unseen.current = 0;
+      }
+    };
+    document.addEventListener("visibilitychange", reset);
+    return () => {
+      document.removeEventListener("visibilitychange", reset);
+      reset();
+    };
+  }, []);
 
   useEffect(() => {
     let timer: ReturnType<typeof setTimeout> | undefined;
@@ -128,14 +182,14 @@ export function LiveThread({
       return;
     }
     if (el.scrollHeight - el.scrollTop - el.clientHeight < 160) el.scrollTo({ top: el.scrollHeight, behavior: "smooth" });
-  }, [lastId, firstUnread]);
+  }, [lastId, firstUnread, presence.typing]);
 
   const myLast = [...all].reverse().find(isMine);
 
   if (all.length === 0) return <p className="py-8 text-center text-zinc-600">No messages yet.</p>;
 
   return (
-    <div ref={box} role="log" aria-label="Messages" aria-live="polite" className="max-h-[65vh] min-h-48 overflow-y-auto overscroll-contain px-1 py-2 sm:px-2">
+    <div ref={box} role="log" aria-label="Messages" aria-live="polite" tabIndex={0} className={`${className} min-h-48 overflow-y-auto overscroll-contain px-1 py-2 outline-none focus-visible:ring-2 focus-visible:ring-brand-600 sm:px-2`}>
       <ol className="space-y-1">
         {all.map((m, i) => {
           const prev = all[i - 1];
@@ -198,6 +252,20 @@ export function LiveThread({
           );
         })}
       </ol>
+      {presence.typing && (
+        <div className="mt-3 flex items-start" aria-label={`${presence.agent ?? otherLabel} is typing`} role="status">
+          <span className="inline-flex items-center gap-1 rounded-2xl rounded-bl-md border border-zinc-200 bg-surface px-4 py-3">
+            {[0, 150, 300].map((d) => (
+              <span key={d} aria-hidden className="size-1.5 rounded-full bg-zinc-500 motion-safe:animate-bounce" style={{ animationDelay: `${d}ms` }} />
+            ))}
+          </span>
+        </div>
+      )}
+      {leftNote && presence.agent && presence.agentLeft && !presence.typing && (
+        <p className="mt-4 flex items-center gap-3 text-center text-xs font-medium text-zinc-600 before:h-px before:flex-1 before:bg-zinc-200 after:h-px after:flex-1 after:bg-zinc-200">
+          {leftNote(presence.agent)}
+        </p>
+      )}
     </div>
   );
 }

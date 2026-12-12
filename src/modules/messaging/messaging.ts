@@ -200,6 +200,12 @@ export async function openConversation(db: Database, viewer: Viewer, conversatio
   return { conversation: c, messages: visible, staffView, people, readBefore: before?.id ?? 0, theirRead: await otherSideRead(db, c, viewer, staffView) };
 }
 
+/** Whether this person may see a conversation (for the typing dots, D-073). */
+export async function canViewConversation(db: Database, viewer: Viewer, conversationId: number) {
+  const [c] = await db.select().from(conversations).where(eq(conversations.id, conversationId));
+  return !!c && canSee(c, viewer);
+}
+
 /** New messages since `afterId`, for live updates while a conversation is open. Marks them read. */
 export async function messagesSince(db: Database, viewer: Viewer, conversationId: number, afterId: number) {
   const [c] = await db.select().from(conversations).where(eq(conversations.id, conversationId));
@@ -208,7 +214,7 @@ export async function messagesSince(db: Database, viewer: Viewer, conversationId
   const fresh = await loadMessages(db, c, staffView, afterId);
   const last = fresh.at(-1);
   if (last) await markRead(db, conversationId, staffView ? null : viewer.id, last.id);
-  return { messages: fresh, status: c.status, theirRead: await otherSideRead(db, c, viewer, staffView) };
+  return { messages: fresh, status: c.status, theirRead: await otherSideRead(db, c, viewer, staffView), conversation: c, staffView };
 }
 
 /** A member's conversations, newest first, with unread counts. */

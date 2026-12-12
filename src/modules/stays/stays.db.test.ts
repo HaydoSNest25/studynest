@@ -2,6 +2,7 @@ import { eq } from "drizzle-orm";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
 import type { Database } from "@/db/client";
 import { applications, bookings, hostBackgroundChecks, hostPayoutAccounts, hostProfiles, listings, profiles, rentCharges, userRoles, users } from "@/db/schema";
+import { refundAfterEarlyEnd } from "@/modules/bookings/refunds";
 import { resetAndMigrate } from "../../../tests/db-setup";
 import { makeOffer, signAsStudent } from "@/modules/agreements/agreements";
 import { declineReference, referenceByShareCode, referencesForStudent, requestReference, setReferenceHidden, setReferenceSharing, writeReference } from "./references";
@@ -63,10 +64,16 @@ describe("ending a stay early", () => {
     await expect(giveNotice(db, "host1", input, at("2027-03-01"))).rejects.toThrow(/already been given/);
   });
 
-  it("short stays can't be ended here; unpaid bookings can be cancelled", async () => {
+  it("short stays end early with unused weeks refunded (D-072); unpaid bookings can be cancelled", async () => {
     const short = await book(6);
     await confirm(short);
-    await expect(giveNotice(db, "stu", { bookingId: short, endsOn: "2027-03-15", confirm: "on" }, at("2027-02-01"))).rejects.toThrow(/paid up front/);
+    await db.update(rentCharges).set({ status: "paid", paidAt: now, paymentIntentId: `pi_short${short}`, feeCents: 15600, method: "card" }).where(eq(rentCharges.bookingId, short));
+    await expect(giveNotice(db, "stu", { bookingId: short, endsOn: "2027-03-15", confirm: "on" }, at("2027-02-01"))).rejects.toThrow(/Cancel Booking/);
+    const { booking } = await giveNotice(db, "stu", { bookingId: short, endsOn: "2027-03-15", confirm: "on" }, at("2027-02-20"));
+    expect(booking.endsOn).toBe("2027-03-15");
+    const refunds = await refundAfterEarlyEnd(db, "stu", short, at("2027-02-20"));
+    expect(refunds.reduce((s, r) => s + r.amountCents, 0)).toBe(40000);
+    expect(await refundAfterEarlyEnd(db, "stu", short, at("2027-02-20"))).toEqual([]);
     const id = await book(20);
     expect(await cancelUnpaid(db, "host1", id)).toEqual({ otherId: "stu" });
     expect((await db.select().from(bookings).where(eq(bookings.id, id)))[0]!.status).toBe("cancelled");

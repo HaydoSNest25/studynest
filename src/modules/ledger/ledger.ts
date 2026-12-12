@@ -47,6 +47,8 @@ const DIRECTION: Record<Exclude<LedgerKind, "correction">, 1 | -1> = {
   management_fee: -1,
   police_check_fee: -1,
   police_check_refund: 1,
+  rent_refunded: -1,
+  management_fee_refunded: 1,
 };
 
 export const KIND_LABEL: Record<LedgerKind, string> = {
@@ -55,10 +57,12 @@ export const KIND_LABEL: Record<LedgerKind, string> = {
   police_check_fee: "Police check fee",
   police_check_refund: "Police check fee refund",
   correction: "Correction",
+  rent_refunded: "Rent refunded to student",
+  management_fee_refunded: "StudyNest fee refunded",
 };
 
 /** StudyNest's own charges: the things GST can apply to once registered. */
-const STUDYNEST_SUPPLIES: LedgerKind[] = ["management_fee", "police_check_fee", "police_check_refund"];
+const STUDYNEST_SUPPLIES: LedgerKind[] = ["management_fee", "police_check_fee", "police_check_refund", "management_fee_refunded"];
 
 /** Signed amount from the host's point of view: positive in, negative out. */
 export function signedAmount(entry: Pick<LedgerEntry, "kind" | "amountCents">, reversed?: Pick<LedgerEntry, "kind">): Cents {
@@ -75,7 +79,8 @@ export function signedAmount(entry: Pick<LedgerEntry, "kind" | "amountCents">, r
  */
 export function documentTitle(kind: LedgerKind, gstRegistered: boolean): string {
   if (kind === "rent_received") return "Rent payment record";
-  if (kind === "police_check_refund") return gstRegistered ? "Adjustment note" : "Refund receipt";
+  if (kind === "rent_refunded") return "Rent refund record";
+  if (kind === "police_check_refund" || kind === "management_fee_refunded") return gstRegistered ? "Adjustment note" : "Refund receipt";
   if (kind === "correction") return gstRegistered ? "Adjustment note" : "Correction notice";
   return gstRegistered ? "Tax invoice" : "Receipt";
 }

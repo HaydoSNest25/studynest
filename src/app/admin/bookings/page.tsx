@@ -5,7 +5,10 @@ import { PageHeader } from "@/components/app/app-shell";
 import { BookingList } from "@/components/bookings/booking-list";
 import { getDb } from "@/db";
 import { requireStaff } from "@/modules/auth/server";
-import { listBookingsForStaff } from "@/modules/bookings/bookings";
+import Link from "next/link";
+import { formatAud } from "@/lib/money";
+import { bookingRef, listBookingsForStaff } from "@/modules/bookings/bookings";
+import { REFUND_STATUS_LABEL, refundsNeedingStaff, RULE_LABEL } from "@/modules/bookings/refunds";
 import { finishStays } from "@/modules/stays/stays";
 import { BrandLoader } from "@/components/brand-loader";
 
@@ -25,8 +28,24 @@ async function List({ searchParams }: Pick<PageProps<"/admin/bookings">, "search
   await requireStaff("money");
   await finishStays(getDb());
   const pg = paginate(await listBookingsForStaff(getDb()), params.page);
+  const waiting = await refundsNeedingStaff(getDb());
   return (
     <>
+      {waiting.length > 0 && (
+        <section aria-labelledby="refunds-title" className="mb-6 rounded-2xl border border-amber-300 bg-surface p-5 shadow-sm">
+          <h2 id="refunds-title" className="mb-2 text-lg font-semibold">Refunds Needing Attention</h2>
+          <ul className="divide-y divide-zinc-200 text-sm">
+            {waiting.map(({ r }) => (
+              <li key={r.id} className="flex flex-wrap items-baseline justify-between gap-2 py-2">
+                <Link href={`/bookings/${r.bookingId}#refunds`} className="font-medium text-brand-700 underline">
+                  {bookingRef(r.bookingId)}: {formatAud(r.amountCents)}, {RULE_LABEL[r.rule].toLowerCase()}
+                </Link>
+                <span className="text-zinc-600">{REFUND_STATUS_LABEL[r.status]}</span>
+              </li>
+            ))}
+          </ul>
+        </section>
+      )}
       <BookingList rows={pg.rows} show="both" empty={{ title: "No bookings yet", body: "Bookings appear when a student signs an agreement." }} />
       <Pagination page={pg.page} pages={pg.pages} href={(n) => pageHref("/admin/bookings", params, n)} label="Booking pages" />
     </>

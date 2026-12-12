@@ -13,5 +13,5 @@ export async function POST() {
   if (!user.hasAuthenticator || !(await hasPermission(db, user, "messages"))) return Response.json({ waiting: 0, latest: null });
   await markStaffSeen(db, user.id);
   const w = await waitingChats(db);
-  return Response.json({ waiting: w.count, latest: w.latestMessageId }, { headers: { "Cache-Control": "private, no-store" } });
+  return Response.json({ waiting: w.count, latest: w.latestMessageId, waitedMinutes: w.waitedMinutes }, { headers: { "Cache-Control": "private, no-store" } });
 }

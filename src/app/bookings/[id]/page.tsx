@@ -18,6 +18,8 @@ import { agreements } from "@/db/schema";
 import { earliestNoticeEnd, finishStays, ISSUE_LABEL, issuesForBooking, reviewOpen, reviewsForBooking } from "@/modules/stays/stays";
 import { getPaymentDetails, methodsAvailable, METHOD_LABEL } from "@/modules/bookings/offline";
 import { answerer, changesForBooking } from "@/modules/bookings/rates";
+import { quoteForStudent, REFUND_STATUS_LABEL, refundsForBooking, RULE_LABEL } from "@/modules/bookings/refunds";
+import { answerRefundAction, hostCancelAction, hostPaidRefundAction, retryRefundAction, staffRefundAction, studentCancelAction } from "../refund-actions";
 import { answerChangeAction, confirmReceivedAction, proposeFeeAction, proposeRentAction, saysPaidAction, setMethodAction, withdrawChangeAction } from "../actions";
 import { logRepairAction, updateRepairAction } from "../maintenance-actions";
 import { CATEGORY_LABEL, requestsForBooking, responseTimes, STATUS_LABEL as REPAIR_STATUS, URGENCY_HINT, URGENCY_LABEL } from "@/modules/maintenance/maintenance";
@@ -59,7 +61,11 @@ async function BookingView({ params, searchParams }: PageProps<"/bookings/[id]">
   const theirs = myReviews.find((r) => r.authorRole !== side && r.publishAfter <= new Date() && !r.hiddenAt);
   const issues = await issuesForBooking(getDb(), me, b.id);
   const repairs = await requestsForBooking(getDb(), me, b.id);
-  const canNotice = side && b.status === "confirmed" && b.plan === "weekly" && !b.noticeAt && b.endsOn > today;
+  const canNotice = side && b.status === "confirmed" && !b.noticeAt && b.endsOn > today && b.startsOn <= today;
+  const quote = role === "student" ? await quoteForStudent(getDb(), b) : null;
+  const canHostCancel = role === "host" && b.status === "confirmed" && today < b.startsOn;
+  const refunds = await refundsForBooking(getDb(), b.id);
+  const refundable = data.paidCents - refunds.filter((r) => r.status !== "declined" && r.status !== "failed").reduce((sum, r) => sum + r.amountCents, 0);
   const earliest = earliestNoticeEnd(b, noticeWeeks, today);
   const details = role === "host" ? null : await getPaymentDetails(getDb(), b.hostId);
   const methods = methodsAvailable(details, data.hostCanTakePayments);
@@ -87,7 +93,7 @@ async function BookingView({ params, searchParams }: PageProps<"/bookings/[id]">
         {q.declined && <Alert tone="info">Declined. Nothing has changed.</Alert>}
         {q.withdrawn && <Alert tone="info">Withdrawn.</Alert>}
         {q.notice && <Alert tone="info">Notice given. The stay now ends on {longDate(b.endsOn)}, and later rent has been cancelled. We&apos;ve emailed the other person.</Alert>}
-        {q.cancelled && <Alert tone="info">Booking cancelled. Nothing was charged.</Alert>}
+        {q.cancelled && <Alert tone="info">{refunds.length ? "Booking cancelled. Any refund is shown below, and we've emailed the other person." : "Booking cancelled. Nothing was charged."}</Alert>}
         {q.referenceAsked && <Alert tone="info">We&apos;ve asked your host for a reference. We&apos;ll email you when it&apos;s ready.</Alert>}
         {q.referenceSent && <Alert tone="info">Thanks. Your reference has been sent to the student.</Alert>}
         {q.referenceDeclined && <Alert tone="info">Okay. We&apos;ve let the student know you won&apos;t be writing one.</Alert>}
@@ -304,10 +310,124 @@ async function BookingView({ params, searchParams }: PageProps<"/bookings/[id]">
         </form>
       )}
 
+      {quote && (
+        <section id="cancel" aria-labelledby="cancel-title" className="mt-6 rounded-2xl border border-zinc-200 bg-surface p-6 shadow-sm">
+          <h2 id="cancel-title" className="mb-1 text-lg font-semibold">Cancel Booking</h2>
+          <p className="mb-3 text-sm text-zinc-600">{quote.explain}</p>
+          <dl className="mb-4 grid max-w-md grid-cols-[1fr_auto] gap-x-6 gap-y-1 text-sm">
+            <dt>You&apos;ve paid</dt>
+            <dd className="text-right tabular-nums">{formatAud(quote.paidCents)}</dd>
+            <dt>Host keeps</dt>
+            <dd className="text-right tabular-nums">{formatAud(quote.keepCents)}</dd>
+            <dt className="font-semibold">You get back</dt>
+            <dd className="text-right font-semibold tabular-nums">{formatAud(quote.refundCents)}</dd>
+          </dl>
+          <p className="mb-4 text-sm text-zinc-600">
+            {quote.offline
+              ? "You paid your host directly, so your host pays the refund back to you and marks it paid here."
+              : "Card refunds usually reach your account in 5 to 10 business days."}{" "}
+            If the room isn&apos;t as described or isn&apos;t safe when you arrive, report a problem instead: you may be owed more.
+          </p>
+          <form action={studentCancelAction} className="space-y-3">
+            <input type="hidden" name="bookingId" value={b.id} />
+            <label className="flex items-start gap-2 text-sm">
+              <input type="checkbox" name="confirm" value="yes" required className="mt-1" />
+              <span>I want to cancel this booking. I understand this can&apos;t be undone.</span>
+            </label>
+            <button type="submit" className="rounded-md border border-red-300 px-4 py-2 font-semibold text-red-700 hover:bg-red-50">Cancel Booking</button>
+          </form>
+        </section>
+      )}
+
+      {canHostCancel && (
+        <section id="cancel" aria-labelledby="cancel-title" className="mt-6 rounded-2xl border border-zinc-200 bg-surface p-6 shadow-sm">
+          <h2 id="cancel-title" className="mb-1 text-lg font-semibold">Cancel Booking</h2>
+          <p className="mb-4 text-sm text-zinc-600">
+            If you cancel, the student gets back everything they&apos;ve paid ({formatAud(refundable)}){offline ? ", which you pay back to them directly" : ""}. Your rooms pause until our team has checked in with you, and repeated cancellations can mean removal from StudyNest.
+          </p>
+          <form action={hostCancelAction} className="space-y-3">
+            <input type="hidden" name="bookingId" value={b.id} />
+            <label className="block">
+              <span className="mb-1 block text-sm font-medium">Why are you cancelling? (the student sees this)</span>
+              <textarea name="reason" required minLength={10} maxLength={500} rows={3} className={`${field} max-w-lg`} />
+            </label>
+            <label className="flex items-start gap-2 text-sm">
+              <input type="checkbox" name="confirm" value="yes" required className="mt-1" />
+              <span>I want to cancel this booking and refund the student in full.</span>
+            </label>
+            <button type="submit" className="rounded-md border border-red-300 px-4 py-2 font-semibold text-red-700 hover:bg-red-50">Cancel Booking</button>
+          </form>
+        </section>
+      )}
+
+      {(refunds.length > 0 || (role === "staff" && refundable > 0)) && (
+        <section id="refunds" aria-labelledby="refunds-title" className="mt-6 rounded-2xl border border-zinc-200 bg-surface p-6 shadow-sm">
+          <h2 id="refunds-title" className="mb-3 text-lg font-semibold">Refunds</h2>
+          {q.refund === "1" && <Alert tone="info">Refund on its way.</Alert>}
+          {q.refund === "approval" && <Alert tone="info">That refund is over the approval limit, so another team member needs to approve it.</Alert>}
+          {q.refund === "paid" && <Alert tone="info">Marked as paid back. The student has been told.</Alert>}
+          {refunds.length > 0 && (
+            <ul className="divide-y divide-zinc-200">
+              {refunds.map((r) => (
+                <li key={r.id} className="py-3 text-sm">
+                  <div className="flex flex-wrap items-baseline justify-between gap-2">
+                    <span className="font-medium">{formatAud(r.amountCents)} · {RULE_LABEL[r.rule]}</span>
+                    <span className="text-zinc-600">{REFUND_STATUS_LABEL[r.status]}</span>
+                  </div>
+                  {r.rule === "staff" || r.rule === "host_cancelled" ? <p className="mt-1 text-zinc-600">{r.reason}</p> : null}
+                  {r.status === "failed" && role === "staff" && r.failure && <p className="mt-1 text-red-700">{r.failure}</p>}
+                  {r.status === "awaiting_host" && (role === "host" || role === "staff") && (
+                    <form action={hostPaidRefundAction} className="mt-2 flex flex-wrap items-end gap-2">
+                      <input type="hidden" name="bookingId" value={b.id} />
+                      <input type="hidden" name="refundId" value={r.id} />
+                      <label className="block">
+                        <span className="mb-1 block text-xs font-medium">Date paid back</span>
+                        <DateInput name="paidOn" required max={today} defaultValue={today} className="rounded-md border border-zinc-300 bg-surface px-2 py-1" />
+                      </label>
+                      <button type="submit" className="rounded-md bg-brand-600 px-3 py-1.5 font-semibold text-white hover:bg-brand-hover">Mark as Paid Back</button>
+                    </form>
+                  )}
+                  {r.status === "needs_approval" && role === "staff" && (
+                    <form action={answerRefundAction} className="mt-2 flex gap-2">
+                      <input type="hidden" name="bookingId" value={b.id} />
+                      <input type="hidden" name="refundId" value={r.id} />
+                      <button type="submit" name="answer" value="approve" className="rounded-md bg-brand-600 px-3 py-1.5 font-semibold text-white hover:bg-brand-hover">Approve Refund</button>
+                      <button type="submit" name="answer" value="decline" className="rounded-md border border-zinc-300 px-3 py-1.5 font-semibold">Decline</button>
+                    </form>
+                  )}
+                  {(r.status === "failed" || r.status === "processing") && role === "staff" && (
+                    <form action={retryRefundAction} className="mt-2">
+                      <input type="hidden" name="bookingId" value={b.id} />
+                      <input type="hidden" name="refundId" value={r.id} />
+                      <button type="submit" className="rounded-md border border-zinc-300 px-3 py-1.5 font-semibold">Send Refund Again</button>
+                    </form>
+                  )}
+                </li>
+              ))}
+            </ul>
+          )}
+          {role === "staff" && refundable > 0 && (
+            <form action={staffRefundAction} className="mt-4 space-y-3 border-t border-zinc-200 pt-4">
+              <input type="hidden" name="bookingId" value={b.id} />
+              <p className="text-sm text-zinc-600">Up to {formatAud(refundable)} can still be refunded. Use this for problems on arrival, events outside anyone&apos;s control, or a re-let room.</p>
+              <label className="block">
+                <span className="mb-1 block text-sm font-medium">Amount (dollars)</span>
+                <input name="amount" type="number" min="0.01" step="0.01" max={(refundable / 100).toFixed(2)} required className={field} />
+              </label>
+              <label className="block">
+                <span className="mb-1 block text-sm font-medium">Reason (the student sees this)</span>
+                <textarea name="reason" required minLength={10} maxLength={500} rows={2} className={`${field} max-w-lg`} />
+              </label>
+              <button type="submit" className="rounded-md bg-brand-600 px-4 py-2 font-semibold text-white hover:bg-brand-hover">Refund Student</button>
+            </form>
+          )}
+        </section>
+      )}
+
       {canNotice && (
         <section id="notice" aria-labelledby="notice-title" className="mt-6 rounded-2xl border border-zinc-200 bg-surface p-6 shadow-sm">
           <h2 id="notice-title" className="mb-1 text-lg font-semibold">End the stay early</h2>
-          <p className="mb-4 text-sm text-zinc-600">The agreement needs {noticeWeeks} weeks&apos; notice. Stays end at the end of a rent week, so the earliest end date is {longDate(earliest)}. Rent after the new end date is cancelled.</p>
+          <p className="mb-4 text-sm text-zinc-600">The agreement needs {noticeWeeks} weeks&apos; notice. Stays end at the end of a rent week, so the earliest end date is {longDate(earliest)}. {b.plan === "upfront" ? "Every full week after the new end date is refunded." : "Rent after the new end date is cancelled."}</p>
           <form action={giveNoticeAction} className="space-y-3">
             <input type="hidden" name="bookingId" value={b.id} />
             <label className="block">
