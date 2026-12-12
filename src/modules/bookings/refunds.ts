@@ -13,7 +13,7 @@
 import { and, asc, desc, eq, inArray, ne, sql } from "drizzle-orm";
 import { z } from "zod";
 import type { Database } from "@/db/client";
-import { auditLog, bookingRefunds, bookings, feeInvoices, hostPayoutAccounts, ledgerEntries, listings, rentCharges } from "@/db/schema";
+import { auditLog, bookingRefunds, platformSettings, bookings, feeInvoices, hostPayoutAccounts, ledgerEntries, listings, rentCharges } from "@/db/schema";
 import type { Cents } from "@/lib/money";
 import type { Role } from "@/modules/auth/roles";
 import { hasPermission } from "@/modules/security/permissions";
@@ -461,3 +461,39 @@ export async function refundsNeedingStaff(db: Db) {
     .orderBy(asc(bookingRefunds.createdAt));
 }
 
+
+// ---- Changing the policy settings (Fees and rates) ----
+
+export const POLICY_SETTINGS = {
+  cancel_cooling_off_hours: { label: "Cooling-off period (hours after booking)", min: 0, max: 168 },
+  cancel_cooling_off_min_days: { label: "Cooling-off needs move-in at least (days away)", min: 0, max: 90 },
+  cancel_early_days: { label: "Early cancellation (days or more before move-in)", min: 1, max: 180 },
+  cancel_late_days: { label: "Late cancellation (under this many days)", min: 0, max: 60 },
+  cancel_early_keep_percent: { label: "Early: host keeps up to (percent, capped at one week)", min: 0, max: 100 },
+  cancel_mid_keep_weeks: { label: "Between early and late: host keeps (weeks of rent)", min: 0, max: 8 },
+  cancel_late_keep_weeks: { label: "Late or no-show: host keeps (weeks of rent)", min: 0, max: 8 },
+  refund_second_approval_dollars: { label: "Staff refunds above this need a second approval (dollars)", min: 0, max: 1000 },
+} as const;
+export type PolicySetting = keyof typeof POLICY_SETTINGS;
+
+export const policySettingSchema = z
+  .object({
+    key: z.enum(Object.keys(POLICY_SETTINGS) as [PolicySetting, ...PolicySetting[]]),
+    value: z.coerce.number({ error: "Enter a whole number." }).int("Enter a whole number."),
+    reason: z.string().trim().min(5, "Give a reason (at least 5 characters).").max(500),
+  })
+  .refine((v) => v.value >= POLICY_SETTINGS[v.key].min && v.value <= POLICY_SETTINGS[v.key].max, { message: "That number is outside the allowed range." });
+
+export async function policySettings(db: Db, at = new Date()) {
+  return Promise.all((Object.keys(POLICY_SETTINGS) as PolicySetting[]).map(async (key) => ({ key, ...POLICY_SETTINGS[key], value: await getPlatformSetting(db, key, at) })));
+}
+
+export async function changePolicySetting(db: Database, input: z.infer<typeof policySettingSchema> & { actorId: string }, now = new Date()) {
+  const rules = await cancelRules(db, now);
+  const next = { ...rules, ...(input.key === "cancel_early_days" ? { earlyDays: input.value } : input.key === "cancel_late_days" ? { lateDays: input.value } : {}) };
+  if (next.lateDays >= next.earlyDays) throw new RefundError("The late window must be shorter than the early window.");
+  await db.transaction(async (tx) => {
+    const [row] = await tx.insert(platformSettings).values({ key: input.key, value: input.value, effectiveFrom: now, reason: input.reason, createdBy: input.actorId }).returning({ id: platformSettings.id });
+    await tx.insert(auditLog).values({ actorUserId: input.actorId, action: "setting.changed", entityType: "platform_setting", entityId: String(row!.id), details: { key: input.key, value: input.value } });
+  });
+}

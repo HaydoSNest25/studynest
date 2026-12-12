@@ -6,7 +6,7 @@ import { resetAndMigrate } from "../../../tests/db-setup";
 import { makeOffer, signAsStudent } from "@/modules/agreements/agreements";
 import { recordRentPayment } from "@/modules/ledger/ledger";
 import { confirmReceived, savePaymentDetails, setPaymentMethod } from "./offline";
-import { answerRefund, hostCancel, hostPaidRefund, processRefunds, quoteForStudent, retryRefund, staffRefund, studentCancel, type Refunder } from "./refunds";
+import { answerRefund, cancelRules, changePolicySetting, hostCancel, hostPaidRefund, processRefunds, quoteForStudent, retryRefund, staffRefund, studentCancel, type Refunder } from "./refunds";
 
 let db: Database;
 let close: () => Promise<void>;
@@ -145,5 +145,13 @@ describe("bank transfer refunds", () => {
     await expect(hostPaidRefund(db, { id: "stu", roles: ["student"] }, out.refunds[0]!.id, "2027-01-11", now)).rejects.toThrow(/isn't there/);
     await hostPaidRefund(db, host, out.refunds[0]!.id, "2027-01-11", now);
     expect((await db.select().from(feeInvoices).where(eq(feeInvoices.id, invoice!.id)))[0]!.status).toBe("cancelled");
+  });
+});
+
+describe("policy settings", () => {
+  it("are versioned and keep the late window shorter than the early one", async () => {
+    await expect(changePolicySetting(db, { key: "cancel_late_days", value: 40, reason: "Testing order", actorId: "staff1" })).rejects.toThrow(/shorter/);
+    await changePolicySetting(db, { key: "cancel_late_keep_weeks", value: 3, reason: "Testing change", actorId: "staff1" }, new Date(Date.now() - 1000));
+    expect((await cancelRules(db)).lateKeepWeeks).toBe(3);
   });
 });
