@@ -6,7 +6,7 @@ import { resetAndMigrate } from "../../../tests/db-setup";
 import { makeOffer, signAsStudent } from "@/modules/agreements/agreements";
 import { feeInvoices, ledgerEntries as ledger } from "@/db/schema";
 import { startPayment } from "./bookings";
-import { confirmReceived, markInvoicePaid, savePaymentDetails, setPaymentMethod, studentSaysPaid } from "./offline";
+import { confirmInvoicePayment, confirmReceived, markInvoicePaid, savePaymentDetails, setPaymentMethod, startInvoicePayment, studentSaysPaid } from "./offline";
 import { answerChange, proposeFee, proposeRent, withdrawChange } from "./rates";
 import { paymentWatch } from "./watch";
 
@@ -73,6 +73,29 @@ describe("bank transfer and Centrepay", () => {
     await expect(markInvoicePaid(db, host, out.invoice!.id, "2027-01-12", now)).rejects.toThrow(/team/);
     await markInvoicePaid(db, staff, out.invoice!.id, "2027-01-10", now);
     expect((await db.select().from(feeInvoices).where(eq(feeInvoices.id, out.invoice!.id)))[0]).toMatchObject({ status: "paid", paidOn: "2027-01-10" });
+  });
+});
+
+describe("paying a fee invoice by card", () => {
+  it("only the host's own unpaid invoice, confirmed with Stripe, once", async () => {
+    const id = await book(20);
+    await setPaymentMethod(db, "stu", { bookingId: id, method: "bank_transfer" }, true, now);
+    const [c1] = await charges(id);
+    const { invoice } = await confirmReceived(db, host, c1!.id, "2027-01-10", now);
+    let paid = false;
+    const fake = {
+      create: async (input: { invoiceId: number; amountCents: number }) => ({ id: "cs_test_inv1", url: "https://checkout.stripe.test/x", paid: false, invoiceId: input.invoiceId, amountCents: input.amountCents }),
+      retrieve: async () => ({ id: "cs_test_inv1", url: null, paid, invoiceId: invoice!.id, amountCents: invoice!.amountCents }),
+    };
+    await expect(startInvoicePayment(db, fake, "other", invoice!.id, "https://x", now)).rejects.toThrow(/isn't one of yours/);
+    expect(await startInvoicePayment(db, fake, "host1", invoice!.id, "https://x", now)).toBe("https://checkout.stripe.test/x");
+    await expect(confirmInvoicePayment(db, fake, invoice!.id, "cs_test_other", now)).rejects.toThrow(/doesn't match/);
+    expect((await confirmInvoicePayment(db, fake, invoice!.id, "cs_test_inv1", now)).paid).toBe(false);
+    paid = true;
+    expect((await confirmInvoicePayment(db, fake, invoice!.id, "cs_test_inv1", now)).paid).toBe(true);
+    expect((await confirmInvoicePayment(db, fake, invoice!.id, "cs_test_inv1", now)).paid).toBe(true);
+    expect((await db.select().from(feeInvoices).where(eq(feeInvoices.id, invoice!.id)))[0]).toMatchObject({ status: "paid", paidOn: "2027-01-10" });
+    await expect(startInvoicePayment(db, fake, "host1", invoice!.id, "https://x", now)).rejects.toThrow(/already paid/);
   });
 });
 

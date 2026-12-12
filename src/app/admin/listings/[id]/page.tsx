@@ -141,14 +141,14 @@ async function Detail({ params, searchParams }: PageProps<"/admin/listings/[id]"
           </p>
           <form action={finishSpotCheckAction} className="mb-4">
             <input type="hidden" name="id" value={l.id} />
-            <button className="rounded-md bg-brand-600 px-4 py-2 text-sm font-medium text-white hover:bg-brand-hover">All good, spot check done</button>
+            <button className="rounded-md bg-brand-600 px-4 py-2 text-sm font-medium text-white hover:bg-brand-hover">All Good, Spot Check Done</button>
           </form>
           <form action={spotCheckChangesAction}>
             <input type="hidden" name="id" value={l.id} />
             <label className="mb-2 block text-sm font-medium">Or take it off search and ask the host for changes
               <textarea name="note" rows={3} maxLength={2000} required minLength={5} className="block w-full rounded-md border border-zinc-300 px-3 py-2 text-base" />
             </label>
-            <button className="rounded-md px-4 py-2 text-sm font-medium text-red-700 ring-1 ring-red-300 hover:bg-red-50">Take off search and ask for changes</button>
+            <button className="rounded-md px-4 py-2 text-sm font-medium text-red-700 ring-1 ring-red-300 hover:bg-red-50">Take Off Search and Ask for Changes</button>
           </form>
         </section>
       )}
@@ -173,8 +173,8 @@ async function Detail({ params, searchParams }: PageProps<"/admin/listings/[id]"
           </label>
           <div className="flex flex-wrap gap-2">
             <button name="decision" value="approve" className="rounded-md bg-brand-600 px-4 py-2 text-sm font-medium text-white hover:bg-brand-hover">Approve</button>
-            <button name="decision" value="request_changes" className="rounded-md px-4 py-2 text-sm font-medium text-brand-700 ring-1 ring-brand-200 hover:bg-brand-50">Ask for changes</button>
-            <button name="decision" value="reject" className="rounded-md px-4 py-2 text-sm font-medium text-red-700 ring-1 ring-red-300 hover:bg-red-50">Don&apos;t approve</button>
+            <button name="decision" value="request_changes" className="rounded-md px-4 py-2 text-sm font-medium text-brand-700 ring-1 ring-brand-200 hover:bg-brand-50">Ask for Changes</button>
+            <button name="decision" value="reject" className="rounded-md px-4 py-2 text-sm font-medium text-red-700 ring-1 ring-red-300 hover:bg-red-50">Don&apos;t Approve</button>
           </div>
         </form>
       )}

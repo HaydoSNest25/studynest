@@ -2,7 +2,7 @@
 // Name, email and password forms on the account page (D-032).
 import { useActionState } from "react";
 import { Alert, Button, Field } from "@/components/form";
-import { cancelDeletionAction, changeEmailAction, changeNameAction, changePasswordAction, requestDeletionAction, type AccountState } from "./actions";
+import { saveBillingAction, cancelDeletionAction, changeEmailAction, changeNameAction, changePasswordAction, requestDeletionAction, type AccountState } from "./actions";
 
 function Outcome({ state }: { state: AccountState }) {
   if (state?.error) return <Alert>{state.error}</Alert>;
@@ -41,7 +41,7 @@ export function NameForm({ name, locked }: { name: string; locked: boolean }) {
       <form action={action} key={state?.attempt}>
         <Outcome state={state} />
         <Field label="Full name" name="name" autoComplete="name" defaultValue={name} required maxLength={100} />
-        <Button type="submit" disabled={pending}>{pending ? "Saving…" : "Save name"}</Button>
+        <Button type="submit" disabled={pending}>{pending ? "Saving…" : "Save Name"}</Button>
       </form>
     </Section>
   );
@@ -58,7 +58,7 @@ export function EmailForm({ email }: { email: string }) {
             <p className="mb-3 text-sm text-zinc-600">For your safety we first email your current address to approve the change, then the new one to confirm it.</p>
             <Field label="New email" name="email" type="email" autoComplete="email" required />
             <Field label="Your password" name="password" type="password" autoComplete="current-password" required />
-            <Button type="submit" disabled={pending}>{pending ? "Sending…" : "Change email"}</Button>
+            <Button type="submit" disabled={pending}>{pending ? "Sending…" : "Change Email"}</Button>
           </>
         )}
       </form>
@@ -75,7 +75,7 @@ export function PasswordForm() {
         <Field label="Current password" name="currentPassword" type="password" autoComplete="current-password" required />
         <Field label="New password" name="newPassword" type="password" autoComplete="new-password" required minLength={12} maxLength={128} hint="At least 12 characters. A short sentence is easy to remember." />
         <Field label="New password again" name="confirmPassword" type="password" autoComplete="new-password" required minLength={12} maxLength={128} />
-        <Button type="submit" disabled={pending}>{pending ? "Changing…" : "Change password"}</Button>
+        <Button type="submit" disabled={pending}>{pending ? "Changing…" : "Change Password"}</Button>
       </form>
     </Section>
   );
@@ -90,7 +90,7 @@ export function DeleteAccount({ requestedOn }: { requestedOn: string | null }) {
         <Outcome state={asked ?? cancelled} />
         <p className="mb-3 text-sm text-zinc-600">You asked for your account to be deleted on {requestedOn}. Our team will do it within 30 days of that date and email you.</p>
         <button type="submit" disabled={cancelling} className="rounded-full px-5 py-2.5 text-sm font-semibold text-brand-700 ring-1 ring-brand-200 hover:bg-brand-50 disabled:opacity-50">
-          {cancelling ? "Cancelling…" : "Cancel and keep my account"}
+          {cancelling ? "Cancelling…" : "Cancel and Keep My Account"}
         </button>
       </form>
     );
@@ -117,10 +117,28 @@ export function DeleteAccount({ requestedOn }: { requestedOn: string | null }) {
             <span>I understand my account can&apos;t be brought back once it&apos;s deleted.</span>
           </label>
           <button type="submit" disabled={asking} className="rounded-full bg-red-700 px-5 py-2.5 text-sm font-semibold text-white hover:bg-red-800 disabled:opacity-50">
-            {asking ? "Sending…" : "Ask to delete my account"}
+            {asking ? "Sending…" : "Ask to Delete My Account"}
           </button>
         </form>
       </details>
     </>
+  );
+}
+
+/** Name, ABN and address printed on receipts and invoices (D-062). */
+export function BillingForm({ legalName, address, abnText }: { legalName: string | null; address: string | null; abnText: string | null }) {
+  const [state, action, pending] = useActionState(saveBillingAction, null);
+  const summary = [legalName, abnText && `ABN ${abnText}`].filter(Boolean).join(" · ") || "Not set. Receipts show your account name.";
+  return (
+    <Section title="Invoice details" summary={summary} open={Boolean(state)}>
+      <form action={action} key={state?.attempt}>
+        <Outcome state={state} />
+        <p className="mb-3 text-sm text-zinc-600">Optional. Add these if you host as a business or an organisation, or your accountant needs them. They print on every new receipt and invoice.</p>
+        <Field label="Name on invoices (business or legal name)" name="legalName" autoComplete="organization" defaultValue={legalName ?? ""} maxLength={120} />
+        <Field label="ABN" name="abn" inputMode="numeric" defaultValue={abnText ?? ""} maxLength={14} hint="11 digits. We check it with the ATO formula." />
+        <Field label="Billing address" name="address" autoComplete="street-address" defaultValue={address ?? ""} maxLength={200} hint="Shown only on your own documents." />
+        <Button type="submit" disabled={pending}>{pending ? "Saving…" : "Save Invoice Details"}</Button>
+      </form>
+    </Section>
   );
 }

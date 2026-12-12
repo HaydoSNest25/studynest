@@ -79,8 +79,8 @@ export default function HowItWorksPage() {
           </Card>
         </div>
         <div className="mt-12 flex flex-col gap-3 sm:flex-row">
-          <ButtonLink href="/hosts">For hosts</ButtonLink>
-          <ButtonLink href="/students" variant="secondary">For students</ButtonLink>
+          <ButtonLink href="/hosts">For Hosts</ButtonLink>
+          <ButtonLink href="/students" variant="secondary">For Students</ButtonLink>
         </div>
       </Section>
     </>

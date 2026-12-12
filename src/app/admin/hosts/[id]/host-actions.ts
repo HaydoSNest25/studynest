@@ -2,6 +2,8 @@
 import { redirect } from "next/navigation";
 import { z } from "zod";
 import { getDb } from "@/db";
+import { eq } from "drizzle-orm";
+import { auditLog, hostProfiles } from "@/db/schema";
 import { requireStaff } from "@/modules/auth/server";
 import { HostPhotoError, reviewHostPhoto } from "@/modules/hosts/host-photo";
 import { photoStore } from "@/modules/photos/store";
@@ -124,4 +126,21 @@ export async function decideProof(form: FormData) {
     throw error;
   }
   back(userId, { ok: parsed.data.decision === "accept" ? "Document accepted and the file deleted." : "Marked not accepted and the file deleted. The host will see your note." });
+}
+
+/** A room limit for one host (organisations, once their registration is checked). Blank: platform limit. */
+export async function setRoomLimit(form: FormData) {
+  const me = await requireStaff("hosts");
+  const userId = String(form.get("userId") ?? "");
+  const raw = String(form.get("roomLimit") ?? "").trim();
+  const parsed = z.union([z.literal("").transform(() => null), z.coerce.number().int().min(1).max(2000)]).safeParse(raw);
+  if (!parsed.success) back(userId, { error: "Enter a whole number from 1 to 2000, or leave it blank." });
+  const reason = String(form.get("reason") ?? "").trim().slice(0, 300);
+  if (parsed.data !== null && reason.length < 5) back(userId, { error: "Say why, for example the boarding house registration number you checked." });
+  const db = getDb();
+  await db.transaction(async (tx) => {
+    await tx.update(hostProfiles).set({ roomLimit: parsed.data, updatedAt: new Date() }).where(eq(hostProfiles.userId, userId));
+    await tx.insert(auditLog).values({ actorUserId: me.id, action: "host.room_limit_set", entityType: "user", entityId: userId, details: { roomLimit: parsed.data, reason } });
+  });
+  back(userId, { ok: parsed.data === null ? "Room limit back to the platform setting." : `Room limit set to ${parsed.data}.` });
 }

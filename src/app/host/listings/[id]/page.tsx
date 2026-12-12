@@ -1,3 +1,4 @@
+import { roomLimitFor } from "@/modules/listings/listings";
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { Suspense } from "react";
@@ -9,7 +10,6 @@ import { feeOn } from "@/modules/host-earnings/calculator";
 import { currentFeeRates } from "@/modules/host-earnings/fee-rates";
 import {
   getHostListing,
-  getPlatformSetting,
   HOST_EDITABLE,
   missingAnswers,
   reconfirmDueDate,
@@ -63,7 +63,7 @@ async function Content({ params, searchParams }: PageProps<"/host/listings/[id]"
   const photosReady = photoStore() !== null;
   const missing = missingAnswers(l, photos.length);
   const canSend = (l.status === "draft" || l.status === "changes_requested") && missing.length === 0;
-  const [rates, maxPlaces] = await Promise.all([currentFeeRates(), getPlatformSetting(db, "max_student_rooms_per_host")]);
+  const [rates, maxPlaces] = await Promise.all([currentFeeRates(), roomLimitFor(db, me.id)]);
   const check = reconfirmState(l);
   const mapsKey = mapsBrowserKey();
   const live = l.status === "approved" || l.status === "paused";
@@ -141,7 +141,7 @@ async function Content({ params, searchParams }: PageProps<"/host/listings/[id]"
           <form action={confirmListingDetails}>
             <input type="hidden" name="id" value={l.id} />
             <button type="submit" className="rounded-full bg-brand-600 px-5 py-2.5 text-sm font-semibold text-white hover:bg-brand-hover">
-              Everything is still correct
+              Everything Is Still Correct
             </button>
           </form>
         </div>
@@ -166,7 +166,7 @@ async function Content({ params, searchParams }: PageProps<"/host/listings/[id]"
           <form action={sendListing} className="mt-4">
             <input type="hidden" name="id" value={l.id} />
             <button type="submit" disabled={!canSend} className="rounded-full bg-brand-600 px-6 py-3 font-semibold text-white hover:bg-brand-hover disabled:cursor-not-allowed disabled:opacity-50">
-              Send for review
+              Send for Review
             </button>
             {missing.length > 0 && <p className="mt-2 text-sm text-zinc-600">Still to answer: {missing.join(", ")}.</p>}
           </form>
@@ -177,7 +177,7 @@ async function Content({ params, searchParams }: PageProps<"/host/listings/[id]"
               <input type="hidden" name="id" value={l.id} />
               <input type="hidden" name="paused" value={l.status === "approved" ? "true" : "false"} />
               <button type="submit" className={quiet}>
-                {l.status === "approved" ? "Pause listing" : "Resume listing"}
+                {l.status === "approved" ? "Pause Listing" : "Resume Listing"}
               </button>
             </form>
           )}
@@ -203,6 +203,7 @@ async function Content({ params, searchParams }: PageProps<"/host/listings/[id]"
           {featureUntil && <p className="mb-4 rounded-lg bg-amber-50 px-3 py-2 text-sm text-amber-900">Featured until {day(featureUntil)}. Buying more adds to the end.</p>}
           {typeof query.featureError === "string" && <p role="alert" className="mb-4 text-sm text-red-700">{query.featureError}</p>}
           {query.featured === "cancelled" && <p className="mb-4 text-sm text-zinc-600">No payment was taken.</p>}
+          {query.featured === "paid" && <p className="mb-4 rounded-lg bg-brand-50 p-3 text-sm font-medium text-brand-800">Paid with your saved card. Your room is featured now. The receipt is in Payments.</p>}
           {featureLive ? (
             <form action={featureRoomAction} className="flex flex-wrap items-end gap-3">
               <input type="hidden" name="listingId" value={l.id} />
@@ -215,7 +216,7 @@ async function Content({ params, searchParams }: PageProps<"/host/listings/[id]"
                   </label>
                 ))}
               </fieldset>
-              <button type="submit" className="rounded-full bg-brand-600 px-5 py-2.5 text-sm font-semibold text-white hover:bg-brand-hover">Pay and feature</button>
+              <button type="submit" className="rounded-full bg-brand-600 px-5 py-2.5 text-sm font-semibold text-white hover:bg-brand-hover">Pay and Feature</button>
             </form>
           ) : (
             <p className="text-sm text-zinc-600">Only rooms that are live in search can be featured.</p>
@@ -244,7 +245,7 @@ async function Content({ params, searchParams }: PageProps<"/host/listings/[id]"
                       <form action={coverListingPhoto}>
                         <input type="hidden" name="id" value={l.id} />
                         <input type="hidden" name="photoId" value={p.id} />
-                        <button type="submit" className="text-brand-700 underline">Make cover<span className="sr-only"> (photo {i + 1})</span></button>
+                        <button type="submit" className="text-brand-700 underline">Make Cover<span className="sr-only"> (photo {i + 1})</span></button>
                       </form>
                     )}
                     <form action={deleteListingPhoto}>
@@ -305,7 +306,7 @@ async function Content({ params, searchParams }: PageProps<"/host/listings/[id]"
           <input type="hidden" name="id" value={l.id} />
           <p className="mb-3 text-sm text-zinc-600">Students won&apos;t see it, and it frees up its student places. This can&apos;t be undone from here.</p>
           <button type="submit" className="rounded-md px-4 py-2 text-sm font-medium text-red-700 ring-1 ring-red-300 hover:bg-red-50">
-            Yes, remove it
+            Yes, Remove It
           </button>
         </form>
       </details>

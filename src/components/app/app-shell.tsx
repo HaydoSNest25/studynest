@@ -11,6 +11,7 @@ import { SiteFooter } from "../site-footer";
 import { Container } from "../ui";
 import { Icon, type IconName } from "./icons";
 import { NavLink } from "./nav-link";
+import { MenuDetails } from "./menu-details";
 
 type Item = { href: string; label: string; icon: IconName; exact?: boolean; badge?: number; menu?: boolean };
 
@@ -31,17 +32,17 @@ async function navItems(): Promise<{ items: Item[]; name: string } | null> {
   if (user.roles.includes("student")) {
     const unread = user.roles.includes("host") ? 0 : await unreadCount(getDb(), user.id).catch(() => 0);
     items.push(
-      { href: "/rooms", label: "Find a room", icon: "search" },
+      { href: "/rooms", label: "Find a Room", icon: "search" },
       { href: "/student/saved", label: "Saved", icon: "heart" },
       { href: "/student/applications", label: "Applications", icon: "receipt" },
       { href: "/student/bookings", label: "Bookings", icon: "bed" },
       ...(user.roles.includes("host") ? [] : [{ href: "/student/messages", label: "Messages", icon: "message" as const, badge: unread }]),
-      { href: "/student", label: "My profile", icon: "user", exact: true, menu: true },
+      { href: "/student", label: "My Profile", icon: "user", exact: true, menu: true },
     );
   }
   if (user.roles.includes("staff") || user.roles.includes("admin")) items.push({ href: "/admin", label: "Admin", icon: "grid", menu: true });
-  items.push({ href: "/account", label: "Account and security", icon: "key", menu: true });
-  items.push({ href: "/support", label: "Help and support", icon: "heart", menu: true });
+  items.push({ href: "/account", label: "Account and Security", icon: "key", menu: true });
+  items.push({ href: "/support", label: "Help and Support", icon: "heart", menu: true });
   return { items, name: user.name };
 }
 
@@ -63,13 +64,13 @@ async function Nav() {
   const nav = await navItems();
   if (!nav) {
     return (
-      <Link href="/sign-in" className="text-[15px] font-medium text-brand-700">Sign in</Link>
+      <Link href="/sign-in" className="text-[15px] font-medium text-brand-700">Sign In</Link>
     );
   }
   return (
     <>
-      <div className="hidden items-center gap-2 xl:flex">
-        <nav aria-label="Your StudyNest" className="flex items-center gap-1">
+      <div className="hidden flex-1 items-center gap-2 xl:flex">
+        <nav aria-label="Your StudyNest" className="mx-auto flex items-center gap-1">
           {nav.items.filter((i) => !i.menu).map((i) => (
             <NavLink key={i.href} href={i.href} exact={i.exact}>
               <Icon name={i.icon} className="size-[18px]" />
@@ -79,7 +80,7 @@ async function Nav() {
           ))}
         </nav>
         {/* Account things sit behind your initials, so the bar never gets crowded. */}
-        <details className="group relative">
+        <MenuDetails className="group relative">
           <summary className="flex cursor-pointer list-none items-center gap-2 rounded-full py-1 pl-1 pr-3 text-sm font-semibold text-zinc-800 ring-1 ring-zinc-200 hover:bg-zinc-50 [&::-webkit-details-marker]:hidden">
             <span aria-hidden className="flex size-8 items-center justify-center rounded-full bg-brand-600 text-sm font-semibold text-white">{initialsOf(nav.name)}</span>
             <span className="max-w-32 truncate">{nav.name.split(/\s+/)[0]}</span>
@@ -94,9 +95,9 @@ async function Nav() {
             ))}
             <div className="mt-1 border-t border-zinc-200 pt-1"><QuickSignOut /></div>
           </nav>
-        </details>
+        </MenuDetails>
       </div>
-      <details className="group xl:hidden">
+      <MenuDetails className="group ml-auto xl:hidden">
         <summary className="flex cursor-pointer list-none items-center gap-2 rounded-full px-3 py-2 font-medium text-brand-700 ring-1 ring-brand-200 [&::-webkit-details-marker]:hidden">
           Menu
           <Badge n={nav.items.reduce((n, i) => n + (i.badge ?? 0), 0)} />
@@ -113,7 +114,7 @@ async function Nav() {
             <div className="border-t border-zinc-200 pt-1"><QuickSignOut className="py-3" /></div>
           </Container>
         </nav>
-      </details>
+      </MenuDetails>
     </>
   );
 }
@@ -141,7 +142,7 @@ export function AppShell({ children, width = "max-w-4xl" }: { children: ReactNod
 }
 
 /** Page title block used on every signed-in page. */
-export function PageHeader({ title, intro, children }: { title: string; intro?: ReactNode; children?: ReactNode }) {
+export function PageHeader({ title, intro, children }: { title: ReactNode; intro?: ReactNode; children?: ReactNode }) {
   return (
     <div className="mb-8 flex flex-wrap items-end justify-between gap-4">
       <div>

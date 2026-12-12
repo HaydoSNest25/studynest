@@ -36,7 +36,7 @@ export function SignInForm() {
       <Field label="Email" name="email" type="email" autoComplete="email" required />
       <Field label="Password" name="password" type="password" autoComplete="current-password" required />
       <Button type="submit" disabled={pending}>
-        {pending ? "Signing in…" : "Sign in"}
+        {pending ? "Signing In…" : "Sign In"}
       </Button>
     </form>
   );

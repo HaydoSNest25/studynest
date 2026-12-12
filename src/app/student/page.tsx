@@ -1,4 +1,5 @@
 import { referencesForStudent } from "@/modules/stays/references";
+import { Greeting } from "@/components/app/greeting";
 import Link from "next/link";
 import { Suspense } from "react";
 import { PageHeader, Panel } from "@/components/app/app-shell";
@@ -73,7 +74,7 @@ async function Overview({ searchParams }: PageProps<"/student">) {
   return (
     <>
       <PageHeader
-        title={`Hi ${first}`}
+        title={<Greeting name={first} />}
         intro={
           state.complete
             ? "Your profile is complete. Hosts will see it when you apply for a room."
@@ -83,11 +84,11 @@ async function Overview({ searchParams }: PageProps<"/student">) {
       <div className="mb-6 flex flex-wrap gap-3">
         <Link href="/rooms" className="inline-flex items-center gap-2 rounded-full bg-brand-600 px-5 py-2.5 font-semibold text-white shadow-sm hover:bg-brand-hover">
           <Icon name="search" className="size-5" />
-          {state.complete ? "Find rooms that match you" : "Browse rooms"}
+          {state.complete ? "Find Rooms That Match You" : "Browse Rooms"}
         </Link>
         <Link href="/student/saved" className="inline-flex items-center gap-2 rounded-full px-5 py-2.5 font-semibold text-brand-700 ring-1 ring-brand-200 hover:bg-brand-50">
           <Icon name="heart" className="size-5" />
-          Saved rooms
+          Saved Rooms
         </Link>
       </div>
       <Journey id="student" doneTitle="All done. Enjoy your stay." steps={journey} next={(k) => STUDENT_NEXT[k]} />
@@ -128,7 +129,7 @@ async function Overview({ searchParams }: PageProps<"/student">) {
           </p>
           {(verified.state !== "verified" || verified.renewSoon) && (
             <Link href="/student/verify" className="rounded-full px-4 py-2 text-sm font-semibold text-brand-700 ring-1 ring-brand-200 hover:bg-brand-50">
-              {docWaiting ? "See details" : verified.state === "verified" ? "Confirm again" : "Verify now"}
+              {docWaiting ? "See Details" : verified.state === "verified" ? "Confirm Again" : "Verify Now"}
             </Link>
           )}
         </div>
@@ -142,27 +143,36 @@ async function Overview({ searchParams }: PageProps<"/student">) {
               : "Optional. Our team checks your proof of income, then deletes it. Hosts see only “Rent covered” or “Rent is a stretch”."}
           </p>
           <Link href="/student/income" className="rounded-full px-4 py-2 text-sm font-semibold text-brand-700 ring-1 ring-brand-200 hover:bg-brand-50">
-            {assessment ? "See details" : "Add proof of income"}
+            {assessment ? "See Details" : "Add Proof of Income"}
           </Link>
         </div>
       </Panel>
 
-      <Panel className="mb-6" title={<>Your profile <span className="font-normal text-zinc-500">({done} of {STUDENT_SECTIONS.length} done)</span></>}>
-        <StepProgress done={done} total={STUDENT_SECTIONS.length} />
-        <ol className="grid gap-3 sm:grid-cols-2">
-          {STUDENT_SECTIONS.map((section) => (
-            <li key={section}>
-              <StepCard
-                href={`/student/${section}`}
-                title={STUDENT_SECTION_INFO[section].title}
-                summary={STUDENT_SECTION_INFO[section].summary}
-                done={state.sections[section]}
-                icon={STUDENT_SECTION_ICONS[section]}
-              />
-            </li>
-          ))}
-        </ol>
-      </Panel>
+      {/* Folds away once complete, like the host's details card (Hayden, 12 Dec). */}
+      <details open={done < STUDENT_SECTIONS.length} className="group mb-6 rounded-2xl border border-zinc-200 bg-surface shadow-sm">
+        <summary className="flex cursor-pointer list-none items-center justify-between gap-3 p-5 sm:p-6 [&::-webkit-details-marker]:hidden">
+          <span className="text-lg font-semibold">
+            Your profile <span className="font-normal text-zinc-500">({done} of {STUDENT_SECTIONS.length} done)</span>
+          </span>
+          <Icon name="chevron" className="size-5 text-zinc-400 transition group-open:rotate-90" />
+        </summary>
+        <div className="px-5 pb-5 sm:px-6 sm:pb-6">
+          <StepProgress done={done} total={STUDENT_SECTIONS.length} />
+          <ol className="grid gap-3 sm:grid-cols-2">
+            {STUDENT_SECTIONS.map((section) => (
+              <li key={section}>
+                <StepCard
+                  href={`/student/${section}`}
+                  title={STUDENT_SECTION_INFO[section].title}
+                  summary={STUDENT_SECTION_INFO[section].summary}
+                  done={state.sections[section]}
+                  icon={STUDENT_SECTION_ICONS[section]}
+                />
+              </li>
+            ))}
+          </ol>
+        </div>
+      </details>
 
       {(refs.length > 0 || stays.some((x) => x.b.status === "completed")) && (
         <Panel className="mb-6" title="Reference letters" icon="file">
@@ -171,7 +181,7 @@ async function Overview({ searchParams }: PageProps<"/student">) {
               {refs.length > 0 ? `You have ${refs.length} reference letter${refs.length === 1 ? "" : "s"} from past hosts. Hosts you apply to see them automatically.` : "After a stay ends, ask your host for a reference from the booking page."}
             </p>
             <Link href="/student/references" className="rounded-full px-4 py-2 text-sm font-semibold text-brand-700 ring-1 ring-brand-200 hover:bg-brand-50">
-              {refs.length > 0 ? "See and share" : "About references"}
+              {refs.length > 0 ? "See and Share" : "About References"}
             </Link>
           </div>
         </Panel>
@@ -195,7 +205,7 @@ async function Overview({ searchParams }: PageProps<"/student">) {
                   <ProfilePhotoUploader hasPhoto={Boolean(photoKey)} upload={uploadStudentPhoto} />
                   {photoKey && (
                     <form action={deleteStudentPhoto}>
-                      <button type="submit" className="text-sm font-medium text-red-700 hover:underline">Remove photo</button>
+                      <button type="submit" className="text-sm font-medium text-red-700 hover:underline">Remove Photo</button>
                     </form>
                   )}
                 </div>
@@ -246,7 +256,7 @@ async function StudentDeals() {
         <p className="text-zinc-700">
           {deals.length} offer{deals.length === 1 ? "" : "s"} from partners for moving, insurance, internet and more. Some are affiliate links, so StudyNest may be paid if you sign up.
         </p>
-        <Link href="/deals" className="rounded-full px-4 py-2 text-sm font-semibold text-brand-700 ring-1 ring-brand-200 hover:bg-brand-50">See deals</Link>
+        <Link href="/deals" className="rounded-full px-4 py-2 text-sm font-semibold text-brand-700 ring-1 ring-brand-200 hover:bg-brand-50">See Deals</Link>
       </div>
     </Panel>
   );

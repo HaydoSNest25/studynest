@@ -10,7 +10,7 @@ test("a host fills in their details, staff check ID and approve them", async ({ 
   const hostEmail = await signUpConfirmed(page, sql, "Robin Host", "a host with a room");
   await signIn(page, hostEmail);
   await expect(page).toHaveURL(/\/account$/);
-  await page.getByRole("link", { name: /Your hosting/ }).click();
+  await page.getByRole("link", { name: /Your hosting/i }).click();
   await expect(page.getByText("Not sent yet")).toBeVisible();
   await expect(page.getByRole("button", { name: "Send my details for review" })).toBeDisabled();
 
@@ -74,7 +74,7 @@ test("a host fills in their details, staff check ID and approve them", async ({ 
   await page.getByRole("button", { name: "Send my details for review" }).click();
   await expect(page.getByText("Your details have been sent")).toBeVisible();
   await expect(page.getByText("With our team")).toBeVisible();
-  await expect(page.getByRole("link", { name: /Edit/ })).toHaveCount(0);
+  await expect(page.getByRole("link", { name: /Edit/i })).toHaveCount(0);
 
   // --- Staff member, in a separate browser session ---
   const staffContext = await browser.newContext();
@@ -86,7 +86,7 @@ test("a host fills in their details, staff check ID and approve them", async ({ 
   await signIn(staff, staffEmail);
   await setUpAuthenticator(staff);
   await staff.goto("/admin/hosts?status=submitted");
-  await staff.getByRole("link", { name: /Robin Host/ }).click();
+  await staff.getByRole("link", { name: /Robin Host/i }).click();
   await expect(staff.getByText("We are a retired couple")).toBeVisible();
   await expect(staff.getByRole("button", { name: "Approve" })).toBeDisabled();
 
@@ -100,7 +100,7 @@ test("a host fills in their details, staff check ID and approve them", async ({ 
   // Still can't approve: the documents haven't been checked.
   await expect(staff.getByRole("button", { name: "Approve" })).toBeDisabled();
   await expect(staff.getByText("Accept the host's documents before approving.")).toBeVisible();
-  const docLink = staff.getByRole("link", { name: /Open document \(PDF/ });
+  const docLink = staff.getByRole("link", { name: /Open document \(PDF/i });
   const docUrl = await docLink.getAttribute("href");
   const doc = await staff.request.get(docUrl!);
   expect(doc.status()).toBe(200);

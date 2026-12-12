@@ -65,7 +65,7 @@ async function List({ searchParams }: PageProps<"/admin/deletions">) {
                     <label className="flex items-center gap-2 text-sm">
                       <input type="checkbox" name="confirm" required className="size-4" /> I understand this can&apos;t be undone
                     </label>
-                    <button type="submit" className="rounded-md bg-red-700 px-4 py-2 text-sm font-semibold text-white hover:bg-red-800">Delete account</button>
+                    <button type="submit" className="rounded-md bg-red-700 px-4 py-2 text-sm font-semibold text-white hover:bg-red-800">Delete Account</button>
                   </form>
                 )}
                 <details className="mt-3">
@@ -76,7 +76,7 @@ async function List({ searchParams }: PageProps<"/admin/deletions">) {
                       <span className="mb-1 block font-medium">What they need to know</span>
                       <textarea name="note" required minLength={10} maxLength={1000} rows={2} className="block w-96 max-w-full rounded-md border border-zinc-300 bg-surface px-3 py-2" />
                     </label>
-                    <button type="submit" className="rounded-md border border-zinc-300 px-3 py-2 text-sm font-semibold hover:bg-zinc-50">Send and close request</button>
+                    <button type="submit" className="rounded-md border border-zinc-300 px-3 py-2 text-sm font-semibold hover:bg-zinc-50">Send and Close Request</button>
                   </form>
                 </details>
               </li>

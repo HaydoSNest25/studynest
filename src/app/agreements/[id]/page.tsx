@@ -112,7 +112,7 @@ async function AgreementView({ params, searchParams }: PageProps<"/agreements/[i
         <section className="mt-6 flex flex-wrap items-center justify-between gap-3 rounded-2xl border border-zinc-200 bg-surface p-5 shadow-sm print:hidden">
           <p>{role === "student" ? "Next, pay the first rent to confirm your booking." : "See the booking and its rent payments."}</p>
           <Link href={`/bookings/${booking.id}`} className="rounded-md bg-brand-600 px-4 py-2 font-semibold text-white hover:bg-brand-hover">
-            {role === "student" ? "Go to your booking" : "Open the booking"}
+            {role === "student" ? "Go to Your Booking" : "Open the Booking"}
           </Link>
         </section>
       )}
@@ -141,11 +141,11 @@ async function AgreementView({ params, searchParams }: PageProps<"/agreements/[i
               <input type="checkbox" name="consent" required className="mt-1" />
               <span>{CONSENT_TEXT}</span>
             </label>
-            <button type="submit" className="rounded-md bg-brand-600 px-5 py-2.5 font-semibold text-white hover:bg-brand-hover">Sign and accept the room</button>
+            <button type="submit" className="rounded-md bg-brand-600 px-5 py-2.5 font-semibold text-white hover:bg-brand-hover">Sign and Accept the Room</button>
           </form>
           <form action={declineAction} className="mt-4">
             <input type="hidden" name="agreementId" value={ag.id} />
-            <button type="submit" className="text-sm font-medium text-red-700 underline">Decline this offer</button>
+            <button type="submit" className="text-sm font-medium text-red-700 underline">Decline This Offer</button>
           </form>
         </section>
       )}
@@ -153,7 +153,7 @@ async function AgreementView({ params, searchParams }: PageProps<"/agreements/[i
       {role === "host" && ag.status === "offered" && (
         <form action={withdrawOfferAction} className="mt-6 print:hidden">
           <input type="hidden" name="agreementId" value={ag.id} />
-          <button type="submit" className="rounded-md px-4 py-2 text-sm font-medium text-red-700 ring-1 ring-inset ring-red-300 hover:bg-red-50">Withdraw this offer</button>
+          <button type="submit" className="rounded-md px-4 py-2 text-sm font-medium text-red-700 ring-1 ring-inset ring-red-300 hover:bg-red-50">Withdraw This Offer</button>
         </form>
       )}
     </>

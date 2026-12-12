@@ -35,7 +35,7 @@ test("a visitor reads the site in another language and switches back", async ({ 
   await expect(nav.getByRole("link", { name: "AR·Become a host" })).toBeVisible();
 
   await page.getByRole("button", { name: "Show in English" }).click();
-  await expect(nav.getByRole("link", { name: "Become a host", exact: true })).toBeVisible();
+  await expect(nav.getByRole("link", { name: "Become a Host", exact: true })).toBeVisible();
   await expect(page.locator("html")).toHaveAttribute("dir", "ltr");
   await expect(page.locator("html")).toHaveAttribute("lang", "en-AU");
   await expect(page.getByRole("note")).toHaveCount(0);

@@ -12,6 +12,7 @@ import { auditLog, users } from "@/db/schema";
 import { eq } from "drizzle-orm";
 import { emailSender, teamNotifier } from "@/modules/email/server";
 import { cancelDeletion, DeletionError, requestDeletion } from "@/modules/accounts/deletion";
+import { billingSchema, saveBillingDetails } from "@/modules/billing/billing";
 import { accountChangedEmail, deletionRequestedEmail, teamDeletionEmail } from "@/modules/email/templates";
 
 export type AccountState = { error?: string; ok?: string; attempt: number } | null;
@@ -125,4 +126,13 @@ export async function setRemindersAction(form: FormData) {
   const on = form.get("on") === "yes";
   await getDb().update(users).set({ emailReminders: on, updatedAt: new Date() }).where(eq(users.id, me.id));
   revalidatePath("/account");
+}
+
+export async function saveBillingAction(previous: AccountState, form: FormData): Promise<AccountState> {
+  const me = await requireUser();
+  const parsed = billingSchema.safeParse({ legalName: str(form, "legalName"), abn: str(form, "abn"), address: str(form, "address") });
+  if (!parsed.success) return { error: parsed.error.issues[0]?.message ?? "Check the details and try again.", attempt: next(previous) };
+  await saveBillingDetails(getDb(), me.id, parsed.data);
+  revalidatePath("/account");
+  return { ok: "Invoice details saved. New receipts and invoices will show them.", attempt: next(previous) };
 }

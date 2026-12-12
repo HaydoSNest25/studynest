@@ -188,7 +188,7 @@ export function LiveThread({
                         <input name="reason" required minLength={5} maxLength={1000} placeholder="What's wrong?" className="rounded-md border border-zinc-300 bg-surface px-3 py-1.5 text-sm" />
                       </label>
                       <button type="submit" className="rounded-md px-3 py-1.5 text-sm font-medium text-red-700 ring-1 ring-red-300 hover:bg-red-50">
-                        Report message
+                        Report Message
                       </button>
                     </form>
                   </details>

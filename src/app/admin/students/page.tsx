@@ -75,8 +75,8 @@ async function Students({ searchParams }: PageProps<"/admin/students">) {
                       <label className="min-w-56 flex-1">Note to the student (needed if not accepted; no numbers)
                         <input name="note" maxLength={300} className={input} />
                       </label>
-                      <button name="decision" value="accept" className="rounded-md bg-brand-600 px-3 py-1.5 text-sm font-medium text-white hover:bg-brand-hover">Verify student</button>
-                      <button name="decision" value="reject" className="rounded-md px-3 py-1.5 text-sm font-medium text-red-700 ring-1 ring-inset ring-red-300 hover:bg-red-50">Not accepted</button>
+                      <button name="decision" value="accept" className="rounded-md bg-brand-600 px-3 py-1.5 text-sm font-medium text-white hover:bg-brand-hover">Verify Student</button>
+                      <button name="decision" value="reject" className="rounded-md px-3 py-1.5 text-sm font-medium text-red-700 ring-1 ring-inset ring-red-300 hover:bg-red-50">Not Accepted</button>
                     </form>
                   </>
                 )}

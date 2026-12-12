@@ -89,13 +89,12 @@ test("an approved host adds a room, staff approve it, and the host can pause it"
   const listingUrl = staff.url().split("?")[0]!;
   const [host] = await sql`select id from users where email = ${hostEmail}`;
   await staff.goto(`/admin/hosts/${host!.id}`);
-  await staff.getByLabel("Full name on the certificate").fill("Lee Host");
-  await staff.getByLabel("The host").check();
+  await staff.getByLabel("Host's full name on the certificate").fill("Lee Host");
   await staff.getByLabel("Date on the certificate").fill(new Date().toISOString().slice(0, 10));
   await staff.getByLabel("Outcome").selectOption("clear");
   await staff.getByRole("button", { name: "Record police check" }).click();
   await expect(staff.getByRole("status")).toContainText("Police check recorded.");
-  await expect(staff.getByText(/All 1 adults clear until/)).toBeVisible();
+  await expect(staff.getByText(/Host's check clear until/)).toBeVisible();
   await staff.goto(listingUrl);
   await staff.getByRole("button", { name: "Approve", exact: true }).click();
   await expect(staff.getByRole("status")).toContainText("Decision saved.");

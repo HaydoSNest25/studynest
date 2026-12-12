@@ -120,20 +120,22 @@ async function Results({ searchParams }: PageProps<"/rooms">) {
   const typeCount = filters.type.length > 0 && filters.type.length < Object.keys(STAY_TYPE).length ? filters.type.length : 0;
   const moreCount = typeCount + (filters.access?.length ?? 0) + (filters.campus ? 1 : 0);
   const sortValue = filters.sort ?? (profile?.student ? "match" : "newest");
-  const searchSummary = [
-    filters.town,
-    filters.moveIn ? `Move in ${new Date(`${filters.moveIn}T00:00:00`).toLocaleDateString("en-AU", { day: "numeric", month: "short", year: "numeric" })}` : null,
-    filters.weeks ? `${filters.weeks} weeks` : null,
-    filters.maxPrice ? `Up to $${filters.maxPrice / 100} a week` : null,
-  ].filter(Boolean).join(" · ");
+  const searchParts = [
+    { name: "town", label: "Where", value: filters.town ?? "", empty: "Any town" },
+    { name: "moveIn", label: "Move in", value: filters.moveIn ? new Date(`${filters.moveIn}T00:00:00`).toLocaleDateString("en-AU", { day: "numeric", month: "short", year: "numeric" }) : "", empty: "Any date" },
+    { name: "weeks", label: "Weeks", value: filters.weeks ? `${filters.weeks} weeks` : "", empty: "Any" },
+    { name: "maxPrice", label: "Most a week ($)", value: filters.maxPrice ? `Up to $${filters.maxPrice / 100}` : "", empty: "Any price" },
+  ];
+  const searchKey = searchParts.map((p) => p.value).join("|");
 
   return (
-    <div className="-mt-px">
-      <form id="search-form" method="get" action="/rooms" aria-label="Search filters" className="relative -mt-0 pt-0">
+    <div className="mt-6">
+      <form id="search-form" method="get" action="/rooms" aria-label="Search filters">
         {mapView && <input type="hidden" name="view" value="map" />}
         {/* The main search bar, folded to one line once a search is set up */}
-        <CollapsibleSearch summary={searchSummary} startFolded={searchSummary !== ""}>
-        <div className="-mt-1 grid gap-0 overflow-hidden rounded-2xl border border-zinc-200 bg-surface shadow-md sm:grid-cols-2 lg:grid-cols-[1.4fr_1fr_0.7fr_0.9fr_auto] lg:rounded-full">
+        {/* Keyed by the search, so a new search starts folded again only when it has something to show. */}
+        <CollapsibleSearch key={searchKey} parts={searchParts} startFolded={searchKey.replace(/\|/g, "") !== ""}>
+        <div className="grid gap-0 overflow-hidden rounded-2xl border border-zinc-200 bg-surface shadow-md sm:grid-cols-2 lg:grid-cols-[1.4fr_1fr_0.7fr_0.9fr_auto] lg:rounded-full">
           <label className="block border-b border-zinc-200 px-5 py-3 lg:border-b-0 lg:border-r">
             <span className="block text-xs font-bold uppercase tracking-wide text-zinc-600">Where</span>
             <input name="town" list="towns" defaultValue={filters.town ?? ""} placeholder="Any town" autoComplete="address-level2" className={barField} />
@@ -215,8 +217,8 @@ async function Results({ searchParams }: PageProps<"/rooms">) {
                 </fieldset>
               </div>
               <div className="mt-5 flex items-center justify-end gap-3 border-t border-zinc-200 pt-4">
-                <Link href="/rooms?sort=newest" className="rounded-full px-4 py-2 text-sm font-semibold text-zinc-700 hover:bg-zinc-100">Clear filters</Link>
-                <button type="submit" className="rounded-full bg-brand-600 px-5 py-2 text-sm font-semibold text-white hover:bg-brand-hover">Show rooms</button>
+                <Link href="/rooms?sort=newest" className="rounded-full px-4 py-2 text-sm font-semibold text-zinc-700 hover:bg-zinc-100">Clear Filters</Link>
+                <button type="submit" className="rounded-full bg-brand-600 px-5 py-2 text-sm font-semibold text-white hover:bg-brand-hover">Show Rooms</button>
               </div>
             </div>
           </details>
@@ -311,7 +313,7 @@ async function Results({ searchParams }: PageProps<"/rooms">) {
             <p className="mt-1 text-sm text-zinc-600">
               We&apos;re signing up hosts across Australia. Try fewer filters{towns.length ? `, or look in ${towns.slice(0, 3).join(", ")}` : ""}.
             </p>
-            {chips.length > 0 && <Link href="/rooms?sort=newest" className="mt-4 inline-flex rounded-full px-5 py-2 text-sm font-semibold text-brand-700 ring-1 ring-brand-200 hover:bg-brand-50">Clear all filters</Link>}
+            {chips.length > 0 && <Link href="/rooms?sort=newest" className="mt-4 inline-flex rounded-full px-5 py-2 text-sm font-semibold text-brand-700 ring-1 ring-brand-200 hover:bg-brand-50">Clear All Filters</Link>}
           </div>
         ) : (
           found.results.length > 0 && (

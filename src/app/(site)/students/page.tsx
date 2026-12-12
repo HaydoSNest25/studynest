@@ -22,7 +22,7 @@ export default function StudentsPage() {
           welcoming home near any Australian campus, and stays with you for the whole stay.
         </Lead>
         <div className="mt-8">
-          <ButtonLink href="/sign-up">Create a free account</ButtonLink>
+          <ButtonLink href="/sign-up">Create a Free Account</ButtonLink>
         </div>
       </PhotoHero>
 
@@ -81,7 +81,7 @@ export default function StudentsPage() {
               We&apos;re building our network of hosts now. Create a free account and we&apos;ll be in touch as rooms
               open in your area.
             </p>
-            <ButtonLink href="/sign-up">Create a free account</ButtonLink>
+            <ButtonLink href="/sign-up">Create a Free Account</ButtonLink>
           </Card>
         </div>
       </Section>

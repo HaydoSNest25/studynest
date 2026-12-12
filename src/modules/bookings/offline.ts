@@ -169,4 +169,48 @@ export async function markInvoicePaid(db: Database, staff: { id: string; roles: 
   await db.insert(auditLog).values({ actorUserId: staff.id, action: "fee_invoice.paid", entityType: "fee_invoice", entityId: String(r.id) });
 }
 
+// ---- Paying a fee invoice by card (D-063) ----
+
+type InvoiceCheckout = import("./invoice-checkout").InvoiceCheckout;
+
+/** Opens a Stripe payment page for one of the host's unpaid fee invoices. */
+export async function startInvoicePayment(db: Database, checkout: InvoiceCheckout, hostId: string, invoiceId: number, baseUrl: string, now = new Date()) {
+  const [row] = await db
+    .select({ i: feeInvoices, number: ledgerEntries.documentNumber })
+    .from(feeInvoices)
+    .innerJoin(ledgerEntries, eq(ledgerEntries.id, feeInvoices.ledgerEntryId))
+    .where(eq(feeInvoices.id, invoiceId));
+  if (!row || row.i.hostId !== hostId) throw new BookingError("That invoice isn't one of yours.");
+  if (row.i.status !== "unpaid") throw new BookingError(row.i.status === "paid" ? "That invoice is already paid. Thank you." : "That invoice was cancelled.");
+  const session = await checkout.create({
+    invoiceId,
+    amountCents: row.i.amountCents,
+    name: `StudyNest fee invoice ${row.number}`,
+    successUrl: `${baseUrl}/host/payments/invoices/${invoiceId}/paid?session={CHECKOUT_SESSION_ID}`,
+    cancelUrl: `${baseUrl}/host/payments#invoices`,
+    idempotencyKey: `fee-invoice-${invoiceId}-${Math.floor(now.getTime() / 600_000)}`,
+  });
+  if (!session.url) throw new BookingError("Stripe didn't return a payment page. Please try again.");
+  await db.update(feeInvoices).set({ checkoutSessionId: session.id }).where(eq(feeInvoices.id, invoiceId));
+  return session.url;
+}
+
+/** Asks Stripe whether the invoice was paid and records it once. Trusts only Stripe. */
+export async function confirmInvoicePayment(db: Database, checkout: InvoiceCheckout, invoiceId: number, sessionId: string, now = new Date()) {
+  const [inv] = await db.select().from(feeInvoices).where(eq(feeInvoices.id, invoiceId));
+  if (!inv) throw new BookingError("That invoice isn't there.");
+  if (inv.status === "paid") return { paid: true, hostId: inv.hostId };
+  if (inv.checkoutSessionId !== sessionId) throw new BookingError("That payment doesn't match this invoice.");
+  const s = await checkout.retrieve(sessionId);
+  if (!s.paid) return { paid: false, hostId: inv.hostId };
+  if (s.invoiceId !== invoiceId || s.amountCents !== inv.amountCents) throw new BookingError("That payment doesn't match this invoice. Our team has been told.");
+  const [r] = await db
+    .update(feeInvoices)
+    .set({ status: "paid", paidOn: sydneyToday(now) })
+    .where(and(eq(feeInvoices.id, invoiceId), eq(feeInvoices.status, "unpaid")))
+    .returning({ id: feeInvoices.id });
+  if (r) await db.insert(auditLog).values({ actorUserId: inv.hostId, action: "fee_invoice.paid_by_card", entityType: "fee_invoice", entityId: String(invoiceId), details: { sessionId } });
+  return { paid: true, hostId: inv.hostId };
+}
+
 export type { Booking };

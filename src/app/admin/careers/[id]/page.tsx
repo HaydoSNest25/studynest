@@ -42,7 +42,7 @@ async function Detail({ params, searchParams }: PageProps<"/admin/careers/[id]">
             <form key={s} action={setJobStatusAction}>
               <input type="hidden" name="id" value={job.id} />
               <input type="hidden" name="status" value={s} />
-              <SmallButton>{s === "open" ? "Open for applications" : s === "closed" ? "Close" : "Move to draft"}</SmallButton>
+              <SmallButton>{s === "open" ? "Open for Applications" : s === "closed" ? "Close" : "Move to Draft"}</SmallButton>
             </form>
           ))}
       </section>
@@ -73,7 +73,7 @@ async function Detail({ params, searchParams }: PageProps<"/admin/careers/[id]">
         <label className="mb-3 flex items-center gap-2 text-sm">
           <input type="checkbox" required name="confirm" /> I understand, delete this job
         </label>
-        <SmallButton danger>Delete job</SmallButton>
+        <SmallButton danger>Delete Job</SmallButton>
       </form>
     </>
   );

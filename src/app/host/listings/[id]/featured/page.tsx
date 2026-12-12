@@ -47,8 +47,8 @@ async function Result({ params, searchParams }: PageProps<"/host/listings/[id]/f
         <p>{message}</p>
       </div>
       <div className="mt-6 flex flex-wrap gap-3">
-        {!ok && <Link href={`/host/listings/${id}/featured?order=${order}&session=${encodeURIComponent(session)}`} className="rounded-full bg-brand-600 px-5 py-2.5 font-semibold text-white">Check again</Link>}
-        <Link href={`/host/listings/${id}`} className="rounded-full px-5 py-2.5 font-semibold text-brand-700 ring-1 ring-brand-200">Back to your room</Link>
+        {!ok && <Link href={`/host/listings/${id}/featured?order=${order}&session=${encodeURIComponent(session)}`} className="rounded-full bg-brand-600 px-5 py-2.5 font-semibold text-white">Check Again</Link>}
+        <Link href={`/host/listings/${id}`} className="rounded-full px-5 py-2.5 font-semibold text-brand-700 ring-1 ring-brand-200">Back to Your Room</Link>
       </div>
     </>
   );

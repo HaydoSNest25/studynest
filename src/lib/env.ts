@@ -49,6 +49,11 @@ const envSchema = z.object({
     .trim()
     .regex(/^(sk|rk)_test_[A-Za-z0-9]+$/, "must be a Stripe TEST key (sk_test_ or rk_test_)")
     .optional(),
+  // Stripe webhook signing secrets (D-063). One for events on StudyNest's own account
+  // (featured rooms), one for Connect events from hosts' accounts (rent). Optional:
+  // without them the daily job and the return page still confirm payments.
+  STRIPE_WEBHOOK_SECRET: z.string().trim().regex(/^whsec_[A-Za-z0-9]+$/, "must be a Stripe webhook signing secret (whsec_)").optional(),
+  STRIPE_CONNECT_WEBHOOK_SECRET: z.string().trim().regex(/^whsec_[A-Za-z0-9]+$/, "must be a Stripe webhook signing secret (whsec_)").optional(),
   // Google Maps (D-013; capped at the free tier with daily quotas in Google
   // Cloud). The server key is for Geocoding only; the browser key is restricted to
   // our website and shows maps. Without them, maps are hidden.
@@ -93,6 +98,10 @@ const envSchema = z.object({
   // The site key is public (shown in the page); the secret key stays on the server.
   NEXT_PUBLIC_TURNSTILE_SITE_KEY: z.string().trim().regex(/^[0-9a-zA-Z_-]{10,}$/, "must be a Turnstile site key").optional(),
   TURNSTILE_SECRET_KEY: z.string().trim().min(10).optional(),
+  // Refuse passwords found in known data breaches (D-063), using Have I Been Pwned's
+  // k-anonymity check: only the first 5 characters of the password's SHA-1 hash leave
+  // the server, never the password. "auto": on everywhere except localhost.
+  PASSWORD_BREACH_CHECK: z.enum(["auto", "on", "off"]).default("auto"),
   // Secret the daily scheduled job (reminders, finishing stays) must present. Vercel sends it
   // automatically from the CRON_SECRET variable. Without it the job refuses to run.
   CRON_SECRET: z.string().min(16).optional(),
@@ -140,6 +149,8 @@ export type AuthEnv = {
   ipAddress: { headers: string[]; trustedProxies?: string[] };
   /** Turnstile secret, when CAPTCHA is switched on. */
   captchaSecret?: string;
+  /** Refuse breached passwords (Have I Been Pwned range check). */
+  breachCheck?: boolean;
 };
 
 function isLocalhost(url: string): boolean {
@@ -177,6 +188,7 @@ export function authEnv(env: Env): AuthEnv {
     emailFrom: env.EMAIL_FROM!,
     email: env.RESEND_API_KEY ? { transport: "resend", apiKey: env.RESEND_API_KEY } : { transport: "console" },
     ...(captchaSecret(env) ? { captchaSecret: captchaSecret(env) } : {}),
+    breachCheck: env.PASSWORD_BREACH_CHECK === "on" || (env.PASSWORD_BREACH_CHECK === "auto" && !local),
     ipAddress: {
       headers: [env.AUTH_IP_HEADER],
       ...(env.AUTH_TRUSTED_PROXIES?.length ? { trustedProxies: env.AUTH_TRUSTED_PROXIES } : {}),

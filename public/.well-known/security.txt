@@ -1,0 +1,7 @@
+# StudyNest security contact (RFC 9116). Found a security problem? Please tell us
+# privately through the contact form, choose "Something else", and start the
+# message with "Security". Please don't test against other people's accounts.
+Contact: https://studynest.au/contact
+Expires: 2027-12-31T23:59:59.000Z
+Preferred-Languages: en
+Canonical: https://studynest.au/.well-known/security.txt

@@ -45,7 +45,7 @@ async function Users({ searchParams }: PageProps<"/admin/users">) {
         <div className="mb-6 rounded-xl border border-amber-300 bg-amber-50 p-4 text-sm text-amber-950">
           <p className="font-semibold">StudyNest has no owner yet.</p>
           <p className="mt-1">The owner is the only person who can make or remove admins, and admins can&apos;t change the owner&apos;s account. The first admin to claim it becomes the owner; after that, only an owner can add another.</p>
-          <form action={claimOwnershipAction} className="mt-3"><SmallButton>Make me the owner</SmallButton></form>
+          <form action={claimOwnershipAction} className="mt-3"><SmallButton>Make Me the Owner</SmallButton></form>
         </div>
       )}
       <details className="mb-6 rounded-xl border border-zinc-200 bg-surface p-4 text-sm">
@@ -99,7 +99,7 @@ async function Users({ searchParams }: PageProps<"/admin/users">) {
                       ))}
                     </div>
                   </fieldset>
-                  <div className="mt-3"><SmallButton>Save jobs</SmallButton></div>
+                  <div className="mt-3"><SmallButton>Save Jobs</SmallButton></div>
                   <p className="mt-2 text-xs text-zinc-600">Users, roles, fees and rates, and the activity log are for admins only.</p>
                 </form>
               )}
@@ -138,7 +138,7 @@ async function Users({ searchParams }: PageProps<"/admin/users">) {
                     <input type="hidden" name="userId" value={u.id} />
                     <input type="hidden" name="status" value={u.status === "active" ? "suspended" : "active"} />
                     <SmallButton danger={u.status === "active"}>
-                      {u.status === "active" ? "Suspend and sign out" : "Reactivate"}
+                      {u.status === "active" ? "Suspend and Sign Out" : "Reactivate"}
                     </SmallButton>
                   </form>
                 </div>

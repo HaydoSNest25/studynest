@@ -45,12 +45,12 @@ async function Reports({ searchParams }: PageProps<"/admin/messages/reports">) {
                 <form action={decideReport}>
                   <input type="hidden" name="reportId" value={r.id} />
                   <input type="hidden" name="decision" value="hide" />
-                  <SmallButton danger>Hide message</SmallButton>
+                  <SmallButton danger>Hide Message</SmallButton>
                 </form>
                 <form action={decideReport}>
                   <input type="hidden" name="reportId" value={r.id} />
                   <input type="hidden" name="decision" value="dismiss" />
-                  <SmallButton>Dismiss report</SmallButton>
+                  <SmallButton>Dismiss Report</SmallButton>
                 </form>
                 {r.kind === "support" && (
                   <Link href={`/admin/messages/${r.conversationId}`} className="self-center text-sm text-brand-700 underline">

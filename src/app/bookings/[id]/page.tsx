@@ -143,6 +143,7 @@ async function BookingView({ params, searchParams }: PageProps<"/bookings/[id]">
         <Schedule
           charges={charges}
           today={sydneyToday()}
+          receiptHref={(c) => `/bookings/${b.id}/receipts/${c}`}
           payHref={role === "student" && open && !offline && data.hostCanTakePayments ? (c) => `/pay/start?booking=${b.id}&charge=${c}` : undefined}
           nav={{
             view: parseScheduleView(q.rents),
@@ -155,7 +156,7 @@ async function BookingView({ params, searchParams }: PageProps<"/bookings/[id]">
           <form action={checkPaymentAction} className="mt-3">
             <input type="hidden" name="bookingId" value={b.id} />
             <input type="hidden" name="chargeId" value={pending.id} />
-            <button type="submit" className="text-sm font-medium text-brand-700 underline">Paid already? Check the payment again</button>
+            <button type="submit" className="text-sm font-medium text-brand-700 underline">Paid Already? Check the Payment Again</button>
           </form>
         )}
         {offline && open && nextDue && role === "student" && (
@@ -173,7 +174,7 @@ async function BookingView({ params, searchParams }: PageProps<"/bookings/[id]">
               <form action={saysPaidAction} className="mt-3">
                 <input type="hidden" name="bookingId" value={b.id} />
                 <input type="hidden" name="chargeId" value={nextDue.id} />
-                <button type="submit" className="rounded-md bg-brand-600 px-4 py-2 font-semibold text-white hover:bg-brand-hover">I&apos;ve paid {formatAud(nextDue.amountCents)}</button>
+                <button type="submit" className="rounded-md bg-brand-600 px-4 py-2 font-semibold text-white hover:bg-brand-hover">I&apos;ve Paid {formatAud(nextDue.amountCents)}</button>
               </form>
             )}
           </div>
@@ -189,7 +190,7 @@ async function BookingView({ params, searchParams }: PageProps<"/bookings/[id]">
               <span className="mb-1 block font-medium">Date it arrived</span>
               <DateInput name="receivedOn" required max={today} defaultValue={today} className={field} />
             </label>
-            <button type="submit" className="rounded-md bg-brand-600 px-4 py-2 font-semibold text-white hover:bg-brand-hover">Confirm {formatAud(nextDue.amountCents)} received</button>
+            <button type="submit" className="rounded-md bg-brand-600 px-4 py-2 font-semibold text-white hover:bg-brand-hover">Confirm {formatAud(nextDue.amountCents)} Received</button>
           </form>
         )}
         {role === "host" && <p className="mt-3 text-sm text-zinc-600">Rent goes straight to your Stripe account, less StudyNest&apos;s fee. Receipts are in <Link href="/host/payments" className="font-medium text-brand-700 underline">Payments</Link>.</p>}
@@ -210,7 +211,7 @@ async function BookingView({ params, searchParams }: PageProps<"/bookings/[id]">
                 </label>
               ))}
             </fieldset>
-            <button type="submit" className="rounded-md bg-brand-600 px-4 py-2 font-semibold text-white hover:bg-brand-hover">Save payment method</button>
+            <button type="submit" className="rounded-md bg-brand-600 px-4 py-2 font-semibold text-white hover:bg-brand-hover">Save Payment Method</button>
           </form>
         </section>
       )}
@@ -230,7 +231,7 @@ async function BookingView({ params, searchParams }: PageProps<"/bookings/[id]">
               <span className="mb-1 block text-sm font-medium">Organisation name (if an organisation pays)</span>
               <input name="payerName" maxLength={120} defaultValue={b.payerName ?? ""} className="block w-full max-w-sm rounded-md border border-zinc-300 bg-surface px-3 py-2" />
             </label>
-            <button type="submit" className="rounded-md bg-brand-600 px-4 py-2 font-semibold text-white hover:bg-brand-hover">Save who pays</button>
+            <button type="submit" className="rounded-md bg-brand-600 px-4 py-2 font-semibold text-white hover:bg-brand-hover">Save Who Pays</button>
           </form>
           {b.payer === "organisation" && (
             <div className="mt-5 rounded-lg bg-zinc-50 p-4 ring-1 ring-zinc-200">
@@ -276,7 +277,7 @@ async function BookingView({ params, searchParams }: PageProps<"/bookings/[id]">
                 <span className="mb-1 block font-medium">Why</span>
                 <input name="reason" required minLength={5} maxLength={500} className="block w-full rounded-md border border-zinc-300 bg-surface px-3 py-2" />
               </label>
-              <button type="submit" className="rounded-md border border-zinc-300 px-4 py-2 font-semibold hover:bg-zinc-50">Offer lower rent</button>
+              <button type="submit" className="rounded-md border border-zinc-300 px-4 py-2 font-semibold hover:bg-zinc-50">Offer Lower Rent</button>
             </form>
           )}
           {role === "staff" && !pendingChanges.some((c) => c.kind === "fee") && (
@@ -290,7 +291,7 @@ async function BookingView({ params, searchParams }: PageProps<"/bookings/[id]">
                 <span className="mb-1 block font-medium">Why</span>
                 <input name="reason" required minLength={5} maxLength={500} className="block w-full rounded-md border border-zinc-300 bg-surface px-3 py-2" />
               </label>
-              <button type="submit" className="rounded-md border border-zinc-300 px-4 py-2 font-semibold hover:bg-zinc-50">Offer the host a lower fee</button>
+              <button type="submit" className="rounded-md border border-zinc-300 px-4 py-2 font-semibold hover:bg-zinc-50">Offer the Host a Lower Fee</button>
             </form>
           )}
         </section>
@@ -299,7 +300,7 @@ async function BookingView({ params, searchParams }: PageProps<"/bookings/[id]">
       {side && b.status === "awaiting_payment" && data.paidCents === 0 && (
         <form action={cancelBookingAction} className="mt-6">
           <input type="hidden" name="bookingId" value={b.id} />
-          <button type="submit" className="text-sm font-medium text-red-700 underline">Cancel this booking (nothing has been paid)</button>
+          <button type="submit" className="text-sm font-medium text-red-700 underline">Cancel This Booking (Nothing Has Been Paid)</button>
         </form>
       )}
 
@@ -317,7 +318,7 @@ async function BookingView({ params, searchParams }: PageProps<"/bookings/[id]">
               <input type="checkbox" name="confirm" required className="mt-1" />
               <span>I&apos;m giving notice to end this stay. This is my written notice under the agreement.</span>
             </label>
-            <button type="submit" className="rounded-md bg-brand-600 px-4 py-2 font-semibold text-white hover:bg-brand-hover">Give notice</button>
+            <button type="submit" className="rounded-md bg-brand-600 px-4 py-2 font-semibold text-white hover:bg-brand-hover">Give Notice</button>
           </form>
         </section>
       )}
@@ -346,7 +347,7 @@ async function BookingView({ params, searchParams }: PageProps<"/bookings/[id]">
                 <span className="mb-1 block text-sm font-medium">Your review</span>
                 <textarea name="body" required minLength={20} maxLength={1000} rows={4} className="block w-full rounded-xl border border-zinc-300 bg-surface px-3 py-2" />
               </label>
-              <button type="submit" className="rounded-full bg-brand-600 px-5 py-2.5 font-semibold text-white hover:bg-brand-hover">Post review</button>
+              <button type="submit" className="rounded-full bg-brand-600 px-5 py-2.5 font-semibold text-white hover:bg-brand-hover">Post Review</button>
             </form>
           )}
           {theirs && <p className="mt-3 text-sm text-zinc-700">Their review of you: {theirs.rating} out of 5, &ldquo;{theirs.body}&rdquo;</p>}
@@ -361,7 +362,7 @@ async function BookingView({ params, searchParams }: PageProps<"/bookings/[id]">
               <form action={requestReferenceAction} className="space-y-3">
                 <input type="hidden" name="bookingId" value={b.id} />
                 <p className="text-sm text-zinc-600">Ask your host for a reference. Future hosts see it when you apply, and you can share a private link with anyone else, like a landlord or agent.</p>
-                <button type="submit" className="rounded-full bg-brand-600 px-5 py-2.5 font-semibold text-white hover:bg-brand-hover">Ask for a reference</button>
+                <button type="submit" className="rounded-full bg-brand-600 px-5 py-2.5 font-semibold text-white hover:bg-brand-hover">Ask for a Reference</button>
               </form>
             ) : reference.status === "requested" ? (
               <p className="text-sm text-zinc-700">You asked your host for a reference. We&apos;ll email you when they&apos;ve written it.</p>
@@ -394,12 +395,12 @@ async function BookingView({ params, searchParams }: PageProps<"/bookings/[id]">
                   <textarea name="letter" required minLength={50} maxLength={2000} rows={6} placeholder="How long they stayed, what they were like to live with, how they kept the room, whether rent was on time…" className="block w-full rounded-xl border border-zinc-300 bg-surface px-3 py-2" />
                 </label>
                 <div className="flex flex-wrap gap-2">
-                  <button type="submit" className="rounded-full bg-brand-600 px-5 py-2.5 font-semibold text-white hover:bg-brand-hover">Send reference</button>
+                  <button type="submit" className="rounded-full bg-brand-600 px-5 py-2.5 font-semibold text-white hover:bg-brand-hover">Send Reference</button>
                 </div>
               </form>
               <form action={declineReferenceAction}>
                 <input type="hidden" name="bookingId" value={b.id} />
-                <button type="submit" className="text-sm font-medium text-zinc-600 underline hover:text-zinc-900">I&apos;d rather not write one</button>
+                <button type="submit" className="text-sm font-medium text-zinc-600 underline hover:text-zinc-900">I&apos;d Rather Not Write One</button>
               </form>
             </div>
           ) : (
@@ -444,7 +445,7 @@ async function BookingView({ params, searchParams }: PageProps<"/bookings/[id]">
                 <span className="mb-1 block text-sm font-medium">Describe the problem</span>
                 <textarea name="description" required minLength={10} maxLength={2000} rows={3} className="block w-full rounded-md border border-zinc-300 bg-surface px-3 py-2" />
               </label>
-              <button type="submit" className="rounded-md bg-brand-600 px-4 py-2 font-semibold text-white hover:bg-brand-700">Send to my host</button>
+              <button type="submit" className="rounded-md bg-brand-600 px-4 py-2 font-semibold text-white hover:bg-brand-700">Send to My Host</button>
             </form>
           )}
           {repairs.length > 0 && (

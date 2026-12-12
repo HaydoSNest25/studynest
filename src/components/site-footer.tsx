@@ -9,7 +9,7 @@ import { Container } from "./ui";
 const EXTRA = [
   { href: "/about", label: "About" },
   { href: "/careers", label: "Careers" },
-  { href: "/support", label: "Help and support" },
+  { href: "/support", label: "Help and Support" },
   { href: "/cookies", label: "Cookies" },
 ];
 

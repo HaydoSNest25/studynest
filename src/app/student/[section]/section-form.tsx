@@ -116,15 +116,15 @@ export function StudentSectionForm({ section, defaults, campuses }: { section: S
       <div className="mt-2 flex flex-wrap items-center gap-3 border-t border-zinc-200 pt-6">
         {isLast ? (
           <button type="submit" name="then" value="exit" disabled={pending} className={primary}>
-            {pending ? "Saving…" : "Save and finish"}
+            {pending ? "Saving…" : "Save and Finish"}
           </button>
         ) : (
           <>
             <button type="submit" name="then" value="continue" disabled={pending} className={primary}>
-              {pending ? "Saving…" : "Save and continue"}
+              {pending ? "Saving…" : "Save and Continue"}
             </button>
             <button type="submit" name="then" value="exit" disabled={pending} className={secondary}>
-              Save and exit
+              Save and Exit
             </button>
           </>
         )}

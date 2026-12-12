@@ -24,7 +24,7 @@ export function PageError({ error, retry, staff = false }: { error: unknown; ret
           onClick={() => retry()}
           className="rounded-full bg-brand-600 px-5 py-2.5 font-semibold text-white shadow-sm hover:bg-brand-hover focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand-600"
         >
-          Try again
+          Try Again
         </button>
         <Link href="/account" className="font-medium text-brand-700 hover:underline">
           Go to my account

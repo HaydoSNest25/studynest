@@ -36,7 +36,7 @@ async function Campuses({ searchParams }: PageProps<"/admin/campuses">) {
           <label className="block"><span className="mb-1 block text-sm font-medium">Town</span><input name="town" required maxLength={80} placeholder="Wagga Wagga" className={field} /></label>
           <label className="block"><span className="mb-1 block text-sm font-medium">Street address</span><input name="address" required maxLength={200} className={field} /></label>
           <div className="sm:col-span-2">
-            <button className="rounded-md bg-brand-600 px-4 py-2 text-sm font-medium text-white hover:bg-brand-hover">Add campus</button>
+            <button className="rounded-md bg-brand-600 px-4 py-2 text-sm font-medium text-white hover:bg-brand-hover">Add Campus</button>
           </div>
         </form>
       </section>
@@ -58,7 +58,7 @@ async function Campuses({ searchParams }: PageProps<"/admin/campuses">) {
                   <td className="p-3">
                     <div className="flex flex-wrap gap-2">
                       {c.latitude == null && (
-                        <form action={relocateCampus}><input type="hidden" name="id" value={c.id} /><SmallButton>Place on map</SmallButton></form>
+                        <form action={relocateCampus}><input type="hidden" name="id" value={c.id} /><SmallButton>Place on Map</SmallButton></form>
                       )}
                       <form action={toggleCampus}>
                         <input type="hidden" name="id" value={c.id} />

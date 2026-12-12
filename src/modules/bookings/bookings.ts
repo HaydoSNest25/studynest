@@ -8,7 +8,7 @@
 // moment of payment. TEST MODE ONLY until a lawyer confirms the licence position.
 import { needsShortStayRegistration } from "@/lib/state-rules";
 import { randomBytes } from "node:crypto";
-import { and, asc, desc, eq, inArray } from "drizzle-orm";
+import { and, asc, desc, eq, inArray, isNotNull } from "drizzle-orm";
 import { z } from "zod";
 import type { Database } from "@/db/client";
 import { auditLog, bookings, hostPayoutAccounts, listings, rentCharges, users, type agreements } from "@/db/schema";
@@ -271,4 +271,28 @@ export async function confirmPayment(db: Database, checkout: RentCheckout, charg
     await tx.insert(auditLog).values({ actorUserId: null, action: "booking.payment_received", entityType: "booking", entityId: String(row.b.id), details: { chargeId, amountCents: c!.amountCents, feeCents: s.feeCents } });
     return { paid: true as const, booking, newlyPaid: true, amountCents };
   });
+}
+
+/**
+ * Safety net (D-063): checks with Stripe every unpaid amount that has a payment page
+ * open, in case the payer closed the tab and no webhook arrived. Returns the ones it
+ * found paid, so the caller can email the hosts.
+ */
+export async function sweepOpenCheckouts(db: Database, checkout: RentCheckout, now = new Date(), limit = 50) {
+  const open = await db
+    .select({ id: rentCharges.id })
+    .from(rentCharges)
+    .where(and(eq(rentCharges.status, "due"), isNotNull(rentCharges.checkoutSessionId)))
+    .orderBy(asc(rentCharges.dueOn))
+    .limit(limit);
+  const paid: { booking: Booking; amountCents: number }[] = [];
+  for (const { id } of open) {
+    try {
+      const r = await confirmPayment(db, checkout, id, undefined, now);
+      if (r.newlyPaid) paid.push({ booking: r.booking, amountCents: r.amountCents });
+    } catch (error) {
+      console.warn(`Payment sweep skipped charge ${id}: ${error instanceof Error ? error.message : "error"}`);
+    }
+  }
+  return paid;
 }

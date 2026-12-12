@@ -68,7 +68,7 @@ test("a host makes an offer, the student signs, and contact details are shared",
   await expect(page.getByRole("heading", { name: title })).toBeVisible();
   await expect(page.getByText("Paid weekly in advance")).toBeVisible();
   // 20 weekly payments, shown 8 at a time (header row + 8).
-  await expect(page.getByRole("link", { name: /Upcoming\s*20/ })).toBeVisible();
+  await expect(page.getByRole("link", { name: /Upcoming\s*20/i })).toBeVisible();
   await expect(page.getByRole("row")).toHaveCount(9);
   await expect(page.getByRole("link", { name: "Download (CSV)" })).toHaveAttribute("href", /payments\.csv$/);
   await page.getByRole("link", { name: "Pay $230.00" }).click();
@@ -110,7 +110,7 @@ test("a host makes an offer, the student signs, and contact details are shared",
   await expect(page).not.toHaveURL(/admin\/problems$/);
 
   await host.goto("/host/bookings");
-  await expect(host.getByRole("link", { name: /Riley Park/ })).toBeVisible();
+  await expect(host.getByRole("link", { name: /Riley Park/i })).toBeVisible();
   await expect(host.getByText("Waiting for first payment")).toBeVisible();
   await hostContext.close();
 });

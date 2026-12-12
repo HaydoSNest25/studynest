@@ -154,7 +154,7 @@ async function Application({ params, searchParams }: PageProps<"/host/applicatio
                       <input name="typedName" required maxLength={120} autoComplete="name" className={field} />
                     </label>
                     <label className="flex items-start gap-2"><input type="checkbox" name="consent" required className="mt-1" /><span>{CONSENT_TEXT}</span></label>
-                    <button type="submit" className="w-full rounded-md bg-brand-600 px-4 py-2 font-medium text-white hover:bg-brand-hover">Sign and send offer</button>
+                    <button type="submit" className="w-full rounded-md bg-brand-600 px-4 py-2 font-medium text-white hover:bg-brand-hover">Sign and Send Offer</button>
                     <p className="text-xs text-zinc-500">{s.firstName} gets 7 days to sign. You can withdraw the offer until then.</p>
                   </form>
                 )}

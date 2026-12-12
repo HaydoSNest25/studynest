@@ -52,7 +52,7 @@ async function Conversation({ params, searchParams }: PageProps<"/admin/messages
         <form action={changeConversationStatus}>
           <input type="hidden" name="conversationId" value={c.id} />
           <input type="hidden" name="status" value={c.status === "open" ? "closed" : "open"} />
-          <SmallButton>{c.status === "open" ? "Close conversation" : "Reopen conversation"}</SmallButton>
+          <SmallButton>{c.status === "open" ? "Close Conversation" : "Reopen Conversation"}</SmallButton>
         </form>
       </div>
       <div className="mb-6">

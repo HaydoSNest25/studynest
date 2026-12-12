@@ -136,8 +136,8 @@ export default function Home() {
               ]}
             />
             <div className="mt-8 flex flex-wrap gap-3">
-              <ButtonLink href="/rooms">Find a room</ButtonLink>
-              <ButtonLink href="/students" variant="secondary">How it works for students</ButtonLink>
+              <ButtonLink href="/rooms">Find a Room</ButtonLink>
+              <ButtonLink href="/students" variant="secondary">How It Works for Students</ButtonLink>
             </div>
           </div>
         </div>
@@ -158,8 +158,8 @@ export default function Home() {
               ]}
             />
             <div className="mt-8 flex flex-wrap gap-3">
-              <ButtonLink href="/hosts">Become a host</ButtonLink>
-              <ButtonLink href="/hosts#calculator" variant="secondary">Estimate your earnings</ButtonLink>
+              <ButtonLink href="/hosts">Become a Host</ButtonLink>
+              <ButtonLink href="/hosts#calculator" variant="secondary">Estimate Your Earnings</ButtonLink>
             </div>
           </div>
           <div className="relative">
@@ -192,7 +192,7 @@ export default function Home() {
           ))}
         </ol>
         <p className="mt-10 text-center">
-          <ButtonLink href="/how-it-works" variant="secondary">Read the details</ButtonLink>
+          <ButtonLink href="/how-it-works" variant="secondary">Read the Details</ButtonLink>
         </p>
         <Suspense fallback={null}>
           <AdSpot slot="home" className="mx-auto mt-12 max-w-3xl" />
@@ -216,7 +216,7 @@ export default function Home() {
               Hosts and students across Australia can create a free account now. It commits you to nothing.
             </p>
           </div>
-          <ButtonLink href="/sign-up" variant="inverse">Create a free account</ButtonLink>
+          <ButtonLink href="/sign-up" variant="inverse">Create a Free Account</ButtonLink>
         </div>
       </Section>
 

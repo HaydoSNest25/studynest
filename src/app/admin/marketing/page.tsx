@@ -18,8 +18,8 @@ export default function MarketingPage({ searchParams }: PageProps<"/admin/market
       title="Ads and partners"
       actions={
         <div className="flex gap-2">
-          <Link href="/admin/marketing/ads/new" className="rounded-full bg-brand-600 px-4 py-2 text-sm font-semibold text-white hover:bg-brand-hover">New ad</Link>
-          <Link href="/admin/marketing/partners/new" className="rounded-full border border-zinc-300 px-4 py-2 text-sm font-semibold hover:bg-zinc-50">New partner</Link>
+          <Link href="/admin/marketing/ads/new" className="rounded-full bg-brand-600 px-4 py-2 text-sm font-semibold text-white hover:bg-brand-hover">New Ad</Link>
+          <Link href="/admin/marketing/partners/new" className="rounded-full border border-zinc-300 px-4 py-2 text-sm font-semibold hover:bg-zinc-50">New Partner</Link>
         </div>
       }
     >

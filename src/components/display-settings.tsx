@@ -69,7 +69,7 @@ export function DisplaySettings() {
         ))}
       </div>
       <button type="button" aria-pressed={contrast === "more"} onClick={toggleContrast} className={`${group} ${option} px-3`}>
-        High contrast
+        High Contrast
       </button>
       <ThemeSwitch />
     </div>

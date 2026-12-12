@@ -55,7 +55,7 @@ export function ResetPasswordForm() {
         hint="At least 12 characters."
       />
       <Button type="submit" disabled={pending}>
-        {pending ? "Saving…" : "Save new password"}
+        {pending ? "Saving…" : "Save New Password"}
       </Button>
     </form>
   );

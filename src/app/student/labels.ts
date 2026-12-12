@@ -43,6 +43,8 @@ export const STAY_TYPES = {
   room_in_home: "A room in a host's home",
   granny_flat: "A granny flat",
   self_contained: "A self-contained place",
+  boarding_house_room: "A room in a boarding house",
+  student_residence: "A student residence (purpose-built or university housing)",
 } as const;
 
 export const RHYTHMS = { early: "Early to bed, early to rise", late: "Night owl", mixed: "It varies" } as const;

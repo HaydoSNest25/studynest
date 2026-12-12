@@ -18,13 +18,13 @@ export function SignOutButtons() {
   return (
     <div className="flex flex-wrap gap-3">
       <SecondaryButton disabled={pending} onClick={() => run(() => authClient.signOut())}>
-        Sign out
+        Sign Out
       </SecondaryButton>
       <SecondaryButton
         disabled={pending}
         onClick={() => run(async () => (await authClient.revokeSessions(), authClient.signOut()))}
       >
-        Sign out on all devices
+        Sign Out on All Devices
       </SecondaryButton>
     </div>
   );

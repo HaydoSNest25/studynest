@@ -27,7 +27,7 @@ export function QuickSignOut({ className = "" }: { className?: string }) {
         className={`flex w-full items-center gap-2 rounded-lg px-3 py-2.5 text-left text-[15px] font-medium text-zinc-700 hover:bg-red-50 hover:text-red-700 ${className}`}
       >
         <Icon name="logout" className="size-[18px]" />
-        Sign out
+        Sign Out
       </button>
       <dialog
         ref={dialog}
@@ -41,7 +41,7 @@ export function QuickSignOut({ className = "" }: { className?: string }) {
             Cancel
           </button>
           <button type="button" onClick={signOut} disabled={pending} className="rounded-full bg-red-700 px-4 py-2 text-sm font-semibold text-white hover:bg-red-800 disabled:opacity-60">
-            {pending ? "Signing out…" : "Yes, sign out"}
+            {pending ? "Signing Out…" : "Yes, Sign Out"}
           </button>
         </div>
       </dialog>

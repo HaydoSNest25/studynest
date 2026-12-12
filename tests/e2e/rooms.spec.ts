@@ -50,12 +50,15 @@ test("a student finds a live room, saves it and asks the host a question", async
   await expect(page).toHaveURL(/\/account$/);
   await page.goto("/rooms");
   const filters = page.getByRole("form", { name: "Search filters" });
+  // A student's profile may already have set up a search, which shows folded.
+  const edit = filters.getByRole("button", { name: "Edit Search" });
+  if (await edit.isVisible()) await edit.click();
   await filters.getByLabel("Most a week ($)").fill("200");
   await filters.getByRole("button", { name: "Search", exact: true }).click();
   await expect(page.getByRole("link", { name: title, exact: true })).toHaveCount(0);
   // Once a search is set up, the bar folds to one line until you choose Edit search.
-  await expect(filters.getByText("Up to $200 a week")).toBeVisible();
-  await filters.getByRole("button", { name: "Edit search" }).click();
+  await expect(filters.getByText("Up to $200", { exact: true })).toBeVisible();
+  await filters.getByRole("button", { name: "Edit Search" }).click();
   await filters.getByLabel("Most a week ($)").fill("220");
   await filters.getByRole("button", { name: "Search", exact: true }).click();
   await filters.getByRole("link", { name: "Bills included" }).click();

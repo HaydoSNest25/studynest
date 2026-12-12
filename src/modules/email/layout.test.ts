@@ -7,7 +7,7 @@ describe("branded emails (D-033)", () => {
   it("turns the main link into a button and signs off from the team", () => {
     const html = styleFragment('<p>Hi Sam,</p><p><a href="https://studynest.au/x">Open it</a></p><p>StudyNest</p>');
     expect(html).toContain('<table role="presentation"');
-    expect(html).toMatch(/<a style="[^"]*color:#ffffff[^"]*" href="https:\/\/studynest.au\/x">Open it<\/a>/);
+    expect(html).toMatch(/<a style="[^"]*color:#ffffff[^"]*" href="https:\/\/studynest.au\/x">Open it &rarr;<\/a>/);
     expect(html.match(/style=/g)!.length).toBe(html.match(/<(p|a|td|table)\b/g)!.length);
     expect(html).toContain("The StudyNest team");
   });

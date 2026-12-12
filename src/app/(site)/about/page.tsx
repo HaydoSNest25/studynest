@@ -84,8 +84,8 @@ export default function AboutPage() {
             </p>
           </div>
           <div className="flex flex-col gap-3 sm:flex-row">
-            <ButtonLink href="/rooms" variant="inverse">Find a room</ButtonLink>
-            <ButtonLink href="/hosts" variant="inverse">Become a host</ButtonLink>
+            <ButtonLink href="/rooms" variant="inverse">Find a Room</ButtonLink>
+            <ButtonLink href="/hosts" variant="inverse">Become a Host</ButtonLink>
             <ButtonLink href="/careers" variant="inverse">Careers</ButtonLink>
           </div>
         </div>

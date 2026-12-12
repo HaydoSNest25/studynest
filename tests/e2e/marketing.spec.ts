@@ -65,7 +65,7 @@ test("staff run an ad in a space they switch on, and add a partner to Student de
   if (await visitor.getByRole("heading", { name: "Nothing fits those filters right now." }).count() === 0) {
     await expect(adBox).toContainText("Ad");
     await adBox.scrollIntoViewIfNeeded(); // views count once the ad is on screen for a second
-    await expect(adBox.getByRole("link", { name: /See the offer/ })).toHaveAttribute("rel", "sponsored noopener");
+    await expect(adBox.getByRole("link", { name: /See the offer/i })).toHaveAttribute("rel", "sponsored noopener");
     await expect.poll(async () => (await sql`select coalesce(sum(views), 0)::int as n from ad_daily_stats d join ad_campaigns c on c.id = d.campaign_id where c.advertiser = ${advertiser}`)[0]!.n).toBeGreaterThan(0);
   }
   const [{ id }] = await sql`select id from ad_campaigns where advertiser = ${advertiser}`;

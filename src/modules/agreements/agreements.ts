@@ -101,7 +101,11 @@ export async function makeOffer(db: Database, hostId: string, input: OfferInput,
     const { a, l } = row;
     if (a.status !== "submitted" && a.status !== "shortlisted") throw new AgreementError("You can only make an offer on an open application.");
     if (l.accommodationType !== "room_in_home") {
-      throw new AgreementError("Granny flats and self-contained places need the standard residential tenancy agreement for their state, which StudyNest doesn't support yet.");
+      throw new AgreementError(
+        l.accommodationType === "boarding_house_room" || l.accommodationType === "student_residence"
+          ? "Boarding houses and student residences use their own occupancy agreement, which StudyNest can't sign online yet. Contact the StudyNest team and we will help you arrange it."
+          : "Granny flats and self-contained places need the standard residential tenancy agreement for their state, which StudyNest doesn't support yet.",
+      );
     }
     if (!(await isListingLive(tx as unknown as Database, l.id))) throw new AgreementError("This room isn't live, so you can't make an offer on it.");
     const host = await fullName(tx, hostId);

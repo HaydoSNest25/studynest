@@ -56,10 +56,10 @@ test("an admin sets up an authenticator, then works an enquiry", async ({ page }
   await page.getByRole("button", { name: "Set up authenticator app" }).click();
   const key = (await page.locator("code").textContent())!.trim();
   await page.getByLabel("6-digit code").fill(await createOTP(new TextDecoder().decode(base32.decode(key))).totp());
-  await page.getByRole("button", { name: "Turn on", exact: true }).click();
+  await page.getByRole("button", { name: "Turn On", exact: true }).click();
   await expect(page).toHaveURL(/\/account$/);
 
-  await page.getByRole("link", { name: /Admin area/ }).click();
+  await page.getByRole("link", { name: /Admin area/i }).click();
   await expect(page.getByRole("heading", { name: /^Good (morning|afternoon|evening)/ })).toBeVisible();
   await expect(page.getByRole("heading", { name: "Needs attention" })).toBeVisible();
   await expect(page.getByRole("figure").filter({ hasText: "New accounts" })).toBeVisible();
@@ -105,7 +105,7 @@ test("an admin sets up an authenticator, then works an enquiry", async ({ page }
   await page.getByLabel("What needs doing").fill(taskTitle);
   await page.getByRole("button", { name: "Assign task" }).click();
   await expect(page.getByRole("status")).toContainText("Task assigned.");
-  await page.getByRole("navigation", { name: "Admin" }).getByRole("link", { name: /My tasks/ }).click();
+  await page.getByRole("navigation", { name: "Admin" }).getByRole("link", { name: /My tasks/i }).click();
   const task = page.getByRole("listitem").filter({ hasText: taskTitle });
   await expect(task.getByRole("link", { name: "Open enquiry" })).toBeVisible();
   for (const scheme of ["light", "dark"] as const) {
@@ -123,7 +123,7 @@ test("an admin sets up an authenticator, then works an enquiry", async ({ page }
   expect(await sec.text()).toContain("Address (pseudonym)");
 
   await page.getByRole("navigation", { name: "Admin" }).getByRole("link", { name: "Fees and rates" }).click();
-  await expect(page.getByRole("link", { name: /^Service fee/ })).toContainText("13%");
+  await expect(page.getByRole("link", { name: /^Service fee/i })).toContainText("13%");
   await page.getByRole("navigation", { name: "Admin" }).getByRole("link", { name: "Activity log" }).click();
   await expect(page.getByRole("cell", { name: "Enquiry status changed" }).first()).toBeVisible();
 });

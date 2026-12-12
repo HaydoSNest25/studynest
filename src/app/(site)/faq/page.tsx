@@ -12,6 +12,7 @@ const groups: { title: string; items: { q: string; a: string }[] }[] = [
     title: "For hosts",
     items: [
       { q: "How much does it cost to list my room?", a: "Nothing. Registering and listing are free. StudyNest earns a service fee only when rent is paid. The current fee is shown in the earnings calculator on the Become a host page." },
+      { q: "Can organisations list rooms?", a: "Yes. Boarding houses, purpose-built student accommodation, university and college housing, and other organisations can host as well as homeowners and renters subletting with permission. Choose who is hosting when you sign up, and our team checks your details and any registration before your rooms go live." },
       { q: "Who decides which student stays with me?", a: "You do. Students apply, you see how well they fit and whether the rent is covered, and you decide who to offer the room to. StudyNest never chooses for you." },
       { q: "How do I get paid?", a: "Students pay rent online into your own Stripe account, and StudyNest's service fee is taken on the way. Bank transfer and Centrepay can go straight to you." },
       { q: "What if something goes wrong?", a: "Talk to your student first. If you can't sort it out, or anyone feels unsafe, report it in StudyNest and our team will help. We can explain options and step in on safety, scams and disputes, but we don't manage your property." },
@@ -66,7 +67,7 @@ export default function FaqPage() {
           ))}
         </div>
         <div className="mt-12">
-          <ButtonLink href="/contact">Ask us a question</ButtonLink>
+          <ButtonLink href="/contact">Ask Us a Question</ButtonLink>
         </div>
       </Section>
     </>

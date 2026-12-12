@@ -28,7 +28,7 @@ export function ApplyForm({ listingId, moveIn, weeks }: { listingId: number; mov
       </label>
       <p className="text-xs text-zinc-500">The host sees your profile, your Student verified badge and whether the rent fits what you can afford. Never your documents, income, phone or email.</p>
       <button type="submit" disabled={pending} className="w-full rounded-md bg-brand-600 px-5 py-2.5 font-semibold text-white hover:bg-brand-hover disabled:opacity-50">
-        {pending ? "Sending…" : "Send application"}
+        {pending ? "Sending…" : "Send Application"}
       </button>
     </form>
   );
