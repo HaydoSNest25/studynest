@@ -3,7 +3,7 @@ import { QuickSignOut } from "./app/quick-sign-out";
 import Link from "next/link";
 import { Suspense } from "react";
 import { getCurrentUser } from "@/modules/auth/server";
-import { INTEREST_HREF, isPublicLaunch } from "@/lib/public-site";
+import { INTEREST_HREF, isPublicLaunch, publicStage } from "@/lib/public-site";
 import { ButtonLink, Container } from "./ui";
 import { MenuDetails } from "./app/menu-details";
 
@@ -89,22 +89,26 @@ function homeFor(roles: readonly string[]) {
   return { href: "/account", label: "My Account" };
 }
 
+// On the public site (D-079): Register Your Interest until sign-ups open, then Create Account
+// only, and Sign In once login opens.
 function SignedOutLinks() {
-  if (isPublicLaunch()) return <ButtonLink href={INTEREST_HREF} className="whitespace-nowrap px-5 py-2.5 text-[15px]">Register Your Interest</ButtonLink>;
+  const stage = publicStage();
+  if (stage === "info") return <ButtonLink href={INTEREST_HREF} className="whitespace-nowrap px-5 py-2.5 text-[15px]">Register Your Interest</ButtonLink>;
   return (
     <>
-      <Link href="/sign-in" className="whitespace-nowrap text-[15px] font-medium text-zinc-700 hover:text-brand-700">Sign In</Link>
+      {stage === "open" && <Link href="/sign-in" className="whitespace-nowrap text-[15px] font-medium text-zinc-700 hover:text-brand-700">Sign In</Link>}
       <ButtonLink href="/sign-up" className="whitespace-nowrap px-5 py-2.5 text-[15px]">Create Account</ButtonLink>
     </>
   );
 }
 
 function SignedOutButtons() {
-  if (isPublicLaunch()) return <ButtonLink href={INTEREST_HREF} className="flex-1">Register Your Interest</ButtonLink>;
+  const stage = publicStage();
+  if (stage === "info") return <ButtonLink href={INTEREST_HREF} className="flex-1">Register Your Interest</ButtonLink>;
   return (
     <>
       <ButtonLink href="/sign-up" className="flex-1">Create Account</ButtonLink>
-      <ButtonLink href="/sign-in" variant="secondary" className="flex-1">Sign In</ButtonLink>
+      {stage === "open" && <ButtonLink href="/sign-in" variant="secondary" className="flex-1">Sign In</ButtonLink>}
     </>
   );
 }

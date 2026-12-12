@@ -5,7 +5,7 @@ import { ButtonLink, Card, CheckList, Container, Eyebrow, Heading, Lead, Numbere
 import { PhotoHero } from "@/components/photo-hero";
 import { PhotoCredits } from "@/components/stock-photo";
 import { PHOTOS } from "@/lib/photos";
-import { INTEREST_HREF, isPublicLaunch } from "@/lib/public-site";
+import { INTEREST_HREF, publicStage } from "@/lib/public-site";
 import { currentFeeRates } from "@/modules/host-earnings/fee-rates";
 import { EarningsCalculator } from "./earnings-calculator";
 
@@ -27,7 +27,7 @@ export default function HostsPage() {
           lets students find and apply for your room, takes care of the checks, provides the agreement template and online signing, and makes paying rent safe and simple. You stay in charge of your home.
         </Lead>
         <div className="mt-8 flex flex-col gap-3 sm:flex-row">
-          {isPublicLaunch() ? <ButtonLink href={INTEREST_HREF}>Register Your Interest</ButtonLink> : <ButtonLink href="/sign-up">Register as a Host</ButtonLink>}
+          {publicStage() === "info" ? <ButtonLink href={INTEREST_HREF}>Register Your Interest</ButtonLink> : <ButtonLink href="/sign-up">Register as a Host</ButtonLink>}
           <ButtonLink href="#calculator" variant="secondary">Estimate Your Earnings</ButtonLink>
         </div>
       </PhotoHero>

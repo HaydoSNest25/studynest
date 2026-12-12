@@ -22,7 +22,7 @@ import { accountType, getRoles, grantRole } from "./roles";
 
 export type AuthDeps = {
   db: Database;
-  config: Pick<AuthEnv, "secret" | "baseUrl"> & Partial<Pick<AuthEnv, "ipAddress" | "captchaSecret" | "breachCheck">>;
+  config: Pick<AuthEnv, "secret" | "baseUrl"> & Partial<Pick<AuthEnv, "ipAddress" | "captchaSecret" | "breachCheck" | "extraOrigins">>;
   sendEmail: SendEmail;
   /** Text messages for sign-in codes; leave out when Twilio isn't set up. */
   sendSms?: SendSms;
@@ -65,7 +65,7 @@ export function createAuth({ db, config, sendEmail, sendSms }: AuthDeps) {
     appName: "StudyNest",
     secret: config.secret,
     baseURL: config.baseUrl,
-    trustedOrigins: [config.baseUrl],
+    trustedOrigins: [config.baseUrl, ...(config.extraOrigins ?? [])],
     telemetry: { enabled: false },
     // Account changes go through our own pages (D-032), which check the password and the
     // rules (for example, a name matched to ID can't be changed). Not callable from browsers.

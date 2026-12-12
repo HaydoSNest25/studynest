@@ -11,6 +11,13 @@ health, page views, cron and signed webhooks answer 404. Calls to action read "R
 the contact form (Admin > Enquiries + email). The team keeps working on the private Vercel address, which stays
 behind Vercel Authentication ("Standard Protection" opens only the custom domain). Pages read the setting at build
 time, so change it and redeploy. Search-engine addresses use the public domain. Unset the setting at full launch.
+Staged opening (Hayden, 12 Dec: accounts early January 2027, full app early to mid January): two more switches,
+both off by default. `PUBLIC_SIGNUPS=on` also opens /sign-up, /email-confirmed and their two auth APIs, and calls
+to action become "Create a Free Account"; sign-in, password reset and the app stay closed. `PUBLIC_LOGIN=on` opens
+everything. Until login opens, the proxy drops login cookies on the public domain, so nobody is signed in there
+and server actions refuse; this is enforced on the server, not just by hidden buttons. Because confirmation links
+use BETTER_AUTH_URL and the vercel.app address is private, opening sign-ups means BETTER_AUTH_URL=https://studynest.au,
+with `AUTH_EXTRA_ORIGINS` listing the vercel.app address so the team can still sign in there.
 Why not a separate landing project: same code, one deploy, enquiries go straight to Admin. Cost: Hobby is
 non-commercial (D-001), so the public site needs Vercel Pro (US$20/month, includes US$20 usage) until the AWS move.
 

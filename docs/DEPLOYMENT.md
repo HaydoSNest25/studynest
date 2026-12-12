@@ -32,7 +32,15 @@ it elsewhere (A record 204.69.207.1), so nothing loads. To go live:
    set `www` as a CNAME to the value Vercel shows. Leave every MX and TXT record (email) as it is.
 7. Check: https://studynest.au loads, /sign-in goes to the home page, a test message from /contact reaches
    Admin > Enquiries. Staff sign in at the vercel.app address as before (BETTER_AUTH_URL unchanged).
-At full launch: remove `PUBLIC_SITE_HOSTS`, set `BETTER_AUTH_URL` to https://studynest.au, redeploy.
+
+Opening in stages (each needs Hayden's yes; change the variables in Production, then redeploy):
+- **Now (info only):** `PUBLIC_SITE_HOSTS` set, `PUBLIC_SIGNUPS` and `PUBLIC_LOGIN` unset or `off`.
+- **Early January, account creation:** `PUBLIC_SIGNUPS` = `on`, `BETTER_AUTH_URL` = `https://studynest.au`,
+  `AUTH_EXTRA_ORIGINS` = `https://studynest-ten-zeta.vercel.app` (so staff can still sign in there). Check: a new
+  account can be made and confirmed on studynest.au, /sign-in still goes home, staff sign-in on vercel.app works.
+  Known gap: the "you already have an account" email links to /sign-in, which goes home until login opens.
+- **Mid January, full app:** `PUBLIC_LOGIN` = `on` (or remove `PUBLIC_SITE_HOSTS`). Check sign-in on studynest.au.
+To close a stage again, set the switch back to `off` and redeploy.
 
 ## Launch: AWS Sydney runbook
 Production deployment needs Hayden's approval. Do this with Claude, one stage per session, and tick

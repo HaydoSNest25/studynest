@@ -4,6 +4,9 @@
 - D-079: `PUBLIC_SITE_HOSTS` turns studynest.au into a marketing-only site (proxy in `src/proxy.ts`, rules in
   `src/lib/public-site.ts`), "Register Your Interest" goes to the contact form. Go-live steps in DEPLOYMENT.md
   (Vercel Pro, env var, move the domain, Standard Protection, GoDaddy DNS). All need Hayden's yes.
+- Staged opening: `PUBLIC_SIGNUPS=on` opens account creation only (login cookies dropped on the public domain),
+  `PUBLIC_LOGIN=on` opens the full app. `AUTH_EXTRA_ORIGINS` keeps staff sign-in on vercel.app once
+  BETTER_AUTH_URL moves to studynest.au. Stage steps in DEPLOYMENT.md. Unit tests not run locally (no install).
 
 ## 12 Dec 2026 late morning (launch gaps, Hayden's 11:16am list)
 - D-078 photos in account menu + staff team photos in chat (migration 0052). Wording: agreement template only, rent transfer facilitated, students choose places.

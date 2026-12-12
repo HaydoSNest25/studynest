@@ -42,6 +42,15 @@ const envSchema = z.object({
   PUBLIC_SITE_HOSTS: commaList
     .refine((list) => list.every((h) => /^[a-z0-9.-]+\.[a-z]{2,}$/i.test(h)), "must be domain names like studynest.au")
     .optional(),
+  // Staged opening on those domains (D-079): "on" opens account creation (early January), then
+  // login and the whole app (full launch). Both off by default. Redeploy after changing.
+  PUBLIC_SIGNUPS: z.enum(["on", "off"]).default("off"),
+  PUBLIC_LOGIN: z.enum(["on", "off"]).default("off"),
+  // Other addresses allowed to sign in besides BETTER_AUTH_URL, comma-separated, e.g. the private
+  // Vercel address once BETTER_AUTH_URL moves to https://studynest.au for sign-ups.
+  AUTH_EXTRA_ORIGINS: commaList
+    .refine((list) => list.every((u) => /^https:\/\/[a-z0-9.-]+$/i.test(u) || /^http:\/\/localhost(:\d+)?$/.test(u)), "must be addresses like https://example.vercel.app")
+    .optional(),
   // Private photo storage (Vercel Blob). On Vercel, connecting the store to the
   // project sets BLOB_STORE_ID and the app signs in automatically (OIDC); a
   // BLOB_READ_WRITE_TOKEN is only needed when running elsewhere.
@@ -156,6 +165,8 @@ export type AuthEnv = {
   emailFrom: string;
   email: { transport: "resend"; apiKey: string } | { transport: "console" };
   ipAddress: { headers: string[]; trustedProxies?: string[] };
+  /** Addresses besides baseUrl that may call the login API (D-079). */
+  extraOrigins?: string[];
   /** Turnstile secret, when CAPTCHA is switched on. */
   captchaSecret?: string;
   /** Refuse breached passwords (Have I Been Pwned range check). */
@@ -202,5 +213,6 @@ export function authEnv(env: Env): AuthEnv {
       headers: [env.AUTH_IP_HEADER],
       ...(env.AUTH_TRUSTED_PROXIES?.length ? { trustedProxies: env.AUTH_TRUSTED_PROXIES } : {}),
     },
+    ...(env.AUTH_EXTRA_ORIGINS?.length ? { extraOrigins: env.AUTH_EXTRA_ORIGINS } : {}),
   };
 }

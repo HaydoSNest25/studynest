@@ -3,7 +3,7 @@ import { ButtonLink, Card, CheckList, Container, Eyebrow, Heading, Lead, Numbere
 import { PhotoHero } from "@/components/photo-hero";
 import { PhotoCredits } from "@/components/stock-photo";
 import { PHOTOS } from "@/lib/photos";
-import { INTEREST_HREF, isPublicLaunch } from "@/lib/public-site";
+import { INTEREST_HREF, joinCta } from "@/lib/public-site";
 
 export const metadata: Metadata = {
   title: "Student Accommodation Across Australia | StudyNest",
@@ -13,11 +13,10 @@ export const metadata: Metadata = {
 };
 
 export default function StudentsPage() {
-  // Before launch (D-079) students register interest rather than create an account.
-  const prelaunch = isPublicLaunch();
-  const cta = prelaunch
-    ? <ButtonLink href={INTEREST_HREF}>Register Your Interest</ButtonLink>
-    : <ButtonLink href="/sign-up">Create a Free Account</ButtonLink>;
+  // Until sign-ups open on the public site (D-079) students register interest rather than create an account.
+  const join = joinCta();
+  const prelaunch = join.href === INTEREST_HREF;
+  const cta = <ButtonLink href={join.href}>{join.label}</ButtonLink>;
   return (
     <>
       <PhotoHero photo={PHOTOS.studentDesk}>

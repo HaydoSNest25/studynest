@@ -3,7 +3,7 @@ import Link from "next/link";
 import { Suspense } from "react";
 import { AdSpot } from "@/components/ads/ad-spot";
 import { COMPANY, SOCIAL } from "@/lib/company";
-import { INTEREST_HREF, isPublicLaunch } from "@/lib/public-site";
+import { INTEREST_HREF, isPublicLaunch, joinCta } from "@/lib/public-site";
 import { PHOTOS } from "@/lib/photos";
 import { Icon, type IconName } from "@/components/app/icons";
 import { PhotoCredits, StockPhoto } from "@/components/stock-photo";
@@ -45,6 +45,8 @@ export default function Home() {
   const photos = [PHOTOS.studentsLaughing, PHOTOS.lectureBreak, PHOTOS.friendsCafe, PHOTOS.hostWelcome, PHOTOS.studyBedroom];
   // Before launch (D-079) there's no room search or sign-up on the public site: people register interest instead.
   const prelaunch = isPublicLaunch();
+  const join = joinCta();
+  const interest = join.href === INTEREST_HREF;
   return (
     <>
       <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: JSON.stringify(organisation) }} />
@@ -65,7 +67,7 @@ export default function Home() {
             </Lead>
             {prelaunch ? (
               <div className="mt-8 flex flex-wrap gap-3">
-                <ButtonLink href={INTEREST_HREF}>Register Your Interest</ButtonLink>
+                <ButtonLink href={join.href}>{join.label}</ButtonLink>
                 <ButtonLink href="/how-it-works" variant="secondary">How It Works</ButtonLink>
               </div>
             ) : (
@@ -146,7 +148,7 @@ export default function Home() {
               ]}
             />
             <div className="mt-8 flex flex-wrap gap-3">
-              {prelaunch ? <ButtonLink href={INTEREST_HREF}>Register Your Interest</ButtonLink> : <ButtonLink href="/rooms">Find a Room</ButtonLink>}
+              {prelaunch ? <ButtonLink href={join.href}>{join.label}</ButtonLink> : <ButtonLink href="/rooms">Find a Room</ButtonLink>}
               <ButtonLink href="/students" variant="secondary">How It Works for Students</ButtonLink>
             </div>
           </div>
@@ -223,16 +225,12 @@ export default function Home() {
           <div>
             <Heading>Be Part of Our 2027 Launch</Heading>
             <p className="mt-3 max-w-xl text-lg text-on-brand">
-              {prelaunch
+              {interest
                 ? "Hosts and students across Australia can register their interest now, and we'll keep you posted as we launch. It commits you to nothing."
                 : "Hosts and students across Australia can create a free account now. It commits you to nothing."}
             </p>
           </div>
-          {prelaunch ? (
-            <ButtonLink href={INTEREST_HREF} variant="inverse">Register Your Interest</ButtonLink>
-          ) : (
-            <ButtonLink href="/sign-up" variant="inverse">Create a Free Account</ButtonLink>
-          )}
+          <ButtonLink href={join.href} variant="inverse">{join.label}</ButtonLink>
         </div>
       </Section>
 

@@ -1,12 +1,18 @@
 import { parseEnv } from "./env";
 
-// Pre-launch public site (D-079). While PUBLIC_SITE_HOSTS lists our public domain
-// (studynest.au), visitors there see only the marketing pages: no sign-in, sign-up,
-// room search or signed-in areas. The team keeps using the private Vercel address,
-// which stays behind Vercel Authentication. Unset the variable to open everything at launch.
+// Staged opening of the public site (D-079). PUBLIC_SITE_HOSTS lists our public domain
+// (studynest.au). On it, two switches decide what visitors can do:
+//   - neither on ("info"): marketing pages only, "Register Your Interest" goes to the contact form.
+//   - PUBLIC_SIGNUPS=on ("signups"): people can also create an account and confirm their email,
+//     but nobody can sign in or use the app there yet.
+//   - PUBLIC_LOGIN=on ("open"): the whole app is open on the public domain (full launch).
+// The team keeps working on the private Vercel address, which these rules never touch.
+// Pages read the switches when they are built, so change them and then redeploy.
 
-/** Pages and files a visitor on the public domain may open. Anything else is sent home. */
-const OPEN_PATHS = new Set([
+export type PublicStage = "info" | "signups" | "open";
+
+/** Marketing pages and files, open at every stage. */
+const INFO_PATHS = new Set([
   "/",
   "/about",
   "/careers",
@@ -27,7 +33,7 @@ const OPEN_PATHS = new Set([
   "/api/stripe/webhook",
 ]);
 
-const OPEN_PREFIXES = [
+const INFO_PREFIXES = [
   "/careers/",
   "/_next/",
   "/brand/",
@@ -36,12 +42,17 @@ const OPEN_PREFIXES = [
   "/api/webhooks/",
 ];
 
+/** Added once account creation opens: the sign-up page, its API and the email confirmation link. */
+const SIGNUP_PATHS = new Set(["/sign-up", "/email-confirmed", "/api/auth/sign-up/email", "/api/auth/verify-email"]);
+
 export type PublicSiteDecision = "allow" | "home" | "not-found";
 
-/** What the public domain does with a path: serve it, send the visitor home, or 404 (API). */
-export function publicSiteDecision(pathname: string): PublicSiteDecision {
+/** What the public domain does with a path at a stage: serve it, send the visitor home, or 404 (API). */
+export function publicSiteDecision(pathname: string, stage: PublicStage = "info"): PublicSiteDecision {
+  if (stage === "open") return "allow";
   const path = pathname.length > 1 ? pathname.replace(/\/+$/, "") || "/" : pathname;
-  if (OPEN_PATHS.has(path) || OPEN_PREFIXES.some((p) => path.startsWith(p))) return "allow";
+  if (INFO_PATHS.has(path) || INFO_PREFIXES.some((p) => path.startsWith(p))) return "allow";
+  if (stage === "signups" && SIGNUP_PATHS.has(path)) return "allow";
   return path === "/api" || path.startsWith("/api/") ? "not-found" : "home";
 }
 
@@ -52,22 +63,31 @@ export function isPublicSiteHost(hostHeader: string | null, hosts: readonly stri
   return hosts.includes(host);
 }
 
-/** The public-site hosts from the environment, lower case. Empty when the mode is off. */
+/** The public-site hosts from the environment, lower case. Empty when the staged opening is off. */
 export function publicSiteHosts(source: Record<string, string | undefined> = process.env): string[] {
   return (parseEnv(source).PUBLIC_SITE_HOSTS ?? []).map((h) => h.toLowerCase());
 }
 
-/**
- * Pre-launch mode is on: public pages offer "Register Your Interest" instead of sign-up and
- * room search. Read when pages are built, so change PUBLIC_SITE_HOSTS and then redeploy.
- */
+/** How far the public site is open. "open" when no public host is set (local, CI, after launch). */
+export function publicStage(source: Record<string, string | undefined> = process.env): PublicStage {
+  const env = parseEnv(source);
+  if (!env.PUBLIC_SITE_HOSTS?.length || env.PUBLIC_LOGIN === "on") return "open";
+  return env.PUBLIC_SIGNUPS === "on" ? "signups" : "info";
+}
+
+/** Before full launch: room search and sign-in are hidden from public pages. */
 export function isPublicLaunch(): boolean {
-  return publicSiteHosts().length > 0;
+  return publicStage() !== "open";
+}
+
+/** Login cookies (Better Auth, prefix "studynest"); dropped on the public domain until login opens. */
+export function isLoginCookie(name: string): boolean {
+  return /^(__Secure-|__Host-)?studynest\./.test(name);
 }
 
 /**
  * The address search engines and shared links should use: the public domain while it is set,
- * else the app's own address. Links in emails keep using the app's address (sign-in lives there).
+ * else the app's own address. Links in emails keep using BETTER_AUTH_URL.
  */
 export function marketingUrl(appUrl: URL): URL {
   const [host] = publicSiteHosts();
@@ -76,3 +96,8 @@ export function marketingUrl(appUrl: URL): URL {
 
 /** Where pre-launch calls to action go: the contact form, which lands in Admin > Enquiries. */
 export const INTEREST_HREF = "/contact";
+
+/** The main call to action on public pages: register interest, or create an account once that opens. */
+export function joinCta(): { href: string; label: string } {
+  return publicStage() === "info" ? { href: INTEREST_HREF, label: "Register Your Interest" } : { href: "/sign-up", label: "Create a Free Account" };
+}
