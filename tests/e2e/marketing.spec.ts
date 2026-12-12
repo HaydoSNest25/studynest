@@ -107,6 +107,8 @@ test("ads and partner pages are team-only", async ({ page }) => {
   const email = await signUpConfirmed(page, sql, "Sky Student");
   await signIn(page, email);
   await expect(page).not.toHaveURL(/sign-in/);
+  // Let the sign-in redirect finish, or it aborts the next page load.
+  await page.waitForLoadState("networkidle");
   await page.goto("/admin/marketing");
   await expect(page).toHaveURL(/\/account\?denied=1$/);
 });

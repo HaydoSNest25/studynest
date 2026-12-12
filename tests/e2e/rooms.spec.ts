@@ -68,6 +68,9 @@ test("a student finds a live room, saves it and asks the host a question", async
   await filters.getByRole("button", { name: "Edit Search" }).click();
   await filters.getByLabel("Most a week ($)").fill("220");
   await filters.getByRole("button", { name: "Search", exact: true }).click();
+  // Wait for the new search to load, or the Bills link still carries the old $200 limit.
+  await expect(page).toHaveURL(/maxPrice=220/);
+  await expect(filters.getByText("Up to $220", { exact: true })).toBeVisible();
   await filters.getByRole("link", { name: "Bills included" }).click();
   await expect(page).toHaveURL(/bills=1/);
   await page.getByRole("button", { name: `Save ${title}` }).click();
