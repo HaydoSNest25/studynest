@@ -30,7 +30,7 @@ export function ListingForm({ id, defaults, maxPlaces }: { id: number; defaults:
       {state && <Alert>{state.error}</Alert>}
       <p className="mb-6 text-sm text-zinc-600">You can save part-way and come back later.</p>
 
-      <Group title="The place">
+      <Group title="The Place">
         <Choice name="accommodationType" legend="What are you offering?" options={ACCOMMODATION_TYPES} defaultValue={v.accommodationType} error={e.accommodationType} />
         <TextField name="title" label="Headline" hint="For example: Quiet furnished room near the hospital." maxLength={80} defaultValue={v.title} error={e.title} />
         <TextArea name="description" label="Description" hint="What the room and home are like, and what's nearby. At least 80 characters. Don't include your street address." maxLength={4000} defaultValue={v.description} error={e.description} />
@@ -73,7 +73,7 @@ export function ListingForm({ id, defaults, maxPlaces }: { id: number; defaults:
         <TextArea name="accessibility" label="More about access (optional)" hint="Steps, ramps, door widths, rails." rows={3} maxLength={1000} defaultValue={v.accessibility} error={e.accessibility} />
       </Group>
 
-      <Group title="Dates and stay length">
+      <Group title="Dates and Stay Length">
         <div className="grid gap-x-4 sm:grid-cols-2">
           <TextField name="availableFrom" label="Available from" type="date" defaultValue={v.availableFrom} error={e.availableFrom} />
           <TextField name="availableTo" label="Available until (optional)" type="date" defaultValue={v.availableTo} error={e.availableTo} />
@@ -90,7 +90,7 @@ export function ListingForm({ id, defaults, maxPlaces }: { id: number; defaults:
         />
       </Group>
 
-      <Group title="House rules">
+      <Group title="House Rules">
         <div className="grid gap-x-4 sm:grid-cols-2">
           <Choice name="petsAllowed" legend="Can students bring a pet?" options={YES_NO} defaultValue={v.petsAllowed} error={e.petsAllowed} />
           <Choice name="smokingAllowed" legend="Is smoking allowed outside?" options={YES_NO} defaultValue={v.smokingAllowed} error={e.smokingAllowed} />

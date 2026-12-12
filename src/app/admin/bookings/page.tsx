@@ -64,7 +64,7 @@ async function List({ searchParams }: Pick<PageProps<"/admin/bookings">, "search
           </ul>
         </section>
       )}
-      <BookingList rows={pg.rows} show="both" empty={{ title: "No bookings yet", body: "Bookings appear when a student signs an agreement." }} />
+      <BookingList rows={pg.rows} show="both" empty={{ title: "No Bookings Yet", body: "Bookings appear when a student signs an agreement." }} />
       <Pagination page={pg.page} pages={pg.pages} href={(n) => pageHref("/admin/bookings", params, n)} label="Booking pages" />
     </>
   );

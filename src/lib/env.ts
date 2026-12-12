@@ -64,13 +64,6 @@ const envSchema = z.object({
   // otherwise. Daily element cap keeps monthly use under the free 10,000.
   GOOGLE_ROUTES: z.enum(["on", "off"]).default("off"),
   GOOGLE_ROUTES_DAILY_CAP: z.coerce.number().int().min(0).max(320).default(300),
-  // Page translation through Google Cloud Translation (D-061, free tier approved by
-  // Hayden). Off unless "on". Uses GOOGLE_TRANSLATE_KEY, or the Maps server key if the
-  // Cloud Translation API is allowed on it. The monthly cap keeps use under Google's
-  // free 500,000 characters; once reached, pages stay in English until next month.
-  GOOGLE_TRANSLATE: z.enum(["on", "off"]).default("off"),
-  GOOGLE_TRANSLATE_KEY: z.string().trim().regex(/^AIza[\w-]{30,}$/, "must be a Google API key").optional(),
-  GOOGLE_TRANSLATE_MONTHLY_CAP: z.coerce.number().int().min(0).max(500_000).default(450_000),
   // Who issues receipts to hosts. The ABN is printed on every receipt once set;
   // spaces are fine ("12 345 678 901"). Both are public business details.
   BUSINESS_LEGAL_NAME: z.string().trim().min(2).max(120).default(COMPANY.legalName),

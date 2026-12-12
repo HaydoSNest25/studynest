@@ -106,7 +106,7 @@ async function Overview({ searchParams }: PageProps<"/student">) {
       )}
 
       {next.length > 0 && (
-        <Panel className="mb-6" title="What's next" icon="clock">
+        <Panel className="mb-6" title="What's Next" icon="clock">
           <ul className="divide-y divide-zinc-100">
             {next.map((n) => (
               <li key={n.href} className="flex flex-wrap items-center justify-between gap-3 py-3 first:pt-0 last:pb-0">
@@ -118,7 +118,7 @@ async function Overview({ searchParams }: PageProps<"/student">) {
         </Panel>
       )}
 
-      <Panel className="mb-6" title="Student check" icon="shield">
+      <Panel className="mb-6" title="Student Check" icon="shield">
         <div className="flex flex-wrap items-center justify-between gap-3">
           <p className="text-zinc-700">
             {verified.state === "verified"
@@ -135,7 +135,7 @@ async function Overview({ searchParams }: PageProps<"/student">) {
         </div>
       </Panel>
 
-      <Panel className="mb-6" title="Proof you can pay the rent" icon="wallet">
+      <Panel className="mb-6" title="Proof You Can Pay the Rent" icon="wallet">
         <div className="flex flex-wrap items-center justify-between gap-3">
           <p className="text-zinc-700">
             {assessment
@@ -175,7 +175,7 @@ async function Overview({ searchParams }: PageProps<"/student">) {
       </details>
 
       {(refs.length > 0 || stays.some((x) => x.b.status === "completed")) && (
-        <Panel className="mb-6" title="Reference letters" icon="file">
+        <Panel className="mb-6" title="Reference Letters" icon="file">
           <div className="flex flex-wrap items-center justify-between gap-3">
             <p className="text-zinc-700">
               {refs.length > 0 ? `You have ${refs.length} reference letter${refs.length === 1 ? "" : "s"} from past hosts. Hosts you apply to see them automatically.` : "After a stay ends, ask your host for a reference from the booking page."}
@@ -188,7 +188,7 @@ async function Overview({ searchParams }: PageProps<"/student">) {
       )}
 
       {s && (
-        <Panel className="mb-6" title="Your photo" icon="user" id="your-photo">
+        <Panel className="mb-6" title="Your Photo" icon="user" id="your-photo">
           <div className="flex flex-col gap-5 sm:flex-row sm:items-center">
             {photoKey ? (
               // eslint-disable-next-line @next/next/no-img-element
@@ -218,7 +218,7 @@ async function Overview({ searchParams }: PageProps<"/student">) {
       )}
 
       {s && (state.sections.study || state.sections.needs) && (
-        <Panel title="What we'll match you on" icon="sparkle" className="mb-6">
+        <Panel title="What We'll Match You On" icon="sparkle" className="mb-6">
           <dl className="grid gap-3 text-sm sm:grid-cols-2">
             {state.sections.study && (
               <div>
@@ -251,7 +251,7 @@ async function StudentDeals() {
   const deals = await activePartners(getDb());
   if (deals.length === 0) return null;
   return (
-    <Panel className="mb-6" title="Student deals" icon="sparkle">
+    <Panel className="mb-6" title="Student Deals" icon="sparkle">
       <div className="flex flex-wrap items-center justify-between gap-3">
         <p className="text-zinc-700">
           {deals.length} offer{deals.length === 1 ? "" : "s"} from partners for moving, insurance, internet and more. Some are affiliate links, so StudyNest may be paid if you sign up.

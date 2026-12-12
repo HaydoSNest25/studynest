@@ -61,7 +61,7 @@ async function Body({ searchParams }: Pick<PageProps<"/admin/analytics">, "searc
         <Stat label="Pages per visit" value={r.visits ? (r.views / r.visits).toFixed(1) : "–"} />
       </div>
 
-      <WeeklyBars title="Visits per day" unit="visits" span={DAYS(days)} weeks={r.daily.map((d) => ({ weekStart: d.day, count: d.visits }))} />
+      <WeeklyBars title="Visits per Day" unit="visits" span={DAYS(days)} weeks={r.daily.map((d) => ({ weekStart: d.day, count: d.visits }))} />
 
       <div className="grid gap-4 lg:grid-cols-2">
         <Funnel title="Students: from visit to booking" steps={r.studentFunnel} />
@@ -69,8 +69,8 @@ async function Body({ searchParams }: Pick<PageProps<"/admin/analytics">, "searc
       </div>
 
       <div className="grid gap-4 lg:grid-cols-3">
-        <Table title="Top pages" head="Page" rows={r.topPages.map((p) => [PAGE_NAMES[p.path] ? `${PAGE_NAMES[p.path]} (${p.path})` : p.path, p.visits])} />
-        <Table title="Where visits came from" head="Source" rows={r.referrers.map((x) => [x.name, x.visits])} />
+        <Table title="Top Pages" head="Page" rows={r.topPages.map((p) => [PAGE_NAMES[p.path] ? `${PAGE_NAMES[p.path]} (${p.path})` : p.path, p.visits])} />
+        <Table title="Where Visits Came From" head="Source" rows={r.referrers.map((x) => [x.name, x.visits])} />
         <Table title="Devices" head="Device" rows={r.devices.map((d) => [`${d.device[0]!.toUpperCase()}${d.device.slice(1)} (${pct(d.visits, deviceTotal)})`, d.visits])} />
       </div>
     </div>

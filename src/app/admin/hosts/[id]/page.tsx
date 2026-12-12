@@ -121,7 +121,7 @@ async function Detail({ params, searchParams }: PageProps<"/admin/hosts/[id]">) 
           <p className="basis-full text-zinc-600">Only raise it for an organisation after checking its boarding house registration or equivalent. Blank uses the platform limit.</p>
         </form>
 
-        <h2 className="mt-6 mb-3 font-semibold">Home and household</h2>
+        <h2 className="mt-6 mb-3 font-semibold">Home and Household</h2>
         <dl className="grid gap-3 sm:grid-cols-2">
           <Item label="Type of home">{p.propertyType ? PROPERTY_TYPES[p.propertyType] : null}</Item>
           <Item label="Adults / children">{p.adultsInHome ?? "—"} / {p.childrenInHome ?? "—"}</Item>
@@ -129,7 +129,7 @@ async function Detail({ params, searchParams }: PageProps<"/admin/hosts/[id]">) 
           <Item label="Smoking inside">{yesNo(p.smokingInHome)}</Item>
         </dl>
 
-        <h2 className="mt-6 mb-3 font-semibold">Permission and safety</h2>
+        <h2 className="mt-6 mb-3 font-semibold">Permission and Safety</h2>
         <dl className="grid gap-3 sm:grid-cols-2">
           <Item label="Permission">{p.authority ? AUTHORITY[p.authority] : null}</Item>
           <Item label="Confirmed">{p.authorityConfirmedAt ? sydney(p.authorityConfirmedAt) : null}</Item>
@@ -142,7 +142,7 @@ async function Detail({ params, searchParams }: PageProps<"/admin/hosts/[id]">) 
       </div>
 
       <div className={box}>
-        <h2 className="mb-1 font-semibold">Documents: right to host</h2>
+        <h2 className="mb-1 font-semibold">Documents: Right to Host</h2>
         <p className="mb-4 text-sm text-zinc-600">
           Open each document, check the name and address match this host, then record the outcome. The file is deleted as
           soon as you do; we keep only its type, the outcome, the date and who checked. Don&apos;t download, screenshot or copy
@@ -201,7 +201,7 @@ async function Detail({ params, searchParams }: PageProps<"/admin/hosts/[id]">) 
 
       {h.organisation ? (
         <div className={box}>
-          <h2 className="mb-1 font-semibold">Organisation check</h2>
+          <h2 className="mb-1 font-semibold">Organisation Check</h2>
           <p className="text-sm text-zinc-600">
             Organisations don&apos;t do a personal photo ID check. Before approving, check the ABN on ABN Lookup is active and
             matches the organisation&apos;s name, then accept its registration, the letter authorising this person, and its
@@ -210,7 +210,7 @@ async function Detail({ params, searchParams }: PageProps<"/admin/hosts/[id]">) 
         </div>
       ) : (
       <div className={box}>
-        <h2 className="mb-1 font-semibold">Photo ID check</h2>
+        <h2 className="mb-1 font-semibold">Photo ID Check</h2>
         <p className="mb-4 text-sm text-zinc-600">
           People hosting in their own name must pass Stripe&apos;s photo ID and selfie check before approval. You only record a
           check yourself when Stripe verified a real adult ID but the name didn&apos;t match the account (for example a
@@ -282,7 +282,7 @@ async function Detail({ params, searchParams }: PageProps<"/admin/hosts/[id]">) 
       )}
 
       <div className={box}>
-        <h2 className="mb-1 font-semibold">Police checks</h2>
+        <h2 className="mb-1 font-semibold">Police Checks</h2>
         <p className="mb-3 text-sm text-zinc-600">
           The host (the person students sign with) needs a current clear National Police Check before any room goes live.
           Only the host is checked. Record what you saw on the host&apos;s certificate. Never keep a copy or its reference
@@ -369,7 +369,7 @@ async function Detail({ params, searchParams }: PageProps<"/admin/hosts/[id]">) 
 
       {h.status === "approved" && (
         <div className={box}>
-          <h2 className="mb-1 font-semibold">Payouts (Stripe, test mode)</h2>
+          <h2 className="mb-1 font-semibold">Payouts (Stripe, Test Mode)</h2>
           <p className="mb-4 text-sm text-zinc-600">
             {PAYOUT_LABEL[payoutState(payout)]}
             {payout?.statusCheckedAt ? ` · checked ${sydney(payout.statusCheckedAt)}` : ""}

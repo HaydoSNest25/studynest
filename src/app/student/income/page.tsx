@@ -17,7 +17,7 @@ export default function IncomePage(props: PageProps<"/student/income">) {
     <>
       <Link href="/student" className="text-sm text-brand-700 underline">Back to your profile</Link>
       <PageHeader
-        title="Show you can pay the rent"
+        title="Show You Can Pay the Rent"
         intro="Optional, but hosts prefer it. Upload proof of the money you have coming in. Our team works out what rent you can afford, then deletes your documents."
       />
       <Suspense fallback={<BrandLoader />}>
@@ -40,7 +40,7 @@ async function Income({ searchParams }: PageProps<"/student/income">) {
         {q.removed && <Alert tone="info">Document removed and deleted.</Alert>}
       </div>
 
-      <Panel className="mb-6" title="Your result" icon="wallet">
+      <Panel className="mb-6" title="Your Result" icon="wallet">
         {assessment ? (
           <div className="space-y-2 text-zinc-700">
             <p>

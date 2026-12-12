@@ -11,7 +11,7 @@ import { GENDER_LABEL, GENDERS, getGender, HOUSEHOLD_LABEL, householdChoices, HO
 import { requireUser } from "@/modules/auth/server";
 import { saveGenderAction, saveHouseholdAction } from "./actions";
 
-export const metadata: Metadata = { title: "Gender and pronouns · StudyNest" };
+export const metadata: Metadata = { title: "Gender and Pronouns · StudyNest" };
 
 const input = "block w-full rounded-md border border-zinc-300 bg-surface px-3 py-2 text-base outline-none focus:border-brand-600 focus:ring-1 focus:ring-brand-600";
 
@@ -27,7 +27,7 @@ export default function GenderPage({ searchParams }: PageProps<"/account/gender"
     <>
       <Link href="/account" className="text-sm font-medium text-brand-700 hover:underline">← Your account</Link>
       <div className="mt-3" />
-      <PageHeader title="Gender and pronouns" intro="All optional. Your gender is never shown to anyone. Pronouns are shown next to your name if you add them." />
+      <PageHeader title="Gender and Pronouns" intro="All optional. Your gender is never shown to anyone. Pronouns are shown next to your name if you add them." />
       <Suspense fallback={<BrandLoader />}>
         <Forms searchParams={searchParams} />
       </Suspense>
@@ -47,7 +47,7 @@ async function Forms({ searchParams }: Pick<PageProps<"/account/gender">, "searc
       {typeof sp.ok === "string" && <Alert tone="info">{sp.ok}</Alert>}
       {typeof sp.error === "string" && <Alert>{sp.error}</Alert>}
 
-      <Panel title="About you" icon="user">
+      <Panel title="About You" icon="user">
         <form action={saveGenderAction} className="max-w-xl space-y-4">
           <label className="block">
             <span className="mb-1 block text-sm font-medium">Gender (optional)</span>
@@ -77,7 +77,7 @@ async function Forms({ searchParams }: Pick<PageProps<"/account/gender">, "searc
       </Panel>
 
       {host && (
-        <Panel title="Who can live in your home" icon="home" id="household">
+        <Panel title="Who Can Live in Your Home" icon="home" id="household">
           <form action={saveHouseholdAction} className="max-w-xl space-y-3">
             <fieldset className="space-y-3">
               <legend className="mb-1 text-sm text-zinc-600">

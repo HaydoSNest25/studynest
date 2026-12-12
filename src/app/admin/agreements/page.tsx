@@ -31,7 +31,7 @@ async function Agreements({ searchParams }: PageProps<"/admin/agreements">) {
     <>
       <Notice searchParams={await searchParams} />
       <section className="mb-8 rounded-xl border border-zinc-200 bg-surface p-6">
-        <h2 className="mb-1 text-lg font-bold">Agreement wording</h2>
+        <h2 className="mb-1 text-lg font-bold">Agreement Wording</h2>
         <p className="mb-4 max-w-2xl text-sm text-zinc-600">
           The wording is kept in the code so every change is reviewed. Until a lawyer approves a version, every agreement made from it is marked DRAFT and is for testing only.
         </p>
@@ -65,7 +65,7 @@ async function Agreements({ searchParams }: PageProps<"/admin/agreements">) {
       </section>
 
       <section className="rounded-xl border border-zinc-200 bg-surface p-6">
-        <h2 className="mb-4 text-lg font-bold">Recent offers and agreements</h2>
+        <h2 className="mb-4 text-lg font-bold">Recent Offers and Agreements</h2>
         {recent.length === 0 ? (
           <p className="text-zinc-600">None yet.</p>
         ) : (

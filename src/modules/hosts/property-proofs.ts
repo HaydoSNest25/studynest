@@ -34,31 +34,31 @@ export type ProofGroup = { key: string; title: string; help: string; accepts: Pr
 
 const OWNERSHIP: ProofGroup = {
   key: "ownership",
-  title: "Proof you own the home",
+  title: "Proof You Own the Home",
   help: "A council rates notice or a title search in your name, for this address.",
   accepts: ["council_rates_notice", "title_search"],
 };
 const OWNER_RESIDENCE: ProofGroup = {
   key: "residence",
-  title: "Proof you live there",
+  title: "Proof You Live There",
   help: "A utility bill or bank statement from the last 3 months, in your name at this address.",
   accepts: ["utility_bill", "bank_statement"],
 };
 const TENANT_RESIDENCE: ProofGroup = {
   key: "residence",
-  title: "Your lease",
+  title: "Your Lease",
   help: "The current lease for this address, with your name on it.",
   accepts: ["lease"],
 };
 const LANDLORD: ProofGroup = {
   key: "permission",
-  title: "Your landlord's written permission",
+  title: "Your Landlord's Written Permission",
   help: "A letter or email from your landlord or their agent saying you may have a student stay (sublet or lodger).",
   accepts: ["landlord_consent"],
 };
 const OWNER_AUTHORITY: ProofGroup = {
   key: "permission",
-  title: "The owner's written authority",
+  title: "The Owner's Written Authority",
   help: "A letter, management agreement or power of attorney signed by the owner, letting you offer rooms at this address.",
   accepts: ["owner_authority"],
 };
@@ -67,19 +67,19 @@ const OWNER_AUTHORITY: ProofGroup = {
 // proof the account holder may act for it, and proof it may let the rooms.
 const ORGANISATION: ProofGroup = {
   key: "organisation",
-  title: "Proof of the organisation",
+  title: "Proof of the Organisation",
   help: "An ASIC company extract or ABN record, or the organisation's licence or registration (for example a boarding house registration).",
   accepts: ["business_registration"],
 };
 const ORG_AUTHORITY: ProofGroup = {
   key: "representative",
-  title: "Your authority to act for the organisation",
+  title: "Your Authority to Act for the Organisation",
   help: "A letter on the organisation's letterhead, signed by a director, manager or officer, saying you may list rooms for it on StudyNest.",
   accepts: ["organisation_authority"],
 };
 const ORG_PROPERTY: ProofGroup = {
   key: "ownership",
-  title: "Proof the organisation may let these rooms",
+  title: "Proof the Organisation May Let These Rooms",
   help: "A council rates notice or title search in the organisation's name, its head lease, or the owner's signed authority.",
   accepts: ["council_rates_notice", "title_search", "lease", "owner_authority"],
 };

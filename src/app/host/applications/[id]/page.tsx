@@ -62,7 +62,7 @@ async function Application({ params, searchParams }: PageProps<"/host/applicatio
   const field = "block w-full rounded-md border border-zinc-300 bg-surface px-3 py-2";
   return (
     <>
-      <h1 className="mt-4 mb-1 font-display text-2xl font-bold tracking-tight sm:text-3xl"><span translate="no">{s.firstName}</span>{s.pronouns && <span className="ml-2 align-middle text-base font-normal text-zinc-600">({s.pronouns})</span>} wants to stay in {view.title}</h1>
+      <h1 className="mt-4 mb-1 font-display text-2xl font-bold tracking-tight sm:text-3xl"><span translate="no">{s.firstName}</span>{s.pronouns && <span className="ml-2 align-middle text-base font-normal text-zinc-600">({s.pronouns})</span>} Wants to Stay In {view.title}</h1>
       <p className="mb-4 text-zinc-600">{STATUS_LABEL[a.status]} · From {longDate(a.moveInOn)} for {a.weeks} weeks · {formatAud(a.weeklyPriceCents)} a week</p>
       <div className="mb-6 space-y-3">
         {typeof q.error === "string" && <Alert>{q.error}</Alert>}
@@ -82,7 +82,7 @@ async function Application({ params, searchParams }: PageProps<"/host/applicatio
               <Link href={`/host/messages/${a.conversationId}`} className="mt-3 inline-block font-medium text-brand-700 underline">Reply in messages</Link>
             )}
           </Panel>
-          <Panel title="About them" icon="user">
+          <Panel title="About Them" icon="user">
             {s.about && <p className="mb-4 whitespace-pre-wrap text-zinc-800">{s.about}</p>}
             <dl className="grid gap-3 sm:grid-cols-2">
               <Row label="Studying">{[s.course, s.studyType ? STUDY_TYPES[s.studyType] : null].filter(Boolean).join(" · ") || "Not given"}</Row>
@@ -96,7 +96,7 @@ async function Application({ params, searchParams }: PageProps<"/host/applicatio
             </dl>
             <p className="mt-4 text-xs text-zinc-500">Phone, email and emergency contact are shared once a stay is agreed.</p>
           </Panel>
-          <Panel title="Reviews from past hosts" icon="sparkle">
+          <Panel title="Reviews from Past Hosts" icon="sparkle">
             {pastReviews.length === 0 ? (
               <p className="text-zinc-600">No reviews yet. Most students are new to StudyNest.</p>
             ) : (
@@ -113,7 +113,7 @@ async function Application({ params, searchParams }: PageProps<"/host/applicatio
               </>
             )}
           </Panel>
-          <Panel title="Reference letters" icon="file">
+          <Panel title="Reference Letters" icon="file">
             {references.length === 0 ? (
               <p className="text-zinc-600">No reference letters yet.</p>
             ) : (
@@ -133,7 +133,7 @@ async function Application({ params, searchParams }: PageProps<"/host/applicatio
         <aside>
           {UNDECIDED.includes(a.status) ? (
             <div className="space-y-6">
-              <Panel title="Make an offer" icon="key">
+              <Panel title="Make an Offer" icon="key">
                 <div id="offer" />
                 {(() => {
                   const kind = agreementKindFor(view.accommodationType ?? "room_in_home");

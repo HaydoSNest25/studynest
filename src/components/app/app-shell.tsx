@@ -1,6 +1,5 @@
 // The frame around every signed-in page: header with the menu that fits the
 // person's account, a calm grey canvas and a small footer.
-import { LanguageSlot } from "@/components/i18n/language-slot";
 import Link from "next/link";
 import { QuickSignOut } from "./quick-sign-out";
 import { Suspense, type ReactNode } from "react";
@@ -131,10 +130,6 @@ export function AppShell({ children, width = "max-w-4xl" }: { children: ReactNod
           <Logo className="text-lg [&_img]:size-9" />
           <Suspense fallback={<span className="h-9" />}>
             <Nav />
-          </Suspense>
-          {/* Signed-in pages translate too (D-074); personal details are marked translate="no". */}
-          <Suspense fallback={null}>
-            <LanguageSlot />
           </Suspense>
         </Container>
       </header>

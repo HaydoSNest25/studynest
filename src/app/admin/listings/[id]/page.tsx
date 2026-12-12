@@ -113,7 +113,7 @@ async function Detail({ params, searchParams }: PageProps<"/admin/listings/[id]"
 
       {mapsKey && (
         <div className={box}>
-          <h2 className="mb-1 font-semibold">On the map</h2>
+          <h2 className="mb-1 font-semibold">On the Map</h2>
           {l.latitude != null && l.longitude != null ? (
             <>
               <p className="mb-3 text-sm text-zinc-600">
@@ -135,7 +135,7 @@ async function Detail({ params, searchParams }: PageProps<"/admin/listings/[id]"
 
       {l.spotCheckPending && l.status === "approved" && !isOwn && (
         <section className={`${box} border-amber-300`} aria-labelledby="spot">
-          <h2 id="spot" className="mb-1 font-semibold">Spot check</h2>
+          <h2 id="spot" className="mb-1 font-semibold">Spot Check</h2>
           <p className="mb-4 text-sm text-zinc-600">
             This room passed every automatic check and went live{l.autoApprovedAt ? ` on ${sydney(l.autoApprovedAt)}` : ""}. It was picked for a spot check.
             Look over the photos and text above. Photos aren&apos;t checked automatically.
@@ -156,7 +156,7 @@ async function Detail({ params, searchParams }: PageProps<"/admin/listings/[id]"
 
       {auto && !auto.passed && (
         <section className={box} aria-labelledby="why-manual">
-          <h2 id="why-manual" className="mb-1 font-semibold">Why this needs a person</h2>
+          <h2 id="why-manual" className="mb-1 font-semibold">Why This Needs a Person</h2>
           <p className="mb-2 text-sm text-zinc-600">Rooms go live by themselves only when every check passes. This one didn&apos;t, because:</p>
           <ul className="list-disc space-y-1 pl-5 text-sm">
             {auto.reasons.map((r) => <li key={r}>{r}</li>)}

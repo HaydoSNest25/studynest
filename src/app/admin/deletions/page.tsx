@@ -16,7 +16,7 @@ export default function DeletionsPage(props: PageProps<"/admin/deletions">) {
   return (
     <>
       <PageHeader
-        title="Deletion requests"
+        title="Deletion Requests"
         intro="People who asked for their account to be deleted. Action each within 30 days. Deleting removes their details, photos, documents and sign-ins. Bookings, payments, agreements, reviews and messages stay as records with the name removed."
       />
       <Suspense fallback={<BrandLoader />}>

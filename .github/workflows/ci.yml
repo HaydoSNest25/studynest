@@ -60,5 +60,3 @@ jobs:
           EMAIL_FROM: "StudyNest <no-reply@localhost>"
           # Shows the language menu; the e2e test answers translation calls itself, so this
           # dummy key never reaches Google.
-          GOOGLE_TRANSLATE: "on"
-          GOOGLE_TRANSLATE_KEY: AIzaDummyKeyForTestsOnly0000000000000

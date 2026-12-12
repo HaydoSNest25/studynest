@@ -5,7 +5,7 @@ import { Eyebrow, Heading, Lead, Section } from "@/components/ui";
 import { SERVICE_GROUPS, telHref, URGENT, type Service } from "@/modules/support/services";
 
 export const metadata: Metadata = {
-  title: "Help and support services | StudyNest",
+  title: "Help and Support Services | StudyNest",
   description: "Free help lines and official bodies for students and hosts: renting rights, housing crisis, mental health, health, food, money, gambling and drugs.",
   alternates: { canonical: "/support" },
 };
@@ -45,7 +45,7 @@ export default function SupportPage() {
       </Section>
       <Section>
         <div role="region" aria-labelledby="urgent-title" className="rounded-3xl border-2 border-red-200 bg-red-50 p-5 sm:p-6">
-          <h2 id="urgent-title" className="flex items-center gap-2 font-display text-xl font-bold text-red-900"><Icon name="alert" className="size-5" />Need help right now?</h2>
+          <h2 id="urgent-title" className="flex items-center gap-2 font-display text-xl font-bold text-red-900"><Icon name="alert" className="size-5" />Need Help Right Now?</h2>
           <ul className="mt-4 grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
             {URGENT.map((s) => <ServiceCard key={s.name} s={s} />)}
           </ul>

@@ -5,7 +5,7 @@ import { PhotoCredits } from "@/components/stock-photo";
 import { PHOTOS } from "@/lib/photos";
 
 export const metadata: Metadata = {
-  title: "Student accommodation across Australia | StudyNest",
+  title: "Student Accommodation Across Australia | StudyNest",
   description:
     "Safe, affordable rooms in welcoming homes for university, TAFE and placement students across Australia. Search. Match. Move In. Launching 2027.",
   alternates: { canonical: "/students" },
@@ -54,9 +54,9 @@ export default function StudentsPage() {
         <Heading className="mb-10">From enquiry to moving in</Heading>
         <NumberedSteps
           steps={[
-            { title: "Tell us what you need", body: "Where you're studying, when you start, your budget and how you like to live." },
-            { title: "Choose your match", body: "We suggest rooms with hosts who suit you. Ask questions before you decide." },
-            { title: "Move in with support", body: "Sign your agreement, pay rent through StudyNest, and get help whenever you need it." },
+            { title: "Tell Us What You Need", body: "Where you're studying, when you start, your budget and how you like to live." },
+            { title: "Choose Your Match", body: "We suggest rooms with hosts who suit you. Ask questions before you decide." },
+            { title: "Move in with Support", body: "Sign your agreement, pay rent through StudyNest, and get help whenever you need it." },
           ]}
         />
       </Section>

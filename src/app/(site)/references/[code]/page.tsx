@@ -7,7 +7,7 @@ import { getDb } from "@/db";
 import { referenceByShareCode } from "@/modules/stays/references";
 
 // A reference letter opened with the student's private link. Never indexed.
-export const metadata: Metadata = { title: "Reference letter · StudyNest", robots: { index: false, follow: false } };
+export const metadata: Metadata = { title: "Reference Letter · StudyNest", robots: { index: false, follow: false } };
 
 export default function SharedReference(props: PageProps<"/references/[code]">) {
   return (
@@ -27,7 +27,7 @@ async function Letter({ params }: PageProps<"/references/[code]">) {
   if (!r) notFound();
   return (
     <>
-      <h1 className="sr-only">Reference letter for {r.studentName}</h1>
+      <h1 className="sr-only">Reference Letter for {r.studentName}</h1>
       <ReferenceLetter r={r} studentName={r.studentName} />
     </>
   );

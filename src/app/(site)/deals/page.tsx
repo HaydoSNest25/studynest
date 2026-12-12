@@ -7,7 +7,7 @@ import { Container, Eyebrow, Heading, Lead, Section } from "@/components/ui";
 import { activePartners, PARTNER_CATEGORIES, type PartnerCategory } from "@/modules/marketing/marketing";
 
 export const metadata: Metadata = {
-  title: "Student deals | StudyNest",
+  title: "Student Deals | StudyNest",
   description: "Offers from StudyNest partners for moving, insurance, internet, furniture and more. Some are affiliate links.",
   alternates: { canonical: "/deals" },
 };

@@ -58,7 +58,7 @@ async function List({ searchParams }: PageProps<"/admin/reviews">) {
           ))}
         </ul>
       )}
-      <h2 className="mt-10 mb-3 text-lg font-semibold">Reference letters</h2>
+      <h2 className="mt-10 mb-3 text-lg font-semibold">Reference Letters</h2>
       {refs.length === 0 ? (
         <p className="text-zinc-600">No reference letters yet.</p>
       ) : (

@@ -14,7 +14,7 @@ export default function MaintenancePage(props: PageProps<"/admin/maintenance">) 
   return (
     <>
       <PageHeader
-        title="Repairs (view only)"
+        title="Repairs (View Only)"
         intro="Repairs students log for their hosts. This is for accountability only: hosts arrange and pay for repairs, and StudyNest is not a property manager, so there's nothing to action here. If a pattern looks unsafe or a host never responds, raise it through Problems or the host's record."
       />
       <Suspense fallback={<BrandLoader />}>

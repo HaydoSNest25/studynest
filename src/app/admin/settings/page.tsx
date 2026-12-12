@@ -21,7 +21,7 @@ const field = "mt-1 block w-full rounded-lg border border-zinc-300 bg-surface px
 
 export default function SettingsPage(props: PageProps<"/admin/settings">) {
   return (
-    <AdminPage title="Fees and rates">
+    <AdminPage title="Fees and Rates">
       <Suspense fallback={<BrandLoader />}>
         <Settings {...props} />
       </Suspense>
@@ -82,7 +82,7 @@ async function Settings({ searchParams }: PageProps<"/admin/settings">) {
       <h2 className="mb-3 text-xs font-semibold tracking-wider text-zinc-500 uppercase">Money</h2>
       <div className="mb-10 grid gap-6 lg:grid-cols-2">
       <section id="fees" className={card}>
-        <h3 className="mb-1 text-lg font-bold">Service fee and GST rate</h3>
+        <h3 className="mb-1 text-lg font-bold">Service Fee and GST Rate</h3>
         <p className="mb-4 text-sm text-zinc-600">
           Changes start at midnight Sydney time on the date you choose. They can&apos;t be undone or backdated, only replaced by a newer change.
         </p>
@@ -111,7 +111,7 @@ async function Settings({ searchParams }: PageProps<"/admin/settings">) {
       </section>
 
       <section id="featured" className={card}>
-        <h3 className="mb-1 text-lg font-bold">Featured rooms</h3>
+        <h3 className="mb-1 text-lg font-bold">Featured Rooms</h3>
         <p className="mb-4 text-sm text-zinc-600">
           Now: <strong>{featuredPrice ? `${aud(featuredPrice)} a week` : "off"}</strong>. Hosts can pay to show a live room first in searches it already matches,
           for 1, 2 or 4 weeks, labelled &ldquo;Featured · paid&rdquo;. At most 3 show at once and they take turns. Enter 0 to switch it off.
@@ -137,7 +137,7 @@ async function Settings({ searchParams }: PageProps<"/admin/settings">) {
       </section>
 
       <section id="gst" className={card}>
-        <h3 className="mb-1 text-lg font-bold">GST registration</h3>
+        <h3 className="mb-1 text-lg font-bold">GST Registration</h3>
         <p className="mb-4 text-sm text-zinc-600">
           Now: <strong>{gstRegistered ? "registered for GST" : "not registered for GST"}</strong>. While not registered,
           receipts to hosts say so and include no GST. Once registered, our fees become tax invoices showing the GST
@@ -163,7 +163,7 @@ async function Settings({ searchParams }: PageProps<"/admin/settings">) {
       <h2 className="mb-3 text-xs font-semibold tracking-wider text-zinc-500 uppercase">Rules</h2>
       <div className="mb-10 grid gap-6 lg:grid-cols-2">
       <section id="places" className={`${card} flex flex-col`}>
-        <h3 className="mb-1 text-lg font-bold">Student places per host</h3>
+        <h3 className="mb-1 text-lg font-bold">Student Places per Host</h3>
         <p className="mb-3 text-sm text-zinc-600">
           The most students one private host can offer places to, across all their listings, by the state the home is in
           (D-071). Each state has its own boarding or rooming house threshold: NSW 5+ residents, Victoria 4+ people, South
@@ -223,7 +223,7 @@ async function Settings({ searchParams }: PageProps<"/admin/settings">) {
         </form>
       </section>
       <section id="auto" className={card}>
-        <h3 className="mb-1 text-lg font-bold">Automatic approval of rooms</h3>
+        <h3 className="mb-1 text-lg font-bold">Automatic Approval of Rooms</h3>
         <p className="mb-4 text-sm text-zinc-600">
           Now: <strong>{autoOn ? "on" : "off"}</strong>, with <strong>{spotPercent}%</strong> spot-checked. When on, a room from an approved
           host goes live by itself only if every check passes: police checks, photos, map location, text screening, scam
@@ -247,7 +247,7 @@ async function Settings({ searchParams }: PageProps<"/admin/settings">) {
         </form>
       </section>
       <section id="afford" className={card}>
-        <h3 className="mb-1 text-lg font-bold">Affordability rule</h3>
+        <h3 className="mb-1 text-lg font-bold">Affordability Rule</h3>
         <p className="mb-4 text-sm text-zinc-600">
           Now: <strong>{rentRule}%</strong>. Rent counts as covered when it is at most this share of a student&apos;s verified
           weekly money in (or savings and a family guarantee cover the whole stay). Hosts see only &ldquo;Rent covered&rdquo; or

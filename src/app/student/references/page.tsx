@@ -12,7 +12,7 @@ import { referenceSharingAction } from "./actions";
 export default function ReferencesPage(props: PageProps<"/student/references">) {
   return (
     <>
-      <PageHeader title="Your references" intro="Reference letters from hosts you've stayed with. Hosts you apply to see them automatically. You can also share a private link with anyone else." />
+      <PageHeader title="Your References" intro="Reference letters from hosts you've stayed with. Hosts you apply to see them automatically. You can also share a private link with anyone else." />
       <Suspense fallback={<div aria-busy className="h-60 animate-pulse rounded-2xl bg-zinc-200/60" />}>
         <List {...props} />
       </Suspense>

@@ -10,7 +10,7 @@ const shortDate = (iso: string) => new Intl.DateTimeFormat("en-AU", { day: "nume
 /** Bank and Centrepay details for students who don't pay by card. */
 export function DirectPayments({ details }: { details: Awaited<ReturnType<typeof getPaymentDetails>> }) {
   return (
-    <Panel title="Bank transfer and Centrepay" icon="wallet" id="direct">
+    <Panel title="Bank Transfer and Centrepay" icon="wallet" id="direct">
       <p className="mb-4 text-sm text-zinc-700">
         Students can pay you straight by bank transfer, or by Centrepay if you&apos;re registered with Services Australia (free; apply at servicesaustralia.gov.au). You confirm each payment when it arrives, and StudyNest sends you an invoice for its fee, due in 14 days. Only your booked students who choose that method see these details.
       </p>
@@ -43,7 +43,7 @@ export function FeeInvoices({ rows, payTo, accountNumber, cardOn }: { rows: Awai
   if (!rows.length) return null;
   const owing = rows.filter((r) => r.i.status === "unpaid").reduce((n, r) => n + r.i.amountCents, 0);
   return (
-    <Panel title="StudyNest fee invoices" icon="receipt" id="invoices">
+    <Panel title="StudyNest Fee Invoices" icon="receipt" id="invoices">
       <p className="mb-3 text-sm text-zinc-700">
         Your account {accountNumber}. For rent paid to you by bank transfer or Centrepay. {owing > 0 ? `You owe ${formatAud(owing)}. ` : "All paid, thank you. "}
         {cardOn ? "Pay any invoice by card below, or by bank transfer. " : ""}

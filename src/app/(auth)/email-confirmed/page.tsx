@@ -4,13 +4,13 @@ import { Suspense } from "react";
 import { Alert, AuthCard } from "@/components/form";
 import { getCurrentUser } from "@/modules/auth/server";
 
-export const metadata: Metadata = { title: "Email confirmation · StudyNest" };
+export const metadata: Metadata = { title: "Email Confirmation · StudyNest" };
 
 // Where the confirmation link lands. A good link signs the person in, so they go
 // straight to their account; otherwise the link was expired or already used.
 export default function EmailConfirmedPage() {
   return (
-    <AuthCard title="Confirm your email">
+    <AuthCard title="Confirm Your Email">
       <Suspense fallback={<p className="text-sm text-zinc-600">Checking…</p>}>
         <Outcome />
       </Suspense>

@@ -6,17 +6,17 @@ export const SECTION_ICONS: Record<Section, IconName> = { about: "user", home: "
 
 export const SECTION_INFO: Record<Section, { title: string; summary: string; why: string }> = {
   about: {
-    title: "About you",
+    title: "About You",
     summary: "Your name, phone and a short introduction for students.",
     why: "Students and their families want to know who they'll live with. Your phone number is only for our team; your exact address is never shown publicly.",
   },
   home: {
-    title: "Your home and household",
+    title: "Your Home and Household",
     summary: "The type of home and who lives there.",
     why: "Students choose a home that suits them. Knowing who lives there helps us match the right student to the right household.",
   },
   permission: {
-    title: "Permission to host",
+    title: "Permission to Host",
     summary: "Confirm you're allowed to offer a room, and show us a document or two.",
     why: "You need the legal right to host: for example your landlord's written OK if you rent, and any strata or council permission. We'll ask for a document that shows it, and delete it once we've checked.",
   },

@@ -20,7 +20,7 @@ import { eq } from "drizzle-orm";
 import { nameLocked } from "@/modules/auth/account";
 import { BrandLoader } from "@/components/brand-loader";
 
-export const metadata: Metadata = { title: "Your account · StudyNest" };
+export const metadata: Metadata = { title: "Your Account · StudyNest" };
 
 const roleNames: Record<Role, string> = { student: "Student", host: "Host", staff: "Staff", admin: "Administrator", owner: "Owner" };
 
@@ -77,13 +77,13 @@ async function Details({ searchParams }: Pick<PageProps<"/account">, "searchPara
       {(user.roles.includes("host") || user.roles.includes("student") || user.roles.some((r) => r === "staff" || r === "admin")) && (
         <div className="mb-6 grid gap-4 sm:grid-cols-2">
           {user.roles.includes("student") && (
-            <Shortcut href="/student" icon="user" title="Your student profile" text="Tell hosts about you and what you're looking for." />
+            <Shortcut href="/student" icon="user" title="Your Student Profile" text="Tell hosts about you and what you're looking for." />
           )}
           {user.roles.includes("host") && (
-            <Shortcut href="/host" icon="home" title="Your hosting" text="Your details, rooms, messages and payouts." />
+            <Shortcut href="/host" icon="home" title="Your Hosting" text="Your details, rooms, messages and payouts." />
           )}
           {user.roles.some((r) => r === "staff" || r === "admin") && (
-            <Shortcut href="/admin" icon="grid" title="Admin area" text="Review hosts and listings, answer messages." />
+            <Shortcut href="/admin" icon="grid" title="Admin Area" text="Review hosts and listings, answer messages." />
           )}
         </div>
       )}
@@ -95,7 +95,7 @@ async function Details({ searchParams }: Pick<PageProps<"/account">, "searchPara
         </dl>
       </Panel>
 
-      <Panel title="Your details" icon="user" className="mb-6" id="your-details">
+      <Panel title="Your Details" icon="user" className="mb-6" id="your-details">
         <div className="divide-y divide-zinc-100">
           <NameForm name={user.name} locked={locked} />
           <EmailForm email={user.email} />
@@ -104,7 +104,7 @@ async function Details({ searchParams }: Pick<PageProps<"/account">, "searchPara
         </div>
       </Panel>
 
-      <Panel title="Gender and pronouns" icon="users" className="mb-6">
+      <Panel title="Gender and Pronouns" icon="users" className="mb-6">
         <div className="flex flex-wrap items-center justify-between gap-4">
           <p className="max-w-xl text-sm text-zinc-600">
             Optional. Pronouns show next to your name. Gender is never shown to anyone; it only decides which same-gender homes you can see.
@@ -153,7 +153,7 @@ async function Details({ searchParams }: Pick<PageProps<"/account">, "searchPara
         </div>
       </Panel>
 
-      <Panel title="Your data" icon="sparkle" className="mb-6">
+      <Panel title="Your Data" icon="sparkle" className="mb-6">
         <p className="mb-4 text-sm text-zinc-600">
           You own your data. Download a copy of everything StudyNest holds about you: your details, listings, checks and messages.
         </p>
@@ -162,11 +162,11 @@ async function Details({ searchParams }: Pick<PageProps<"/account">, "searchPara
         </a>
       </Panel>
 
-      <Panel title="Delete your account" icon="trash" className="mb-6" id="delete">
+      <Panel title="Delete Your Account" icon="trash" className="mb-6" id="delete">
         <DeleteAccount requestedOn={requestedOn} />
       </Panel>
 
-      <Panel title="Sign out" icon="logout">
+      <Panel title="Sign Out" icon="logout">
         <p className="mb-4 text-sm text-zinc-600">Lost a phone or used a shared computer? Sign out everywhere to be safe.</p>
         <SignOutButtons />
       </Panel>

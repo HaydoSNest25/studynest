@@ -7,7 +7,7 @@ import { AdForm } from "../../forms";
 
 export default function NewAdPage({ searchParams }: PageProps<"/admin/marketing/ads/new">) {
   return (
-    <AdminPage title="New ad" actions={<Link href="/admin/marketing" className="text-sm text-brand-700 underline">Back to ads and partners</Link>}>
+    <AdminPage title="New Ad" actions={<Link href="/admin/marketing" className="text-sm text-brand-700 underline">Back to ads and partners</Link>}>
       <Suspense fallback={<BrandLoader />}>
         <Body searchParams={searchParams} />
       </Suspense>

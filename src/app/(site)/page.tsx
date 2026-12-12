@@ -9,7 +9,7 @@ import { PhotoCredits, StockPhoto } from "@/components/stock-photo";
 import { ButtonLink, CheckList, Container, Eyebrow, Heading, Lead, Section } from "@/components/ui";
 
 export const metadata: Metadata = {
-  title: "StudyNest | Search. Match. Move In. Student rooms across Australia",
+  title: "StudyNest | Search. Match. Move In. Student Rooms Across Australia",
   description:
     "StudyNest connects students, apprentices and trainees with checked hosts across Australia: search rooms near any campus, get matched and move in, with agreements and rent handled online. Launching 2027.",
   alternates: { canonical: "/" },
@@ -32,10 +32,10 @@ const organisation = {
 };
 
 const TRUST: { icon: IconName; title: string; body: string }[] = [
-  { icon: "id", title: "Hosts ID-checked", body: "Every host proves who they are with photo ID and a selfie through Stripe Identity." },
-  { icon: "shield", title: "Police check for every host", body: "A clear national police check is needed before any room goes live." },
-  { icon: "file", title: "Agreements signed online", body: "Plain-English agreements you both sign in the app, with a copy for each of you." },
-  { icon: "wallet", title: "Rent paid securely", body: "Card payments through Stripe, straight to your host. Receipts are kept for you." },
+  { icon: "id", title: "Hosts ID-Checked", body: "Every host proves who they are with photo ID and a selfie through Stripe Identity." },
+  { icon: "shield", title: "Police Check for Every Host", body: "A clear national police check is needed before any room goes live." },
+  { icon: "file", title: "Agreements Signed Online", body: "Plain-English agreements you both sign in the app, with a copy for each of you." },
+  { icon: "wallet", title: "Rent Paid Securely", body: "Card payments through Stripe, straight to your host. Receipts are kept for you." },
 ];
 
 const FOR = ["University", "TAFE", "Apprentices", "Trainees", "Placements", "International students"];
@@ -100,7 +100,7 @@ export default function Home() {
       {/* Trust */}
       <section aria-labelledby="trust-title" className="border-y border-zinc-200 bg-surface py-12">
         <Container>
-          <h2 id="trust-title" className="sr-only">Why StudyNest is safe</h2>
+          <h2 id="trust-title" className="sr-only">Why StudyNest Is Safe</h2>
           <ul className="grid gap-6 sm:grid-cols-2 lg:grid-cols-4">
             {TRUST.map((t) => (
               <li key={t.title} className="flex gap-3">
@@ -181,7 +181,7 @@ export default function Home() {
           {[
             { icon: "search" as IconName, title: "Search", body: "Browse checked rooms near your campus with honest prices, travel times and photos you can zoom into." },
             { icon: "sparkle" as IconName, title: "Match", body: "See how well each room fits you, ask the host questions safely, and apply. The host decides who to offer it to." },
-            { icon: "home" as IconName, title: "Move in", body: "Sign your agreement and pay rent online. Your host looks after the home, and we're here if something goes wrong." },
+            { icon: "home" as IconName, title: "Move In", body: "Sign your agreement and pay rent online. Your host looks after the home, and we're here if something goes wrong." },
           ].map((s, i) => (
             <li key={s.title} className="group relative overflow-hidden rounded-3xl border border-zinc-200 bg-surface p-7 transition hover:-translate-y-1 hover:shadow-xl motion-reduce:transform-none">
               <span aria-hidden className="absolute -right-3 -top-6 font-display text-8xl font-extrabold text-brand-50">{i + 1}</span>

@@ -69,7 +69,7 @@ async function Student({ params, searchParams }: PageProps<"/admin/students/[id]
       </section>
 
       <section className="mb-6 rounded-xl border border-zinc-200 bg-surface p-6">
-        <h2 className="mb-1 text-lg font-bold">Proof of income waiting ({waiting.length})</h2>
+        <h2 className="mb-1 text-lg font-bold">Proof of Income Waiting ({waiting.length})</h2>
         <p className="mb-3 text-sm text-zinc-600">Open each document, enter what it shows below, then save. Never copy account numbers, and never send these to a host.</p>
         {waiting.length === 0 ? (
           <p className="text-zinc-600">Nothing waiting.</p>
@@ -90,7 +90,7 @@ async function Student({ params, searchParams }: PageProps<"/admin/students/[id]
       </section>
 
       <section className="mb-6 rounded-xl border border-zinc-200 bg-surface p-6">
-        <h2 className="mb-1 text-lg font-bold">Affordability calculator</h2>
+        <h2 className="mb-1 text-lg font-bold">Affordability Calculator</h2>
         <p className="mb-4 text-sm text-zinc-600">
           Rule in force: rent is covered when it is at most <strong>{percent}%</strong> of verified weekly money in, or when savings plus a written family guarantee pay for the whole stay.
         </p>
@@ -107,7 +107,7 @@ async function Student({ params, searchParams }: PageProps<"/admin/students/[id]
       </section>
 
       <section className="rounded-xl border border-zinc-200 bg-surface p-6">
-        <h2 className="mb-3 text-lg font-bold">Past checks</h2>
+        <h2 className="mb-3 text-lg font-bold">Past Checks</h2>
         {history.length === 0 ? (
           <p className="text-zinc-600">None yet.</p>
         ) : (

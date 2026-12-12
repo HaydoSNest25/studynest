@@ -2143,27 +2143,6 @@ export const partnerDailyClicks = pgTable(
   (t) => [uniqueIndex("partner_daily_clicks_uq").on(t.partnerId, t.day)],
 );
 
-// Page translation (D-061). Public pages can be shown in other languages through Google
-// Cloud Translation (free tier, approved by Hayden). Every translated string is cached
-// here so each one is paid for once, and a monthly character budget keeps use inside the
-// free 500,000 characters. Only text from public pages is ever sent.
-export const translations = pgTable(
-  "translations",
-  {
-    lang: text("lang").notNull(),
-    hash: text("hash").notNull(),
-    source: text("source").notNull(),
-    text: text("text").notNull(),
-    createdAt: createdAt(),
-  },
-  (t) => [primaryKey({ columns: [t.lang, t.hash] })],
-);
-
-export const translationUsage = pgTable("translation_usage", {
-  month: text("month").primaryKey(),
-  chars: integer("chars").notNull().default(0),
-});
-
 // Privacy-friendly analytics (D-066). No cookies, no tracking scripts, no third party.
 // A page view keeps the page (with ids blanked), the referring site, a coarse device type
 // and a visitor code that changes every day: an HMAC of the day, IP and browser, so one

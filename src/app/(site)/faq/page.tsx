@@ -2,14 +2,14 @@ import type { Metadata } from "next";
 import { ButtonLink, Eyebrow, Heading, Lead, Section } from "@/components/ui";
 
 export const metadata: Metadata = {
-  title: "Frequently asked questions | StudyNest",
+  title: "Frequently Asked Questions | StudyNest",
   description: "Answers for hosts and students about StudyNest, the student accommodation marketplace across Australia.",
   alternates: { canonical: "/faq" },
 };
 
 const groups: { title: string; items: { q: string; a: string }[] }[] = [
   {
-    title: "For hosts",
+    title: "For Hosts",
     items: [
       { q: "How much does it cost to list my room?", a: "Nothing. Registering and listing are free. StudyNest earns a service fee only when rent is paid. The current fee is shown in the earnings calculator on the Become a host page." },
       { q: "Can organisations list rooms?", a: "Yes. Boarding houses, purpose-built student accommodation, university and college housing, and other organisations can host as well as homeowners and renters subletting with permission. Choose who is hosting when you sign up, and our team checks your details and any registration before your rooms go live." },
@@ -21,7 +21,7 @@ const groups: { title: string; items: { q: string; a: string }[] }[] = [
     ],
   },
   {
-    title: "For students",
+    title: "For Students",
     items: [
       { q: "Where is StudyNest available?", a: "We're launching across Australia in 2027, starting in towns with universities, TAFE campuses and placement providers." },
       { q: "Do I need a rental history?", a: "No, StudyNest doesn't require one, and many students are renting for the first time. Each host decides who to offer their room to, so a host may still ask about references or past rentals." },

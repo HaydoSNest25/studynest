@@ -37,7 +37,7 @@ async function Verify({ searchParams }: PageProps<"/student/verify">) {
     <>
       <Link href="/student" className="text-sm text-brand-700 underline">Back to your profile</Link>
       <PageHeader
-        title="Show you're a student"
+        title="Show You're a Student"
         intro="StudyNest is for students. Hosts see a “Student verified” badge when you apply. It lasts 12 months, then you confirm again."
       />
       <div className="mb-6 space-y-3">
@@ -46,7 +46,7 @@ async function Verify({ searchParams }: PageProps<"/student/verify">) {
         {one("removed") && <Alert tone="info">Document removed and deleted.</Alert>}
       </div>
 
-      <Panel className="mb-6" title="Your status" icon="shield">
+      <Panel className="mb-6" title="Your Status" icon="shield">
         {state.state === "verified" ? (
           <div className="flex items-start gap-3">
             <span className="flex size-10 shrink-0 items-center justify-center rounded-xl bg-brand-600 text-white"><Icon name="check" /></span>
@@ -68,7 +68,7 @@ async function Verify({ searchParams }: PageProps<"/student/verify">) {
 
       {showRenew && (
         <div className="grid gap-6 lg:grid-cols-2">
-          <Panel title="Option 1: your student email" icon="message">
+          <Panel title="Option 1: Your Student Email" icon="message">
             <p className="mb-4 text-sm text-zinc-600">We&apos;ll email a 6-digit code to your university or TAFE address (it ends in .edu.au). We only keep the address to stop it verifying a second account.</p>
             {sentTo ? (
               <form action={checkStudentCode} className="space-y-3">
@@ -94,7 +94,7 @@ async function Verify({ searchParams }: PageProps<"/student/verify">) {
             )}
           </Panel>
 
-          <Panel title="Option 2: a document" icon="id">
+          <Panel title="Option 2: a Document" icon="id">
             <p className="mb-2 text-sm text-zinc-600">
               Any one of these, showing your name, the institution and the current year. Our team checks it, then <strong>deletes the file</strong>. We keep only what kind of document it was and the result.
             </p>

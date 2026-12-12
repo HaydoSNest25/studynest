@@ -143,7 +143,7 @@ async function BookingView({ params, searchParams }: PageProps<"/bookings/[id]">
       </dl>
 
       <section aria-labelledby="pay-title" className="mb-8">
-        <h2 id="pay-title" className="mb-3 text-lg font-semibold">Rent payments</h2>
+        <h2 id="pay-title" className="mb-3 text-lg font-semibold">Rent Payments</h2>
         {role === "student" && open && !offline && !data.hostCanTakePayments && (
           <div className="mb-3"><Alert tone="info">Your host is still setting up payments with Stripe. You&apos;ll be able to pay here once they have.</Alert></div>
         )}
@@ -205,7 +205,7 @@ async function BookingView({ params, searchParams }: PageProps<"/bookings/[id]">
 
       {role === "student" && open && (
         <section id="method" aria-labelledby="method-title" className="mb-6 rounded-2xl border border-zinc-200 bg-surface p-6 shadow-sm">
-          <h2 id="method-title" className="mb-1 text-lg font-semibold">How you&apos;ll pay</h2>
+          <h2 id="method-title" className="mb-1 text-lg font-semibold">How You&apos;ll Pay</h2>
           <p className="mb-4 text-sm text-zinc-600">Card goes through StudyNest. Bank transfer and Centrepay go straight to your host, who confirms each payment. All are free for you.</p>
           <form action={setMethodAction} className="space-y-3">
             <input type="hidden" name="bookingId" value={b.id} />
@@ -225,7 +225,7 @@ async function BookingView({ params, searchParams }: PageProps<"/bookings/[id]">
 
       {role === "student" && open && (
         <section id="payer" aria-labelledby="payer-title" className="rounded-2xl border border-zinc-200 bg-surface p-6 shadow-sm">
-          <h2 id="payer-title" className="mb-1 text-lg font-semibold">Is someone paying for you?</h2>
+          <h2 id="payer-title" className="mb-1 text-lg font-semibold">Is Someone Paying for You?</h2>
           <p className="mb-4 text-sm text-zinc-600">If your university, employer or a placement program pays your rent, tell us who, then send them the pay link. It shows the amounts and the town, not your personal details.</p>
           <form action={setPayerAction} className="space-y-3">
             <input type="hidden" name="bookingId" value={b.id} />
@@ -252,7 +252,7 @@ async function BookingView({ params, searchParams }: PageProps<"/bookings/[id]">
 
       {open && (
         <section id="rates" aria-labelledby="rates-title" className="mt-6 rounded-2xl border border-zinc-200 bg-surface p-6 shadow-sm">
-          <h2 id="rates-title" className="mb-1 text-lg font-semibold">Lower the rent{role === "staff" ? " or fee" : ""}</h2>
+          <h2 id="rates-title" className="mb-1 text-lg font-semibold">Lower the Rent{role === "staff" ? " or Fee" : ""}</h2>
           <p className="mb-4 text-sm text-zinc-600">Rent can be lowered for the rest of the stay if you both agree. It can never be raised during a booking.</p>
           {pendingChanges.map((c) => (
             <div key={c.id} className="mb-4 rounded-lg bg-zinc-50 p-4 text-sm ring-1 ring-zinc-200">
@@ -429,7 +429,7 @@ async function BookingView({ params, searchParams }: PageProps<"/bookings/[id]">
 
       {canNotice && (
         <section id="notice" aria-labelledby="notice-title" className="mt-6 rounded-2xl border border-zinc-200 bg-surface p-6 shadow-sm">
-          <h2 id="notice-title" className="mb-1 text-lg font-semibold">End the stay early</h2>
+          <h2 id="notice-title" className="mb-1 text-lg font-semibold">End the Stay Early</h2>
           <p className="mb-4 text-sm text-zinc-600">The agreement needs {noticeWeeks} weeks&apos; notice. Stays end at the end of a rent week, so the earliest end date is {longDate(earliest)}. {b.plan === "upfront" ? "Every full week after the new end date is refunded." : "Rent after the new end date is cancelled."}</p>
           <form action={giveNoticeAction} className="space-y-3">
             <input type="hidden" name="bookingId" value={b.id} />
@@ -479,7 +479,7 @@ async function BookingView({ params, searchParams }: PageProps<"/bookings/[id]">
 
       {side && stayEnded(b, today) && (
         <section id="reference" aria-labelledby="reference-title" className="mt-6 rounded-2xl border border-zinc-200 bg-surface p-6 shadow-sm">
-          <h2 id="reference-title" className="mb-1 text-lg font-semibold">Reference letter</h2>
+          <h2 id="reference-title" className="mb-1 text-lg font-semibold">Reference Letter</h2>
           {side === "student" ? (
             !reference ? (
               <form action={requestReferenceAction} className="space-y-3">
@@ -534,7 +534,7 @@ async function BookingView({ params, searchParams }: PageProps<"/bookings/[id]">
 
       {(repairs.length > 0 || (side === "student" && b.status === "confirmed")) && (
         <section id="repairs" aria-labelledby="repairs-title" className="mt-6 rounded-2xl border border-zinc-200 bg-surface p-6 shadow-sm">
-          <h2 id="repairs-title" className="mb-1 text-lg font-semibold">Repairs and maintenance</h2>
+          <h2 id="repairs-title" className="mb-1 text-lg font-semibold">Repairs and Maintenance</h2>
           <p className="mb-4 text-sm text-zinc-600">
             {side === "host"
               ? "Your student logs repairs here. You arrange and pay for them, and update the status so they know where it's at. StudyNest can see these requests but doesn't manage repairs."
@@ -614,7 +614,7 @@ async function BookingView({ params, searchParams }: PageProps<"/bookings/[id]">
 
       {side && (
         <section id="problem" aria-labelledby="problem-title" className="mt-6 rounded-2xl border border-zinc-200 bg-surface p-6 shadow-sm">
-          <h2 id="problem-title" className="mb-1 text-lg font-semibold">Report a problem</h2>
+          <h2 id="problem-title" className="mb-1 text-lg font-semibold">Report a Problem</h2>
           <p className="mb-4 text-sm text-zinc-600">Tell our team about payments, behaviour, safety or a listing that isn&apos;t as described. Repairs go to the host under Repairs and maintenance. <strong>If anyone is in danger, call 000 first.</strong></p>
           <form action={raiseIssueAction} className="space-y-3">
             <input type="hidden" name="bookingId" value={b.id} />

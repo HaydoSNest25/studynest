@@ -98,8 +98,8 @@ export async function securityAlerts(db: Pick<Database, "select">, now = new Dat
     .groupBy(securityEvents.ip);
   for (const r of byIp) {
     if (!r.ip) continue;
-    if (r.accounts >= 5) alerts.push({ level: "high", ip: r.ip, title: "Many accounts tried from one address", detail: `${r.n} failed sign-ins on ${r.accounts} different accounts in the last hour. This often means a stolen password list.` });
-    else if (r.n >= 10) alerts.push({ level: "high", ip: r.ip, title: "Password guessing", detail: `${r.n} failed sign-ins from one address in the last hour.` });
+    if (r.accounts >= 5) alerts.push({ level: "high", ip: r.ip, title: "Many Accounts Tried from One Address", detail: `${r.n} failed sign-ins on ${r.accounts} different accounts in the last hour. This often means a stolen password list.` });
+    else if (r.n >= 10) alerts.push({ level: "high", ip: r.ip, title: "Password Guessing", detail: `${r.n} failed sign-ins from one address in the last hour.` });
   }
 
   const codes = await db
@@ -107,17 +107,17 @@ export async function securityAlerts(db: Pick<Database, "select">, now = new Dat
     .from(securityEvents)
     .where(and(eq(securityEvents.type, "code_failed"), gte(securityEvents.occurredAt, hourAgo)))
     .groupBy(securityEvents.userId);
-  for (const r of codes) if (r.userId && r.n >= 5) alerts.push({ level: "high", title: "Repeated wrong sign-in codes", detail: `${r.n} wrong codes for one account in the last hour. Someone may have their password.` });
+  for (const r of codes) if (r.userId && r.n >= 5) alerts.push({ level: "high", title: "Repeated Wrong Sign-In Codes", detail: `${r.n} wrong codes for one account in the last hour. Someone may have their password.` });
 
   const denied = await db
     .select({ userId: securityEvents.userId, n: count() })
     .from(securityEvents)
     .where(and(eq(securityEvents.type, "permission_denied"), gte(securityEvents.occurredAt, dayAgo)))
     .groupBy(securityEvents.userId);
-  for (const r of denied) if (r.userId && r.n >= 3) alerts.push({ level: "medium", title: "Staff member trying locked areas", detail: `${r.n} refused staff actions by one person today. Check it's expected.` });
+  for (const r of denied) if (r.userId && r.n >= 3) alerts.push({ level: "medium", title: "Staff Member Trying Locked Areas", detail: `${r.n} refused staff actions by one person today. Check it's expected.` });
 
   const [blocked] = await db.select({ n: count() }).from(securityEvents).where(and(eq(securityEvents.type, "blocked_ip"), gte(securityEvents.occurredAt, dayAgo)));
-  if ((blocked?.n ?? 0) > 0) alerts.push({ level: "medium", title: "Blocked addresses still trying", detail: `${blocked!.n} attempts from blocked addresses today (all refused).` });
+  if ((blocked?.n ?? 0) > 0) alerts.push({ level: "medium", title: "Blocked Addresses Still Trying", detail: `${blocked!.n} attempts from blocked addresses today (all refused).` });
 
   return alerts;
 }

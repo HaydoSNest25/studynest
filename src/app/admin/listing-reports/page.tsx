@@ -14,7 +14,7 @@ const URGENT = new Set(["unsafe", "scam", "discrimination"]);
 export default function ListingReportsPage(props: PageProps<"/admin/listing-reports">) {
   return (
     <>
-      <PageHeader title="Listing reports" intro="Rooms that students and other people have flagged. Safety and scam reports come first. The host is never told who reported." />
+      <PageHeader title="Listing Reports" intro="Rooms that students and other people have flagged. Safety and scam reports come first. The host is never told who reported." />
       <Suspense fallback={<BrandLoader />}>
         <List {...props} />
       </Suspense>
@@ -60,7 +60,7 @@ async function List({ searchParams }: PageProps<"/admin/listing-reports">) {
       )}
       {closed.length > 0 && (
         <section className="mt-10">
-          <h2 className="mb-3 text-lg font-bold">Recently closed</h2>
+          <h2 className="mb-3 text-lg font-bold">Recently Closed</h2>
           <ul className="space-y-3 text-sm">
             {closed.map(({ report: r, title }) => (
               <li key={r.id} className="flex flex-wrap justify-between gap-2 p-4 overflow-hidden rounded-xl border border-zinc-200 bg-surface shadow-sm transition hover:border-brand-300">

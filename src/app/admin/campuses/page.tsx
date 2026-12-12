@@ -29,7 +29,7 @@ async function Campuses({ searchParams }: PageProps<"/admin/campuses">) {
         every room is from where they study. Use the campus&apos;s official street address.
       </p>
       <section className="mb-8 max-w-2xl rounded-xl border border-zinc-200 bg-surface p-6">
-        <h2 className="mb-4 text-lg font-bold">Add a campus</h2>
+        <h2 className="mb-4 text-lg font-bold">Add a Campus</h2>
         <form action={createCampus} className="grid gap-4 sm:grid-cols-2">
           <label className="block"><span className="mb-1 block text-sm font-medium">Institution</span><input name="institution" required maxLength={120} placeholder="Charles Sturt University" className={field} /></label>
           <label className="block"><span className="mb-1 block text-sm font-medium">Campus name</span><input name="name" required maxLength={120} placeholder="Wagga Wagga campus" className={field} /></label>

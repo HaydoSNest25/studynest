@@ -34,7 +34,7 @@ export function QuickSignOut({ className = "" }: { className?: string }) {
         aria-labelledby="sign-out-title"
         className="m-auto w-[min(92vw,22rem)] rounded-2xl border border-zinc-200 bg-surface p-6 text-zinc-900 shadow-2xl backdrop:bg-zinc-950/50"
       >
-        <h2 id="sign-out-title" className="font-display text-lg font-bold">Sign out?</h2>
+        <h2 id="sign-out-title" className="font-display text-lg font-bold">Sign Out?</h2>
         <p className="mt-1 text-sm text-zinc-600">You&apos;ll need your password and sign-in code to come back in.</p>
         <div className="mt-5 flex justify-end gap-2">
           <button type="button" onClick={() => dialog.current?.close()} className="rounded-full px-4 py-2 text-sm font-semibold text-zinc-700 ring-1 ring-zinc-300 hover:bg-zinc-50" autoFocus>

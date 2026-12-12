@@ -11,7 +11,7 @@ import { getStudentProfile } from "@/modules/students/profile";
 export default function SavedPage() {
   return (
     <>
-      <PageHeader title="Saved rooms" intro="Rooms you've saved to come back to. A room that's no longer available drops off this list." />
+      <PageHeader title="Saved Rooms" intro="Rooms you've saved to come back to. A room that's no longer available drops off this list." />
       <Suspense fallback={<div aria-busy className="h-60 animate-pulse rounded-2xl bg-zinc-200/60" />}>
         <Saved />
       </Suspense>

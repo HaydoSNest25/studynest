@@ -4,7 +4,6 @@ import Link from "next/link";
 import { Suspense } from "react";
 import { getCurrentUser } from "@/modules/auth/server";
 import { ButtonLink, Container } from "./ui";
-import { LanguageSlot } from "./i18n/language-slot";
 import { MenuDetails } from "./app/menu-details";
 
 export const NAV = [
@@ -41,9 +40,6 @@ export function SiteHeader() {
           ))}
         </nav>
         <div className="ms-auto flex items-center gap-3 xl:ms-0">
-          <Suspense fallback={null}>
-            <LanguageSlot />
-          </Suspense>
           <div className="hidden items-center gap-3 lg:flex">
             <Suspense fallback={<SignedOutLinks />}>
               <AccountLinks />

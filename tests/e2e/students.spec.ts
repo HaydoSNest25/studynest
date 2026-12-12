@@ -60,7 +60,7 @@ test("staff add a campus, and a student fills in their profile", async ({ page, 
     await page.getByRole("group", { name: q }).getByLabel(a).check();
   }
   await page.getByRole("button", { name: "Save and exit" }).click();
-  await expect(page.getByRole("status")).toContainText("Saved: What you're looking for");
+  await expect(page.getByRole("status")).toContainText("Saved: What You're Looking For");
   await expect(page.getByText("3 of 5 done")).toBeVisible();
   await expect(page.getByText("Up to $260.00 a week")).toBeVisible();
 

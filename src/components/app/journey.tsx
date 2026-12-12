@@ -11,7 +11,7 @@ export function Journey({ steps, next, id = "home", doneTitle = "All done. You'r
   if (steps.every((s) => s.state === "done")) return <JourneyDone id={id} count={steps.length} title={doneTitle} />;
   return (
     <Panel className="mb-6">
-      <h2 className="sr-only">Your progress</h2>
+      <h2 className="sr-only">Your Progress</h2>
       <ol className="flex flex-col gap-4 md:flex-row md:gap-0">
         {steps.map((step, i) => (
           <li key={step.key} className="relative flex gap-3 md:flex-1 md:flex-col md:items-center md:text-center">

@@ -1,6 +1,7 @@
 # Session handover
 
 ## Latest: 12 Dec 2026 late morning (launch gaps, Hayden's 11:16am list)
+- D-077: own translation removed (migration 0051 drops the cache tables); Hayden can delete GOOGLE_TRANSLATE* env vars in Vercel.
 - D-075 tenancies/occupancy/bonds (migration 0049) and D-076 NCC police checks (migration 0050). Hayden: Migrate; NCC keys (test mode) + webhook token when NCC is set up.
 - D-074 signed-in translation: picker in AppShell; personal data marked translate="no"; legal and money documents stay English. No migration.
 - D-072 refunds (migration 0047) and D-073 chat upgrades (migration 0048). Hayden runs Migrate after merge. Cancellation settings are editable in Fees and Rates.

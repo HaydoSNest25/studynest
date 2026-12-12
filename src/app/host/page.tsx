@@ -52,7 +52,7 @@ export default function HostHome(props: PageProps<"/host">) {
 function OverviewSkeleton() {
   return (
     <div aria-busy className="animate-pulse">
-      <h1 className="font-display text-3xl font-bold tracking-tight sm:text-4xl">Your hosting</h1>
+      <h1 className="font-display text-3xl font-bold tracking-tight sm:text-4xl">Your Hosting</h1>
       <div className="mt-8 h-28 rounded-2xl bg-zinc-200/60" />
       <div className="mt-6 h-48 rounded-2xl bg-zinc-200/60" />
       <span className="sr-only">Loading…</span>
@@ -199,7 +199,7 @@ async function Overview({ searchParams }: PageProps<"/host">) {
 function PoliceChecks({ s, online, openUrl }: { s: CheckSummary; online: boolean; openUrl: string | null }) {
   const day = (iso: string) => new Intl.DateTimeFormat("en-AU", { dateStyle: "long", timeZone: "UTC" }).format(new Date(`${iso}T00:00:00Z`));
   return (
-    <Panel className="mb-6" title="Police checks" icon="shield" id="police-checks">
+    <Panel className="mb-6" title="Police Checks" icon="shield" id="police-checks">
       {s.state === "clear" ? (
         <p className={`text-sm font-medium ${s.expiringSoon ? "text-amber-700" : "text-brand-700"}`}>
           {s.expiringSoon ? `Renew soon: valid until ${day(s.until)}` : `✓ Your police check is clear, valid until ${day(s.until)}`}
@@ -239,7 +239,7 @@ function YourProfile(props: { hostId: string; firstName: string; host: HostRow; 
   const photo = hostPhotoState(host);
   const place = [host.suburb, host.town].filter(Boolean).join(", ");
   return (
-    <Panel className="mb-6" title="Your profile" icon="user" id="your-profile">
+    <Panel className="mb-6" title="Your Profile" icon="user" id="your-profile">
       <p className="mb-4 text-sm text-zinc-600">
         This is how students will see you once StudyNest opens in your town. A friendly, clear photo of your face helps
         students feel at ease. Your surname, phone and address are never shown.
@@ -348,7 +348,7 @@ function Rooms({ rows, max }: { rows: HostListing[]; max: number }) {
       <div className="mb-4 flex flex-wrap items-center justify-between gap-3">
         <h2 className="flex items-center gap-2.5 text-lg font-semibold">
           <span className="flex size-9 items-center justify-center rounded-xl bg-brand-50 text-brand-700"><Icon name="bed" /></span>
-          Your rooms
+          Your Rooms
         </h2>
         {used < max && (
           <form action={addListing}>
@@ -414,7 +414,7 @@ function Payouts({ account, managementFeeBps }: { account: PayoutAccount | null;
   const state = payoutState(account);
   const info = PAYOUT_INFO[state];
   return (
-    <Panel className="mb-6" title="Getting paid" icon="wallet" id="getting-paid">
+    <Panel className="mb-6" title="Getting Paid" icon="wallet" id="getting-paid">
       <p className={`mb-3 text-sm font-medium ${info.tone}`}>{info.label}</p>
       <p className="mb-3 text-sm text-zinc-600">
         Rent is paid into your own Stripe account and Stripe sends it to your bank. Stripe&apos;s card fee and our{" "}

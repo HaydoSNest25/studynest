@@ -34,7 +34,7 @@ async function Terms({ searchParams }: PageProps<"/host/agreement-terms">) {
   const [p] = await db.select({ kind: hostProfiles.kind }).from(hostProfiles).where(eq(hostProfiles.userId, me.id));
   if (!isOrganisation(p?.kind)) {
     return (
-      <Panel title="Only for organisations" icon="key">
+      <Panel title="Only for Organisations" icon="key">
         <p className="text-sm text-zinc-700">
           Rooms in your own home use StudyNest&apos;s lodger agreement, and granny flats use the standard tenancy agreement for their state,
           so there&apos;s nothing to set up here.
@@ -68,7 +68,7 @@ async function Terms({ searchParams }: PageProps<"/host/agreement-terms">) {
           </form>
         )}
       </Panel>
-      <Panel title="If you don't add your own" icon="check">
+      <Panel title="If You Don't Add Your Own" icon="check">
         <p className="mb-2 text-sm text-zinc-700">New offers use StudyNest&apos;s draft terms, which a lawyer hasn&apos;t approved yet:</p>
         <p className="whitespace-pre-line text-sm text-zinc-600">{OCCUPANCY_DEFAULT_TERMS}</p>
       </Panel>

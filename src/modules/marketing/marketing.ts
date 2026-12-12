@@ -14,9 +14,9 @@ export class MarketingError extends Error {}
 
 export type AdSlotKey = (typeof adSlots.$inferSelect)["slot"];
 export const AD_SLOTS: Record<AdSlotKey, { label: string; where: string }> = {
-  home: { label: "Home page", where: "Below the 'How it works' steps on the home page" },
-  search: { label: "Room search", where: "In room search results, after the first six rooms" },
-  student_home: { label: "Student home", where: "At the bottom of a signed-in student's home page" },
+  home: { label: "Home Page", where: "Below the 'How it works' steps on the home page" },
+  search: { label: "Room Search", where: "In room search results, after the first six rooms" },
+  student_home: { label: "Student Home", where: "At the bottom of a signed-in student's home page" },
 };
 
 export type PartnerCategory = (typeof partnerLinks.$inferSelect)["category"];

@@ -16,7 +16,7 @@ const shortDate = (iso: string) => new Intl.DateTimeFormat("en-AU", { day: "nume
 export default function ApplicationsPage(props: PageProps<"/student/applications">) {
   return (
     <>
-      <PageHeader title="Your applications" intro="Rooms you've applied for. Hosts see your profile, your Student verified badge and whether the rent fits what you can afford. Never your documents or income." />
+      <PageHeader title="Your Applications" intro="Rooms you've applied for. Hosts see your profile, your Student verified badge and whether the rent fits what you can afford. Never your documents or income." />
       <Suspense fallback={<BrandLoader />}>
         <List {...props} />
       </Suspense>

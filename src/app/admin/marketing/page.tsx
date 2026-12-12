@@ -15,7 +15,7 @@ const rate = (clicks: number, views: number) => (views ? `${((clicks / views) * 
 export default function MarketingPage({ searchParams }: PageProps<"/admin/marketing">) {
   return (
     <AdminPage
-      title="Ads and partners"
+      title="Ads and Partners"
       actions={
         <div className="flex gap-2">
           <Link href="/admin/marketing/ads/new" className="rounded-full bg-brand-600 px-4 py-2 text-sm font-semibold text-white hover:bg-brand-hover">New Ad</Link>
@@ -43,7 +43,7 @@ async function Body({ searchParams }: Pick<PageProps<"/admin/marketing">, "searc
       </p>
 
       <section aria-labelledby="spaces" className="mb-10">
-        <h2 id="spaces" className="mb-3 text-lg font-semibold">Ad spaces</h2>
+        <h2 id="spaces" className="mb-3 text-lg font-semibold">Ad Spaces</h2>
         <ul className="grid gap-3 md:grid-cols-3">
           {slots.map((s) => (
             <li key={s.slot} className="rounded-2xl border border-zinc-200 bg-surface p-5 shadow-sm">
@@ -104,7 +104,7 @@ async function Body({ searchParams }: Pick<PageProps<"/admin/marketing">, "searc
       </section>
 
       <section aria-labelledby="partners" className="mb-10">
-        <h2 id="partners" className="mb-3 text-lg font-semibold">Partner links</h2>
+        <h2 id="partners" className="mb-3 text-lg font-semibold">Partner Links</h2>
         {partners.length === 0 ? (
           <p className="rounded-xl border border-dashed border-zinc-300 p-6 text-center text-zinc-600">No partners yet. Add one once a partner has given you an affiliate link.</p>
         ) : (
@@ -124,11 +124,11 @@ async function Body({ searchParams }: Pick<PageProps<"/admin/marketing">, "searc
       <section aria-labelledby="ideas" className="grid gap-4 md:grid-cols-2">
         <h2 id="ideas" className="sr-only">Ideas</h2>
         <div className="rounded-2xl border border-zinc-200 bg-surface p-5">
-          <h3 className="font-semibold">Who might advertise</h3>
+          <h3 className="font-semibold">Who Might Advertise</h3>
           <ul className="mt-2 list-disc space-y-1 pl-5 text-sm text-zinc-700">{AD_IDEAS.map((i) => <li key={i}>{i}</li>)}</ul>
         </div>
         <div className="rounded-2xl border border-zinc-200 bg-surface p-5">
-          <h3 className="font-semibold">Partner ideas</h3>
+          <h3 className="font-semibold">Partner Ideas</h3>
           <ul className="mt-2 list-disc space-y-1 pl-5 text-sm text-zinc-700">{PARTNER_IDEAS.map((i) => <li key={i.idea}>{PARTNER_CATEGORIES[i.category]}: {i.idea}</li>)}</ul>
         </div>
       </section>

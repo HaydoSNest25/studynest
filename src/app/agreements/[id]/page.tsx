@@ -82,7 +82,7 @@ async function AgreementView({ params, searchParams }: PageProps<"/agreements/[i
         {ag.status === "offered" && <p><span className="text-zinc-500">Offer open until:</span> {when(ag.expiresAt)}</p>}
       </div>
 
-      <p className="mb-2 text-sm text-zinc-600 print:hidden">The agreement is shown in English, the version that applies, even if you&apos;ve picked another language.</p>
+      <p className="mb-2 text-sm text-zinc-600 print:hidden">The agreement is shown in English, the version that applies, even if your browser translates the rest of the page.</p>
       <article translate="no" className="rounded-2xl border border-zinc-200 bg-surface p-6 shadow-sm sm:p-10 print:border-0 print:p-0 print:shadow-none">
         {ag.draftTemplate && <p className="mb-4 text-center text-sm font-bold uppercase tracking-widest text-amber-800">Draft: not legally reviewed</p>}
         <Body text={ag.body} />
@@ -130,7 +130,7 @@ async function AgreementView({ params, searchParams }: PageProps<"/agreements/[i
 
       {role === "student" && ag.status === "offered" && (
         <section id="sign" className="mt-6 rounded-2xl border border-zinc-200 bg-surface p-6 shadow-sm print:hidden">
-          <h2 className="mb-2 text-lg font-semibold">Accept and sign</h2>
+          <h2 className="mb-2 text-lg font-semibold">Accept and Sign</h2>
           <form action={signAction} className="space-y-3">
             <input type="hidden" name="agreementId" value={ag.id} />
             <input type="hidden" name="sha256" value={ag.bodySha256} />

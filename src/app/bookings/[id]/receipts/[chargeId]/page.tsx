@@ -14,7 +14,7 @@ import { TaxDocument } from "@/components/documents/tax-document";
 import { PrintButton } from "@/app/host/payments/print-button";
 import { longDate } from "@/app/host/payments/format";
 
-export const metadata: Metadata = { title: "Rent receipt · StudyNest" };
+export const metadata: Metadata = { title: "Rent Receipt · StudyNest" };
 
 const METHOD = { card: "Card, through StudyNest (Stripe)", bank_transfer: "Bank transfer to the host", centrepay: "Centrepay to the host" } as const;
 const lastNight = (iso: string) => new Date(Date.parse(`${iso}T00:00:00Z`) - 86_400_000).toISOString().slice(0, 10);

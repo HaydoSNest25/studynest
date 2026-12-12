@@ -2,6 +2,12 @@
 
 Newest first. Each entry: date, decision, who approved, why, cost.
 
+## D-077 · 12 Dec 2026 · Own translation layer removed (Hayden)
+Browsers (Chrome, Edge, Safari) already translate pages, so StudyNest's language picker, /api/translate, the Google
+Cloud Translation cache (migration 0051 drops translations and translation_usage) and the GOOGLE_TRANSLATE settings are
+gone. Replaces D-061 and D-074. Kept: translate="no" on names, messages, bank details, agreements and money documents,
+which browsers' built-in translation also respects. Greeting is always "G'day". No cost.
+
 ## D-076 · 12 Dec 2026 · Police checks online with National Crime Check (Hayden approved NCC 10 Dec)
 Hosts press Start My Police Check; we create the check through NCC's API (key + secret, Basic auth) and send them
 to NCC's own form, where NCC checks their ID. NCC tells us progress by webhook (/api/webhooks/ncc, our own

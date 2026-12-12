@@ -14,7 +14,7 @@ export const URGENT: Service[] = [
 export const SERVICE_GROUPS: ServiceGroup[] = [
   {
     id: "tenancy",
-    title: "Renting and your rights",
+    title: "Renting and Your Rights",
     intro: "The official body for renting in each state or territory. They explain your rights and help sort out disputes.",
     services: [
       { name: "NSW Fair Trading", what: "Renting rules, bonds and disputes in NSW.", phone: "13 32 20", url: "https://www.fairtrading.nsw.gov.au" },
@@ -30,7 +30,7 @@ export const SERVICE_GROUPS: ServiceGroup[] = [
   },
   {
     id: "housing",
-    title: "Housing crisis and homelessness",
+    title: "Housing Crisis and Homelessness",
     intro: "If you have nowhere safe to stay tonight, or might soon lose your home.",
     services: [
       { name: "Link2home (NSW)", what: "Emergency accommodation and homelessness help in NSW.", phone: "1800 152 152", url: "https://www.nsw.gov.au/housing-and-construction/social-affordable/emergency-housing/homelessness", hours: "24/7" },
@@ -40,7 +40,7 @@ export const SERVICE_GROUPS: ServiceGroup[] = [
   },
   {
     id: "mental-health",
-    title: "Mental health",
+    title: "Mental Health",
     intro: "Talking to someone helps. These are free and confidential.",
     services: [
       { name: "Beyond Blue", what: "Anxiety, depression and feeling low.", phone: "1300 22 4636", url: "https://www.beyondblue.org.au", hours: "24/7" },
@@ -61,7 +61,7 @@ export const SERVICE_GROUPS: ServiceGroup[] = [
   },
   {
     id: "food-money",
-    title: "Food and money",
+    title: "Food and Money",
     intro: "Help with groceries, bills and money stress.",
     services: [
       { name: "Foodbank", what: "Find food relief near you.", url: "https://www.foodbank.org.au" },
@@ -70,7 +70,7 @@ export const SERVICE_GROUPS: ServiceGroup[] = [
   },
   {
     id: "gambling-drugs",
-    title: "Gambling, alcohol and drugs",
+    title: "Gambling, Alcohol and Drugs",
     intro: "Confidential help for you or someone you care about.",
     services: [
       { name: "Gambling Help Online", what: "Counselling and support for gambling.", phone: "1800 858 858", url: "https://www.gamblinghelponline.org.au", hours: "24/7" },
@@ -79,7 +79,7 @@ export const SERVICE_GROUPS: ServiceGroup[] = [
   },
   {
     id: "safety",
-    title: "Safety and reporting",
+    title: "Safety and Reporting",
     intro: "Report something without giving your name, or get help after something happened.",
     services: [
       { name: "Crime Stoppers", what: "Report crime information anonymously.", phone: "1800 333 000", url: "https://www.crimestoppers.com.au" },

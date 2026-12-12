@@ -57,7 +57,7 @@ const ACTIONS: Record<string, string> = {
 
 export default function ActivityPage(props: PageProps<"/admin/activity">) {
   return (
-    <AdminPage title="Activity log">
+    <AdminPage title="Activity Log">
       <Suspense fallback={<BrandLoader />}>
         <Activity {...props} />
       </Suspense>

@@ -8,7 +8,7 @@ export function PageError({ error, retry, staff = false }: { error: unknown; ret
   const digest = error instanceof Error && "digest" in error ? String((error as { digest?: unknown }).digest ?? "") : "";
   return (
     <div role="alert" className="mx-auto my-10 max-w-xl rounded-2xl bg-surface p-6 shadow-sm ring-1 ring-zinc-200 sm:p-8">
-      <h1 className="text-xl font-semibold text-zinc-900">This page didn&apos;t load</h1>
+      <h1 className="text-xl font-semibold text-zinc-900">This Page Didn&apos;t Load</h1>
       <p className="mt-2 text-zinc-600">
         Something went wrong on our side. Nothing you entered has been lost. Please try again in a moment.
       </p>

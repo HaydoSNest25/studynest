@@ -110,7 +110,7 @@ const pill = "inline-flex items-center rounded-full px-2.5 py-0.5 text-xs font-s
 function StripeAccount({ on, approved, account, managementFeeBps }: { on: boolean; approved: boolean; account: PayoutAccount | null; managementFeeBps: number }) {
   const state = payoutState(account);
   return (
-    <Panel title="Your Stripe account" icon="wallet" id="stripe-account">
+    <Panel title="Your Stripe Account" icon="wallet" id="stripe-account">
       {!on ? (
         <p className="text-sm text-zinc-600">Payments aren&apos;t switched on yet. We&apos;ll let you know when you can connect your bank account.</p>
       ) : !approved && !account ? (
@@ -179,9 +179,9 @@ function StripeMoneyPanel({ money }: { money: Exclude<StripeMoney, null> }) {
             <Stat label="Available" value={formatAud(money.balance.availableCents)} hint="Ready to go to your bank on the next payout." />
             <Stat label="On its way" value={formatAud(money.balance.pendingCents)} hint="Rent Stripe is still clearing, usually 2 to 3 business days." />
           </div>
-          <h3 className="mb-2 font-semibold text-zinc-900">Payouts to your bank</h3>
+          <h3 className="mb-2 font-semibold text-zinc-900">Payouts to Your Bank</h3>
           {money.payouts.length === 0 ? (
-            <Empty icon="wallet" title="No payouts yet">
+            <Empty icon="wallet" title="No Payouts Yet">
               When students pay rent, Stripe sends it to your bank automatically and each payout shows here.
             </Empty>
           ) : (
@@ -206,7 +206,7 @@ function Receipts({ rows, gstRegistered }: { rows: LedgerRow[]; gstRegistered: b
   return (
     <Panel title="Receipts" icon="receipt" id="receipts">
       {newestFirst.length === 0 ? (
-        <Empty icon="receipt" title="Nothing yet">
+        <Empty icon="receipt" title="Nothing Yet">
           Receipts for a police check fee and its refund appear here. Once students can book, your rent and StudyNest&apos;s
           fee will be listed here too.
         </Empty>

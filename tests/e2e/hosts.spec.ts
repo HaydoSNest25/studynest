@@ -38,7 +38,7 @@ test("a host fills in their details, staff check ID and approve them", async ({ 
   await page.getByRole("group", { name: "Does anyone smoke or vape inside the home?" }).getByLabel("No").check();
   // "Save and exit" goes back to the overview.
   await page.getByRole("button", { name: "Save and exit" }).click();
-  await expect(page.getByRole("status")).toContainText("Saved: Your home");
+  await expect(page.getByRole("status")).toContainText("Saved: Your Home");
   await expect(page.getByText("2 of 4 done")).toBeVisible();
 
   await page.getByRole("link", { name: "Start Permission to host" }).click();

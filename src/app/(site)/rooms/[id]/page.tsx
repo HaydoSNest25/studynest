@@ -99,7 +99,7 @@ async function Room({ params, searchParams }: PageProps<"/rooms/[id]">) {
       <div className="mt-8 grid gap-8 lg:grid-cols-[1fr_22rem]">
         <div className="space-y-8">
           <section aria-labelledby="price-title" className="rounded-2xl border border-zinc-200 bg-surface p-6 shadow-sm">
-            <h2 id="price-title" className="sr-only">Price and dates</h2>
+            <h2 id="price-title" className="sr-only">Price and Dates</h2>
             <p className="text-3xl font-bold">
               {l.weeklyPriceCents ? aud(l.weeklyPriceCents) : "Price on request"}
               <span className="text-base font-normal text-zinc-600"> a week{l.billsIncluded ? ", bills included" : ", bills extra"}</span>
@@ -118,13 +118,13 @@ async function Room({ params, searchParams }: PageProps<"/rooms/[id]">) {
 
           {l.description && (
             <section aria-labelledby="about-title">
-              <h2 id="about-title" className="mb-2 text-xl font-semibold">About this place</h2>
+              <h2 id="about-title" className="mb-2 text-xl font-semibold">About This Place</h2>
               <p className="whitespace-pre-wrap leading-relaxed text-zinc-700">{l.description}</p>
             </section>
           )}
 
           <section aria-labelledby="details-title">
-            <h2 id="details-title" className="mb-3 text-xl font-semibold">The details</h2>
+            <h2 id="details-title" className="mb-3 text-xl font-semibold">The Details</h2>
             <dl className="grid gap-4 sm:grid-cols-2">
               <Fact label="Furnishing">{l.furnishing ? FURNISHING[l.furnishing] : "Ask the host"}</Fact>
               <Fact label="Bathroom">{l.bathroom ? BATHROOM[l.bathroom] : "Ask the host"}</Fact>
@@ -139,7 +139,7 @@ async function Room({ params, searchParams }: PageProps<"/rooms/[id]">) {
 
           {rules.length > 0 && (
             <section aria-labelledby="rules-title">
-              <h2 id="rules-title" className="mb-2 text-xl font-semibold">House rules</h2>
+              <h2 id="rules-title" className="mb-2 text-xl font-semibold">House Rules</h2>
               <ul className="space-y-1.5 text-zinc-700">
                 {rules.map((r) => <li key={r} className="flex gap-2 whitespace-pre-wrap"><Icon name="check" className="mt-1 size-4 shrink-0 text-brand-700" />{r}</li>)}
               </ul>
@@ -169,7 +169,7 @@ async function Room({ params, searchParams }: PageProps<"/rooms/[id]">) {
 
           <section aria-labelledby="reviews-title">
             <h2 id="reviews-title" className="mb-2 text-xl font-semibold">
-              Reviews from students{reviews.count > 0 ? ` · ${reviews.average} out of 5 (${reviews.count})` : ""}
+              Reviews from Students{reviews.count > 0 ? ` · ${reviews.average} out of 5 (${reviews.count})` : ""}
             </h2>
             {reviews.count === 0 ? (
               <p className="text-zinc-600">No reviews yet. Students can review a room after their stay.</p>
@@ -189,7 +189,7 @@ async function Room({ params, searchParams }: PageProps<"/rooms/[id]">) {
           </section>
 
           <section aria-labelledby="map-title">
-            <h2 id="map-title" className="mb-2 text-xl font-semibold">Where it is</h2>
+            <h2 id="map-title" className="mb-2 text-xl font-semibold">Where It Is</h2>
             {room.area && user && mapsBrowserKey() ? (
               <AreaMap area={room.area} label={`Approximate area of ${title}`} />
             ) : (
@@ -212,7 +212,7 @@ async function Room({ params, searchParams }: PageProps<"/rooms/[id]">) {
         <aside className="space-y-6">
           {match && (
             <section aria-labelledby="match-title" className="rounded-2xl border border-brand-200 bg-brand-50 p-5">
-              <h2 id="match-title" className="text-lg font-semibold text-brand-900">{match.score}% match for you</h2>
+              <h2 id="match-title" className="text-lg font-semibold text-brand-900">{match.score}% Match for You</h2>
               {match.good.length > 0 && (
                 <ul className="mt-2 space-y-1 text-sm text-brand-900">
                   {match.good.map((g) => <li key={g} className="flex gap-1.5"><Icon name="check" className="mt-0.5 size-4 shrink-0" />{g}</li>)}
@@ -229,7 +229,7 @@ async function Room({ params, searchParams }: PageProps<"/rooms/[id]">) {
           )}
 
           <section aria-labelledby="host-title" className="rounded-2xl border border-zinc-200 bg-surface p-5 shadow-sm">
-            <h2 id="host-title" className="sr-only">Your host</h2>
+            <h2 id="host-title" className="sr-only">Your Host</h2>
             <div className="flex items-center gap-3">
               {room.host.hasPhoto ? (
                 // eslint-disable-next-line @next/next/no-img-element
@@ -256,7 +256,7 @@ async function Room({ params, searchParams }: PageProps<"/rooms/[id]">) {
 
           {isStudent && (
             <section aria-labelledby="apply-title" className="rounded-2xl border border-brand-200 bg-surface p-5 shadow-sm">
-              <h2 id="apply-title" className="mb-2 text-lg font-semibold">Apply for this room</h2>
+              <h2 id="apply-title" className="mb-2 text-lg font-semibold">Apply for This Room</h2>
               {applied ? (
                 <p className="text-sm text-zinc-700">
                   You&apos;ve applied: {STATUS_LABEL[applied.status].toLowerCase()}.{" "}
@@ -280,7 +280,7 @@ async function Room({ params, searchParams }: PageProps<"/rooms/[id]">) {
           )}
 
           <section aria-labelledby="ask-title" className="rounded-2xl border border-zinc-200 bg-surface p-5 shadow-sm">
-            <h2 id="ask-title" className="mb-2 text-lg font-semibold">Ask the host a question</h2>
+            <h2 id="ask-title" className="mb-2 text-lg font-semibold">Ask the Host a Question</h2>
             {isStudent ? (
               <ComposeForm
                 action={askHost}

@@ -9,7 +9,7 @@ import { currentFeeRates } from "@/modules/host-earnings/fee-rates";
 import { EarningsCalculator } from "./earnings-calculator";
 
 export const metadata: Metadata = {
-  title: "Become a student accommodation host | StudyNest",
+  title: "Become a Student Accommodation Host | StudyNest",
   description:
     "Rent your spare room to a student, anywhere in Australia. Free to list, you choose your student, and StudyNest is paid only when rent is paid. Estimate your earnings.",
   alternates: { canonical: "/hosts" },
@@ -56,7 +56,7 @@ export default function HostsPage() {
 
       <Section aria-labelledby="who-hosts-heading">
         <Eyebrow>Who can host</Eyebrow>
-        <h2 id="who-hosts-heading" className="mb-3 text-3xl font-bold tracking-tight sm:text-4xl">Homeowners, renters and organisations</h2>
+        <h2 id="who-hosts-heading" className="mb-3 text-3xl font-bold tracking-tight sm:text-4xl">Homeowners, Renters and Organisations</h2>
         <p className="mb-6 max-w-2xl leading-relaxed text-zinc-700">
           Most hosts are people with a spare room. Organisations can list too, with the same checks and the same tools.
         </p>
@@ -80,7 +80,7 @@ export default function HostsPage() {
       <Section tone="tint" id="calculator" aria-labelledby="calculator-heading">
         <Eyebrow>Host earnings calculator</Eyebrow>
         <h2 id="calculator-heading" className="mb-3 text-3xl font-bold tracking-tight sm:text-4xl">
-          What could your room earn?
+          What Could Your Room Earn?
         </h2>
         <p className="mb-10 max-w-2xl text-zinc-600">
           Adjust the numbers to suit your home. Everything updates as you type.
@@ -95,9 +95,9 @@ export default function HostsPage() {
         <Heading className="mb-10">Three steps to hosting</Heading>
         <NumberedSteps
           steps={[
-            { title: "Create a free account", body: "Choose “a host with a room” when you sign up. It takes two minutes." },
-            { title: "Tell us about your home", body: "Your room, your household and what kind of student would fit in best." },
-            { title: "Meet your student", body: "We suggest matches. You decide who stays, and we take care of the rest." },
+            { title: "Create a Free Account", body: "Choose “a host with a room” when you sign up. It takes two minutes." },
+            { title: "Tell Us About Your Home", body: "Your room, your household and what kind of student would fit in best." },
+            { title: "Meet Your Student", body: "We suggest matches. You decide who stays, and we take care of the rest." },
           ]}
         />
       </Section>

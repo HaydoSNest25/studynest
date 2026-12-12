@@ -2,7 +2,7 @@ import type { Metadata } from "next";
 import { ButtonLink, Card, Eyebrow, Heading, Lead, Section } from "@/components/ui";
 
 export const metadata: Metadata = {
-  title: "How StudyNest works | Search. Match. Move In.",
+  title: "How StudyNest Works | Search. Match. Move In.",
   description:
     "How StudyNest connects students and hosts, what we do, and what stays between the student and the host.",
   alternates: { canonical: "/how-it-works" },

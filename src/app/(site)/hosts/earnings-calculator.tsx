@@ -125,7 +125,7 @@ export function EarningsCalculator({ rates }: { rates: FeeRates }) {
         </div>
 
         <div className="rounded-2xl border border-zinc-200 bg-surface p-6 sm:p-8">
-          <h3 className="mb-1 font-bold">If occupancy changes</h3>
+          <h3 className="mb-1 font-bold">If Occupancy Changes</h3>
           <p className="mb-4 text-sm text-zinc-600">Yearly payout at different numbers of occupied weeks.</p>
           <ul className="space-y-2">
             {r.sensitivity.map((s) => (
