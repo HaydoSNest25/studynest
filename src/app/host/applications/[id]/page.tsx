@@ -11,6 +11,7 @@ import { ACCESS_NEED } from "@/modules/access/labels";
 import { applicationForHost, STATUS_LABEL, UNDECIDED } from "@/modules/applications/applications";
 import { agreementForApplication, CONSENT_TEXT } from "@/modules/agreements/agreements";
 import { makeOfferAction } from "@/app/agreements/actions";
+import { agreementKindFor, maxBondCents } from "@/lib/tenancy-rules";
 import { requireUser } from "@/modules/auth/server";
 import { RHYTHMS, STUDY_TYPES, VIBES } from "@/app/student/labels";
 import { decideApplicationAction } from "../actions";
@@ -134,12 +135,20 @@ async function Application({ params, searchParams }: PageProps<"/host/applicatio
             <div className="space-y-6">
               <Panel title="Make an offer" icon="key">
                 <div id="offer" />
-                {view.accommodationType !== "room_in_home" ? (
-                  <p className="text-sm text-zinc-700">Granny flats and self-contained places need the standard residential tenancy agreement for their state, which StudyNest doesn&apos;t support yet.</p>
-                ) : (
+                {(() => {
+                  const kind = agreementKindFor(view.accommodationType ?? "room_in_home");
+                  return (
                   <form action={makeOfferAction} className="space-y-3 text-sm">
                     <input type="hidden" name="applicationId" value={a.id} />
-                    <p className="text-zinc-600">Stays of 13 weeks or less are paid all up front by the student (in NSW and WA your listing also needs its short-term rental registration number). Longer stays are paid weekly. You need payouts set up first.</p>
+                    {kind === "lodger" ? (
+                      <p className="text-zinc-600">Stays of 13 weeks or less are paid all up front by the student (in NSW and WA your listing also needs its short-term rental registration number). Longer stays are paid weekly. You need payouts set up first.</p>
+                    ) : (
+                      <p className="text-zinc-600">
+                        {kind === "tenancy"
+                          ? "This place uses a residential tenancy agreement for its state. Rent is paid weekly, never more than 2 weeks ahead. You need payouts set up first."
+                          : "This place uses an occupancy agreement, with your organisation's own terms if you've added them in Agreement Terms. Fees are paid weekly. You need payouts set up first."}
+                      </p>
+                    )}
                     <label className="block"><span className="mb-1 block font-medium">Start date</span>
                       <DateInput name="startsOn" required min={today} defaultValue={a.moveInOn >= today ? a.moveInOn : today} className={field} />
                     </label>
@@ -149,6 +158,15 @@ async function Application({ params, searchParams }: PageProps<"/host/applicatio
                     <label className="block"><span className="mb-1 block font-medium">Notice to end (weeks)</span>
                       <input type="number" name="noticeWeeks" required min={1} max={8} defaultValue={2} className={field} />
                     </label>
+                    {kind !== "lodger" && (
+                      <label className="block"><span className="mb-1 block font-medium">{kind === "tenancy" ? "Bond (dollars, up to 4 weeks' rent)" : "Security deposit (dollars, up to 2 weeks' fee)"}</span>
+                        <input type="number" name="bondDollars" min={0} max={Math.floor(maxBondCents(kind, a.weeklyPriceCents) / 100)} defaultValue={0} className={field} />
+                        <span className="mt-1 block text-xs text-zinc-500">StudyNest never holds it. The agreement explains how it&apos;s paid and lodged in your state.</span>
+                      </label>
+                    )}
+                    {kind === "tenancy" && (
+                      <label className="flex items-start gap-2"><input type="checkbox" name="infoGiven" required className="mt-1" /><span>I&apos;ll give the student my state&apos;s information for new tenants and a condition report before they sign.</span></label>
+                    )}
                     <p className="text-zinc-600">Rent stays at {formatAud(a.weeklyPriceCents)} a week, as applied for. We fill the agreement from your listing (address, bills, house rules).</p>
                     <label className="block"><span className="mb-1 block font-medium">Type your full name to sign</span>
                       <input name="typedName" required maxLength={120} autoComplete="name" className={field} />
@@ -157,7 +175,8 @@ async function Application({ params, searchParams }: PageProps<"/host/applicatio
                     <button type="submit" className="w-full rounded-md bg-brand-600 px-4 py-2 font-medium text-white hover:bg-brand-hover">Sign and Send Offer</button>
                     <p className="text-xs text-zinc-500"><span translate="no">{s.firstName}</span> gets 7 days to sign. You can withdraw the offer until then.</p>
                   </form>
-                )}
+                  );
+                })()}
               </Panel>
               <Panel title="Or" icon="check">
                 {a.status === "submitted" && (

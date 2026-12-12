@@ -17,7 +17,7 @@ import {
   refundPoliceCheckFee,
   refundSchema,
 } from "@/modules/ledger/ledger";
-import { BackgroundCheckError, manualCheckSchema, recordManualCheck, withdrawCheck } from "@/modules/background-checks/background-checks";
+import { BackgroundCheckError, manualCheckSchema, providerOutcomeSchema, recordManualCheck, recordProviderOutcome, withdrawCheck } from "@/modules/background-checks/background-checks";
 
 // Staff actions on a host's police checks, profile photo and money records. Each re-checks the role on the server.
 
@@ -38,6 +38,20 @@ export async function recordPoliceCheck(form: FormData) {
     throw error;
   }
   back(userId, { ok: "Police check recorded." });
+}
+
+export async function recordNccOutcome(form: FormData) {
+  const me = await requireStaff("hosts");
+  const userId = String(form.get("userId") ?? "");
+  const parsed = providerOutcomeSchema.safeParse(Object.fromEntries(form));
+  if (!parsed.success) back(userId, { error: parsed.error.issues[0]!.message });
+  try {
+    await recordProviderOutcome(getDb(), me, parsed.data);
+  } catch (error) {
+    if (error instanceof BackgroundCheckError) back(userId, { error: error.message });
+    throw error;
+  }
+  back(userId, { ok: "Police check outcome recorded." });
 }
 
 export async function withdrawPoliceCheck(form: FormData) {

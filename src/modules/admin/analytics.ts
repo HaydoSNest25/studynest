@@ -64,7 +64,7 @@ export async function marketplace(db: Database) {
 }
 
 export type AttentionItem = { key: AttentionKey; label: string; count: number; href: string; urgent?: boolean };
-export type AttentionKey = "safety" | "problems" | "watch" | "hosts" | "photos" | "listings" | "spotChecks" | "studentDocs" | "income" | "support" | "reports" | "enquiries" | "deletions" | "errors" | "listingReports" | "listingReportsUrgent" | "careers";
+export type AttentionKey = "safety" | "problems" | "watch" | "hosts" | "photos" | "listings" | "spotChecks" | "studentDocs" | "income" | "support" | "reports" | "enquiries" | "deletions" | "errors" | "listingReports" | "listingReportsUrgent" | "careers" | "police" | "bonds";
 
 /**
  * Everything waiting on staff, most urgent first. Feeds the dashboard queue and
@@ -78,14 +78,16 @@ export async function attention(db: Database, now = new Date()): Promise<Attenti
     pendingStudentDocuments(db),
     studentsWithIncomeWaiting(db),
     paymentWatch(db, now),
-    db.execute<{ open: number; safety: number; spot: number; deletions: number; errors: number; lr: number; lrUrgent: number; jobs: number }>(sql`
+    db.execute<{ open: number; safety: number; spot: number; deletions: number; errors: number; lr: number; lrUrgent: number; jobs: number; police: number; bonds: number }>(sql`
       select count(*)::int as open, (count(*) filter (where category = 'safety'))::int as safety,
         (select count(*)::int from listings where spot_check_pending) as spot,
         (select count(*)::int from deletion_requests where status = 'requested') as deletions,
         (select count(*)::int from error_events where resolved_at is null) as errors,
         (select count(*)::int from listing_reports where status = 'open') as lr,
         (select count(*)::int from listing_reports where status = 'open' and reason in ('unsafe', 'scam', 'discrimination')) as "lrUrgent",
-        (select count(*)::int from job_applications where status = 'new') as jobs
+        (select count(*)::int from job_applications where status = 'new') as jobs,
+        (select count(*)::int from host_background_checks where provider = 'national_crime_check' and status = 'in_progress' and result_ready_at is not null) as police,
+        (select count(*)::int from booking_bonds where status = 'paid_to_host' and lodge_by < current_date) as bonds
       from booking_issues where status = 'open'`),
   ]);
   const i = [...issues][0];
@@ -95,6 +97,8 @@ export async function attention(db: Database, now = new Date()): Promise<Attenti
     { key: "listingReportsUrgent", label: "Rooms reported as unsafe, a scam or discriminatory", count: Number(i?.lrUrgent ?? 0), href: "/admin/listing-reports", urgent: true },
     { key: "problems", label: "Other problems reported", count: Number(i?.open ?? 0) - safety, href: "/admin/problems" },
     { key: "watch", label: "Payments to look into", count: watch.length, href: "/admin/payment-watch" },
+    { key: "police", label: "Police check results to record", count: Number(i?.police ?? 0), href: "/admin/hosts#police-results" },
+    { key: "bonds", label: "Bonds not lodged in time", count: Number(i?.bonds ?? 0), href: "/admin/bookings" },
     { key: "hosts", label: "Hosts to review", count: c.hostsToReview, href: "/admin/hosts?status=submitted" },
     { key: "photos", label: "Host photos to check", count: photos.length, href: "/admin/hosts?photo=pending" },
     { key: "listings", label: "Rooms to review", count: c.listingsToReview, href: "/admin/listings?status=submitted" },
@@ -118,7 +122,7 @@ export function navCounts(items: AttentionItem[]): Record<string, number> {
   return {
     "/admin/problems": sum("safety", "problems"),
     "/admin/payment-watch": sum("watch"),
-    "/admin/hosts": sum("hosts", "photos"),
+    "/admin/hosts": sum("hosts", "photos", "police"),
     "/admin/listings": sum("listings", "spotChecks"),
     "/admin/students": sum("studentDocs", "income"),
     "/admin/messages": sum("support", "reports"),
@@ -127,5 +131,6 @@ export function navCounts(items: AttentionItem[]): Record<string, number> {
     "/admin/careers": sum("careers"),
     "/admin/errors": sum("errors"),
     "/admin/listing-reports": sum("listingReports", "listingReportsUrgent"),
+    "/admin/bookings": sum("bonds"),
   };
 }

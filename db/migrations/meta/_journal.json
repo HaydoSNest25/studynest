@@ -344,6 +344,20 @@
       "when": 1797038056287,
       "tag": "0048_chat_upgrades",
       "breakpoints": true
+    },
+    {
+      "idx": 49,
+      "version": "7",
+      "when": 1797039679378,
+      "tag": "0049_tenancies_and_bonds",
+      "breakpoints": true
+    },
+    {
+      "idx": 50,
+      "version": "7",
+      "when": 1797040081429,
+      "tag": "0050_police_check_automation",
+      "breakpoints": true
     }
   ]
 }

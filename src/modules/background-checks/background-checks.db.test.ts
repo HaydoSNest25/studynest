@@ -1,5 +1,5 @@
 import { eq } from "drizzle-orm";
-import { afterAll, beforeAll, describe, expect, it } from "vitest";
+import { afterAll, beforeAll, describe, expect, it, vi } from "vitest";
 import type { Database } from "@/db/client";
 import { auditLog, hostBackgroundChecks, users } from "@/db/schema";
 import { resetAndMigrate } from "../../../tests/db-setup";
@@ -16,6 +16,7 @@ import {
 
 let db: Database;
 let close: () => Promise<void>;
+const NCC_HOST = "ncc-host";
 const staff = { id: "staff1", roles: ["staff"] as const };
 const now = new Date("2027-03-01T00:00:00Z");
 const input = (o: Record<string, string>) => manualCheckSchema.parse({ subjectIsHost: "yes", checkedOn: "2027-02-01", outcome: "clear", ...o });
@@ -86,5 +87,24 @@ describe("recording checks", () => {
     await expect(
       db.insert(hostBackgroundChecks).values({ hostId: "host1", subjectName: "Ann Host", subjectIsHost: true, provider: "manual", status: "clear" }),
     ).rejects.toThrow();
+  });
+});
+
+describe("National Crime Check (D-076)", () => {
+  it("starts one check per host, follows webhooks, and staff record the outcome", async () => {
+    const { applyNccUpdate, nccResultsWaiting, recordProviderOutcome, startNccCheck } = await import("./background-checks");
+    const d = db;
+    await d.insert(users).values({ id: NCC_HOST, name: "Harper Host", email: "ncc-host@example.com", emailVerified: true });
+    const ncc = { createCheck: vi.fn(async () => ({ externalRef: "991", inviteUrl: "https://ncc.example/c/991" })) };
+    const first = await startNccCheck(d, ncc, NCC_HOST);
+    const again = await startNccCheck(d, ncc, NCC_HOST);
+    expect(again.id).toBe(first.id);
+    expect(ncc.createCheck).toHaveBeenCalledTimes(1);
+    expect(await applyNccUpdate(d, { externalRef: "nope", status: "Completed", kind: "ready" })).toBe(false);
+    await applyNccUpdate(d, { externalRef: "991", status: "Completed", kind: "ready" });
+    expect((await nccResultsWaiting(d)).map((c) => c.id)).toContain(first.id);
+    await expect(recordProviderOutcome(d, { id: NCC_HOST, roles: ["host"] }, { checkId: first.id, checkedOn: "2026-12-01", outcome: "clear", note: null })).rejects.toThrow(/Only the team/);
+    await recordProviderOutcome(d, { id: "staff1", roles: ["staff"] }, { checkId: first.id, checkedOn: "2026-12-01", outcome: "clear", note: null }, new Date("2026-12-12T00:00:00Z"));
+    expect((await nccResultsWaiting(d)).map((c) => c.id)).not.toContain(first.id);
   });
 });

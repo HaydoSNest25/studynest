@@ -9,6 +9,7 @@ import Link from "next/link";
 import { formatAud } from "@/lib/money";
 import { bookingRef, listBookingsForStaff } from "@/modules/bookings/bookings";
 import { REFUND_STATUS_LABEL, refundsNeedingStaff, RULE_LABEL } from "@/modules/bookings/refunds";
+import { bondsNeedingAttention } from "@/modules/bookings/bonds";
 import { finishStays } from "@/modules/stays/stays";
 import { BrandLoader } from "@/components/brand-loader";
 
@@ -29,6 +30,7 @@ async function List({ searchParams }: Pick<PageProps<"/admin/bookings">, "search
   await finishStays(getDb());
   const pg = paginate(await listBookingsForStaff(getDb()), params.page);
   const waiting = await refundsNeedingStaff(getDb());
+  const lateBonds = await bondsNeedingAttention(getDb());
   return (
     <>
       {waiting.length > 0 && (
@@ -41,6 +43,22 @@ async function List({ searchParams }: Pick<PageProps<"/admin/bookings">, "search
                   {bookingRef(r.bookingId)}: {formatAud(r.amountCents)}, {RULE_LABEL[r.rule].toLowerCase()}
                 </Link>
                 <span className="text-zinc-600">{REFUND_STATUS_LABEL[r.status]}</span>
+              </li>
+            ))}
+          </ul>
+        </section>
+      )}
+      {lateBonds.length > 0 && (
+        <section aria-labelledby="bonds-title" className="mb-6 rounded-2xl border border-amber-300 bg-surface p-5 shadow-sm">
+          <h2 id="bonds-title" className="mb-1 text-lg font-semibold">Bonds Not Lodged in Time</h2>
+          <p className="mb-2 text-sm text-zinc-600">Paid to the host, but no bond number recorded by the reminder date. Message the host to lodge it with the state&apos;s bond authority.</p>
+          <ul className="divide-y divide-zinc-200 text-sm">
+            {lateBonds.map(({ bond, title }) => (
+              <li key={bond.bookingId} className="flex flex-wrap items-baseline justify-between gap-2 py-2">
+                <Link href={`/bookings/${bond.bookingId}#bond`} className="font-medium text-brand-700 underline">
+                  {bookingRef(bond.bookingId)}: {formatAud(bond.amountCents)} ({bond.state}){title ? `, ${title}` : ""}
+                </Link>
+                <span className="text-zinc-600">Due {bond.lodgeBy}</span>
               </li>
             ))}
           </ul>

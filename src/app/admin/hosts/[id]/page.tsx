@@ -12,7 +12,7 @@ import { getPayoutAccount, payoutState } from "@/modules/payouts/payouts";
 import { getIdentitySession, identityState } from "@/modules/identity/identity";
 import { checkHostIdentity, checkHostPayouts, recordHostIdentityCheck, reviewHostApplication } from "../../actions";
 import { listBackgroundChecks, summariseChecks, type CheckSummary } from "@/modules/background-checks/background-checks";
-import { correctLedgerEntry, decideHostPhoto, decideProof, recordPoliceCheck, recordPoliceFee, refundPoliceFee, setRoomLimit, withdrawPoliceCheck } from "./host-actions";
+import { correctLedgerEntry, decideHostPhoto, decideProof, recordNccOutcome, recordPoliceCheck, recordPoliceFee, refundPoliceFee, setRoomLimit, withdrawPoliceCheck } from "./host-actions";
 import { KIND_LABEL, listHostEntries, sydneyToday, type LedgerRow } from "@/modules/ledger/ledger";
 import { FEE_STATUS, longDate, signedAud } from "../../../host/payments/format";
 import { hostPhotoState } from "@/modules/hosts/host-photo";
@@ -298,7 +298,33 @@ async function Detail({ params, searchParams }: PageProps<"/admin/hosts/[id]">) 
                   {c.status === "clear" ? "Clear" : c.status === "needs_review" ? "Needs review" : c.status === "requested" ? "Requested" : "In progress"}
                   {c.checkedOn ? ` · dated ${c.checkedOn}` : ""}
                   {c.expiresOn ? ` · valid until ${c.expiresOn}` : ""}
+                  {c.provider === "national_crime_check" && (
+                    <span className="block text-zinc-700">
+                      National Crime Check #{c.externalRef}{c.providerStatus ? ` · NCC says: ${c.providerStatus}` : ""}
+                      {c.resultReadyAt ? " · Result ready: read it in NCC's dashboard and record the outcome below." : ""}
+                    </span>
+                  )}
                   {c.note && <span className="block text-zinc-700">{c.note}</span>}
+                  {c.provider === "national_crime_check" && (c.status === "requested" || c.status === "in_progress") && !isSelf && (
+                    <form action={recordNccOutcome} className="mt-2 flex flex-wrap items-end gap-2">
+                      <input type="hidden" name="userId" value={userId} />
+                      <input type="hidden" name="checkId" value={c.id} />
+                      <label className="block text-xs font-medium">Result date
+                        <DateInput name="checkedOn" required className={input} />
+                      </label>
+                      <label className="block text-xs font-medium">Outcome
+                        <select name="outcome" className={input} defaultValue="">
+                          <option value="" disabled>Choose one</option>
+                          <option value="clear">No disclosable court outcomes (clear)</option>
+                          <option value="needs_review">Has disclosable outcomes (needs review)</option>
+                        </select>
+                      </label>
+                      <label className="block text-xs font-medium">Note (if it needs review)
+                        <input name="note" maxLength={500} className={input} />
+                      </label>
+                      <SmallButton>Record Outcome</SmallButton>
+                    </form>
+                  )}
                 </span>
                 {!isSelf && (
                   <form action={withdrawPoliceCheck}>

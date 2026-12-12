@@ -3,6 +3,9 @@ import { redirect } from "next/navigation";
 import { getDb } from "@/db";
 import { siteConfig } from "@/lib/site";
 import { requireUser } from "@/modules/auth/server";
+import { BackgroundCheckError, startNccCheck } from "@/modules/background-checks/background-checks";
+import { NccError } from "@/modules/background-checks/ncc";
+import { nccFromEnv } from "@/modules/background-checks/server";
 import { teamNotifier } from "@/modules/email/server";
 import { hostSubmittedEmail } from "@/modules/email/templates";
 import { getHostOnboarding, HostError, saveSection, SECTIONS, submitForReview, type FieldErrors, type Section } from "@/modules/hosts/onboarding";
@@ -52,4 +55,23 @@ export async function submitHostApplication() {
     });
   }
   redirect("/host?sent=1");
+}
+
+/** D-076: start (or continue) the host's National Crime Check, then send them to NCC's form. */
+export async function startPoliceCheckAction() {
+  const me = await requireUser({ roles: ["host"] });
+  const db = getDb();
+  const ncc = nccFromEnv();
+  const back = (error: string): never => redirect(`/host?error=${encodeURIComponent(error)}#police-checks`);
+  if (!ncc) return back("Online police checks aren't switched on yet. Our team will contact you to arrange yours.");
+  const state = await getHostOnboarding(db, me.id);
+  if (!["submitted", "approved", "changes_requested"].includes(state.status)) return back("Send your details for review first, then start your police check.");
+  let url: string;
+  try {
+    url = (await startNccCheck(db, ncc, me.id)).inviteUrl!;
+  } catch (error) {
+    if (error instanceof BackgroundCheckError || error instanceof NccError) return back(error.message);
+    throw error;
+  }
+  redirect(url);
 }

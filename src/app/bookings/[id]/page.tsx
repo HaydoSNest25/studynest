@@ -27,6 +27,7 @@ import { cancelBookingAction, checkPaymentAction, declineReferenceAction, giveNo
 import { referenceForBooking, stayEnded } from "@/modules/stays/references";
 import { aspectsFor } from "@/modules/stays/review-aspects";
 import { RatingInput } from "@/components/rating-input";
+import { BondSection } from "./bond-section";
 
 const field = "block w-full max-w-sm rounded-md border border-zinc-300 bg-surface px-3 py-2";
 
@@ -359,6 +360,8 @@ async function BookingView({ params, searchParams }: PageProps<"/bookings/[id]">
           </form>
         </section>
       )}
+
+      <BondSection bookingId={b.id} viewer={me} q={q} />
 
       {(refunds.length > 0 || (role === "staff" && refundable > 0)) && (
         <section id="refunds" aria-labelledby="refunds-title" className="mt-6 rounded-2xl border border-zinc-200 bg-surface p-6 shadow-sm">

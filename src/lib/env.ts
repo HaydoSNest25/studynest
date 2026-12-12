@@ -93,6 +93,16 @@ const envSchema = z.object({
     .trim()
     .regex(/^(\+[1-9]\d{6,14}|[A-Za-z0-9 ]{1,11})$/, "must be a +61 number or a sender name of up to 11 letters")
     .optional(),
+  // National Crime Check police checks (D-076, provider approved by Hayden 10 Dec 2026).
+  // The API key and secret from NCC's integration dashboard (use a TEST MODE key until
+  // launch), sent with HTTP Basic auth. NCC_WEBHOOK_TOKEN is a long random value we make
+  // up and enter in NCC's webhook "Authorization header" setting, so we know a webhook
+  // really came from NCC. All three or none: without them staff record checks by hand.
+  NCC_API_KEY: z.string().trim().min(8).optional(),
+  NCC_API_SECRET: z.string().trim().min(8).optional(),
+  NCC_WEBHOOK_TOKEN: z.string().trim().min(24, "must be at least 24 characters").optional(),
+  // The check type NCC's account manager set up for us (e.g. EMPLOYMENT or VOLUNTEER).
+  NCC_CHECK_TYPE: z.string().trim().regex(/^[A-Z_]{3,40}$/, "must be an NCC check type in capitals").default("EMPLOYMENT"),
   // Cloudflare Turnstile CAPTCHA (free) on sign-up, password reset and the contact form.
   // Both or neither. Without them those forms rely on rate limits and the hidden-field trap.
   // The site key is public (shown in the page); the secret key stays on the server.

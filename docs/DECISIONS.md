@@ -2,6 +2,29 @@
 
 Newest first. Each entry: date, decision, who approved, why, cost.
 
+## D-076 · 12 Dec 2026 · Police checks online with National Crime Check (Hayden approved NCC 10 Dec)
+Hosts press Start My Police Check; we create the check through NCC's API (key + secret, Basic auth) and send them
+to NCC's own form, where NCC checks their ID. NCC tells us progress by webhook (/api/webhooks/ncc, our own
+Authorization header token). When NCC says the result is ready, staff read it in NCC's dashboard and record only the
+outcome and date (Admin > Hosts); we never store the certificate, its number or the person's details from NCC.
+Off until NCC_API_KEY, NCC_API_SECRET and NCC_WEBHOOK_TOKEN are set (test-mode key first). Manual recording stays.
+NCC's public docs don't list status words, so the webhook maps them loosely (complete/ready = result ready); confirm
+with a test-mode check and tighten. Cost: NCC per-check price (business quote), host's fee recorded as before.
+
+## D-075 · 12 Dec 2026 · Granny flat tenancies, bonds and organisation occupancy agreements (Hayden asked)
+Agreement kind follows the place: room in the home = lodger; granny flat or self-contained = residential tenancy;
+boarding house or student residence = occupancy. All three wordings are DRAFT until a lawyer approves each in Admin >
+Agreements. The tenancy draft names the state's standard form and says its terms apply; the lawyer must say whether
+the full prescribed form has to be reproduced. Tenancies and occupancy agreements are always paid weekly (never more
+than 2 weeks ahead). Hosts must confirm they give the state's new-tenant information and a condition report.
+Bonds: up to 4 weeks' rent (tenancy) or 2 weeks (occupancy deposit). StudyNest NEVER holds a bond: the student pays the
+state's bond authority directly or pays the host, who must lodge it (we record the date, remind the host 2 days before
+our lodge-by date, and show staff late ones); NT hosts and most boarding houses hold the deposit themselves (QLD and
+VIC lodge them). Rules per state in src/lib/tenancy-rules.ts (checked 12 Dec 2026, confirm with the lawyer).
+Organisations can paste their own resident terms (Host > Agreement Terms), versioned and frozen into each agreement.
+Open for the lawyer: prescribed forms, whether the cancellation policy (D-072) can apply to tenancies, fee-free rent
+payment rules for tenancies.
+
 ## D-074 · 12 Dec 2026 · Language picker on signed-in pages (Hayden asked)
 Signed-in pages (student, host, account, bookings) get the same language picker as the public site, using the same
 cached Google Cloud Translation path and monthly cap (D-061). Nothing personal is sent to Google: names, message

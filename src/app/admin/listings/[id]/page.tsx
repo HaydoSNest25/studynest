@@ -103,8 +103,9 @@ async function Detail({ params, searchParams }: PageProps<"/admin/listings/[id]"
         </dl>
         {l.accommodationType && l.accommodationType !== "room_in_home" && (
           <p className="mt-4 rounded-md bg-amber-50 p-3 text-sm text-amber-900">
-            Granny flat or self-contained: likely a full tenancy under the Residential Tenancies Act (bond, standard lease,
-            fee-free way to pay rent). Check before approving.
+            {l.accommodationType === "granny_flat" || l.accommodationType === "self_contained"
+              ? "Granny flat or self-contained: offers use the residential tenancy agreement for the state, with any bond lodged with the state's bond authority and rent paid weekly (D-075). Check it really is separate from the host's home."
+              : "Boarding house or student residence: offers use the occupancy agreement, with the organisation's own terms if it added them (D-075). Check its registration before approving."}
           </p>
         )}
         {l.reviewNote && <p className="mt-4 text-sm text-zinc-600">Last note to host: {l.reviewNote}</p>}
