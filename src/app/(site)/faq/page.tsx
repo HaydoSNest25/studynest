@@ -25,7 +25,7 @@ const groups: { title: string; items: { q: string; a: string }[] }[] = [
     items: [
       { q: "Where is StudyNest available?", a: "We're launching across Australia in 2027, starting in towns with universities, TAFE campuses and placement providers." },
       { q: "Do I need a rental history?", a: "No, StudyNest doesn't require one, and many students are renting for the first time. Each host decides who to offer their room to, so a host may still ask about references or past rentals." },
-      { q: "How do I pay rent?", a: "Online through StudyNest, on the schedule in your agreement, or by bank transfer or Centrepay if your host offers it. You'll always know what you're paying and when." },
+      { q: "How do I pay rent?", a: "Securely online, straight to your host, on the schedule in your agreement, or by bank transfer or Centrepay if your host offers it. You'll always know what you're paying and when." },
       { q: "Who fixes things if something breaks?", a: "Your host. Repairs and maintenance are the host's job. Raise a maintenance request from your booking in StudyNest: it goes to your host and keeps a dated record. If it's urgent or unsafe, call your host too, and 000 in an emergency." },
       { q: "Who do I talk to if I have a problem?", a: "For the room and the home, your host. For anything that isn't right between you and your host, a safety concern or a suspected scam, report it in StudyNest or press Message us and our team will help." },
     ],
@@ -44,7 +44,7 @@ export default function FaqPage() {
     <>
       <Section tone="tint">
         <Eyebrow>FAQ</Eyebrow>
-        <Heading level={1}>Questions, answered</Heading>
+        <Heading level={1}>Questions, Answered</Heading>
         <Lead className="mt-6">Can&apos;t find what you need? Get in touch and a real person will reply.</Lead>
       </Section>
       <Section>

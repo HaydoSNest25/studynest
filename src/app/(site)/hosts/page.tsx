@@ -20,10 +20,10 @@ export default function HostsPage() {
     <>
       <PhotoHero photo={PHOTOS.kitchenFriends} accent="amber">
         <Eyebrow>Become a host</Eyebrow>
-        <Heading level={1}>Share your home. Support a student. Earn extra income.</Heading>
+        <Heading level={1}>Share Your Home. Support a Student. Earn Extra Income.</Heading>
         <Lead className="mt-6">
           Homes all over Australia have a spare room, and many students, apprentices and trainees can&apos;t find somewhere suitable to live. StudyNest
-          brings the two together and takes care of matching, checks, agreements and payments. You stay in charge of your home.
+          lets students find and apply for your room, takes care of the checks, provides the agreement template and online signing, and makes paying rent safe and simple. You stay in charge of your home.
         </Lead>
         <div className="mt-8 flex flex-col gap-3 sm:flex-row">
           <ButtonLink href="/sign-up">Register as a Host</ButtonLink>
@@ -34,18 +34,18 @@ export default function HostsPage() {
       <Section>
         <div className="grid gap-12 lg:grid-cols-2">
           <div>
-            <Heading className="mb-6">What StudyNest does for you</Heading>
+            <Heading className="mb-6">What StudyNest Does for You</Heading>
             <CheckList
               items={[
-                "Finds and checks students, and suggests ones who suit your household.",
-                "Prepares a clear written accommodation agreement.",
-                "Collects rent and pays you, so you never chase money.",
+                "Checks the students who apply, and shows how well each one suits your room and household.",
+                "Provides a clear written agreement template for you and your student to sign. The agreement is between the two of you.",
+                "Makes rent easy: students pay securely online and the money goes straight to your own account, so you never chase payments.",
                 "Stays involved for the whole stay, with help if problems come up.",
               ]}
             />
           </div>
           <Card className="bg-brand-50/50">
-            <Heading level={3} className="mb-3">What it costs</Heading>
+            <Heading level={3} className="mb-3">What It Costs</Heading>
             <p className="leading-relaxed text-zinc-700">
               Registering and listing your room is free. StudyNest earns a service fee only when rent is successfully
               paid. The calculator below uses the current fee, so the numbers you see are the numbers we use.
@@ -92,12 +92,12 @@ export default function HostsPage() {
 
       <Section>
         <Eyebrow>Getting started</Eyebrow>
-        <Heading className="mb-10">Three steps to hosting</Heading>
+        <Heading className="mb-10">Three Steps to Hosting</Heading>
         <NumberedSteps
           steps={[
             { title: "Create a Free Account", body: "Choose “a host with a room” when you sign up. It takes two minutes." },
             { title: "Tell Us About Your Home", body: "Your room, your household and what kind of student would fit in best." },
-            { title: "Meet Your Student", body: "We suggest matches. You decide who stays, and we take care of the rest." },
+            { title: "Meet Your Student", body: "Students find your room and apply. You decide who stays, and we take care of the rest." },
           ]}
         />
       </Section>

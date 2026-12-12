@@ -2,6 +2,15 @@
 
 Newest first. Each entry: date, decision, who approved, why, cost.
 
+## D-078 · 12 Dec 2026 · Own photo in the account menu; team photos in chat (Hayden asked)
+The account menu shows the person's own photo (team photo for staff, else host photo, else student photo) instead of
+initials. Each photo keeps its existing rule: a student's photo is seen by them and the team, and by a host only once
+they have a booking; a host's by them and the team. Staff can add a work photo (Account > Team Photo, table
+staff_photos, migration 0052); members see it beside that team member's chat replies and in the chat header.
+Also (Hayden, 12 Dec): public wording says StudyNest provides the agreement TEMPLATE (the agreement is between host and
+student), facilitates the safe transfer of rent from student to host (never "collects rent"), and doesn't suggest
+students to hosts: students find and apply, hosts choose. Title Case on headings site-wide.
+
 ## D-077 · 12 Dec 2026 · Own translation layer removed (Hayden)
 Browsers (Chrome, Edge, Safari) already translate pages, so StudyNest's language picker, /api/translate, the Google
 Cloud Translation cache (migration 0051 drops translations and translation_usage) and the GOOGLE_TRANSLATE settings are

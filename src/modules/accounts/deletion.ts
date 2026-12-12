@@ -37,8 +37,7 @@ import {
   studentVerifications,
   twoFactors,
   userRoles,
-  users,
-} from "@/db/schema";
+  users, staffPhotos } from "@/db/schema";
 import type { Role } from "@/modules/auth/roles";
 import type { PhotoStore } from "@/modules/photos/store";
 
@@ -133,6 +132,7 @@ export async function completeDeletion(
     const push = (rows: { key: string | null }[]) => rows.forEach((r) => r.key && keys.push(r.key));
     push(await tx.select({ key: hostProfiles.photoKey }).from(hostProfiles).where(eq(hostProfiles.userId, userId)));
     push(await tx.select({ key: studentProfiles.photoKey }).from(studentProfiles).where(eq(studentProfiles.userId, userId)));
+    push(await tx.select({ key: staffPhotos.photoKey }).from(staffPhotos).where(eq(staffPhotos.userId, userId)));
     push(await tx.select({ key: listingPhotos.storageKey }).from(listingPhotos).innerJoin(listings, eq(listings.id, listingPhotos.listingId)).where(eq(listings.hostId, userId)));
     push(await tx.select({ key: propertyProofs.storageKey }).from(propertyProofs).where(and(eq(propertyProofs.hostId, userId), isNotNull(propertyProofs.storageKey))));
     push(await tx.select({ key: incomeDocuments.storageKey }).from(incomeDocuments).where(and(eq(incomeDocuments.studentId, userId), isNotNull(incomeDocuments.storageKey))));

@@ -56,7 +56,7 @@ async function Body({ searchParams }: Pick<PageProps<"/admin/marketing">, "searc
                 <input type="hidden" name="slot" value={s.slot} />
                 <input type="hidden" name="on" value={s.enabled ? "0" : "1"} />
                 <button type="submit" className="rounded-full border border-zinc-300 px-3 py-1.5 text-sm font-semibold hover:bg-zinc-50">
-                  {s.enabled ? `Switch off ${s.label}` : `Switch on ${s.label}`}
+                  {s.enabled ? `Switch Off ${s.label}` : `Switch On ${s.label}`}
                 </button>
               </form>
             </li>

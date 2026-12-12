@@ -11,7 +11,7 @@ import { ButtonLink, CheckList, Container, Eyebrow, Heading, Lead, Section } fro
 export const metadata: Metadata = {
   title: "StudyNest | Search. Match. Move In. Student Rooms Across Australia",
   description:
-    "StudyNest connects students, apprentices and trainees with checked hosts across Australia: search rooms near any campus, get matched and move in, with agreements and rent handled online. Launching 2027.",
+    "StudyNest connects students, apprentices and trainees with checked hosts across Australia: search rooms near any campus, get matched and move in, with agreements signed and rent paid securely online. Launching 2027.",
   alternates: { canonical: "/" },
   openGraph: {
     title: "StudyNest | Search. Match. Move In.",
@@ -54,8 +54,8 @@ export default function Home() {
           <div className="min-w-0">
             <Eyebrow>Search. Match. Move In.</Eyebrow>
             <Heading level={1}>
-              A room near campus, in a home that{" "}
-              <span className="bg-gradient-to-r from-brand-600 to-brand-800 bg-clip-text text-transparent">gets you</span>.
+              A Room Near Campus, in a Home That{" "}
+              <span className="bg-gradient-to-r from-brand-600 to-brand-800 bg-clip-text text-transparent">Gets You</span>.
             </Heading>
             <Lead className="mt-6">
               StudyNest matches students, apprentices and trainees with checked hosts near campuses, TAFEs and placements across Australia. Launching 2027.
@@ -126,7 +126,7 @@ export default function Home() {
           </div>
           <div>
             <Eyebrow>For students</Eyebrow>
-            <Heading className="mb-5">Settle in fast, so you can get on with study</Heading>
+            <Heading className="mb-5">Settle in Fast, so You Can Get on with Study</Heading>
             <CheckList
               items={[
                 "Rooms in real homes near any Australian campus, TAFE or placement.",
@@ -148,11 +148,11 @@ export default function Home() {
         <div className="grid items-center gap-12 lg:grid-cols-2">
           <div>
             <Eyebrow>For hosts</Eyebrow>
-            <Heading className="mb-5">Your spare room could change two lives</Heading>
+            <Heading className="mb-5">Your Spare Room Could Change Two Lives</Heading>
             <CheckList
               items={[
                 "Listing is free. A service fee is taken only when rent is paid.",
-                "You choose who stays. We handle matching, agreements and payments.",
+                "Students find and apply for your room, and you choose who stays. We handle the checks, provide the agreement template and make rent payments safe.",
                 "Rent goes straight to your own Stripe account.",
                 "Real people to talk to if you need a hand.",
               ]}
@@ -211,7 +211,7 @@ export default function Home() {
       <Section tone="brand">
         <div className="flex flex-col items-start gap-6 md:flex-row md:items-center md:justify-between">
           <div>
-            <Heading>Be part of our 2027 launch</Heading>
+            <Heading>Be Part of Our 2027 Launch</Heading>
             <p className="mt-3 max-w-xl text-lg text-on-brand">
               Hosts and students across Australia can create a free account now. It commits you to nothing.
             </p>

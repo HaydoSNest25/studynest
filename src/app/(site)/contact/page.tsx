@@ -13,7 +13,7 @@ export default function ContactPage() {
     <>
       <Section tone="tint">
         <Eyebrow>Contact</Eyebrow>
-        <Heading level={1}>Talk to a real person</Heading>
+        <Heading level={1}>Talk to a Real Person</Heading>
         <Lead className="mt-6">
           Thinking about hosting, looking for a room, or working with students in your organisation? Send us a message.
         </Lead>

@@ -17,7 +17,7 @@ export default function DealsPage() {
     <Section>
       <Container className="max-w-4xl">
         <Eyebrow>Student deals</Eyebrow>
-        <Heading level={1}>Help with the move and the stuff around it</Heading>
+        <Heading level={1}>Help with the Move and the Stuff Around It</Heading>
         <Lead className="mt-4">Offers from businesses we work with, for the things you need when you move for study.</Lead>
         <p className="mt-6 rounded-2xl border border-amber-200 bg-amber-50 p-4 text-sm text-amber-950">
           <strong>How we&apos;re paid:</strong> some of these are affiliate links, so StudyNest may be paid if you sign up or buy. Partners can&apos;t pay to change which rooms

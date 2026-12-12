@@ -3,6 +3,10 @@ import { Greeting } from "@/components/app/greeting";
 import Link from "next/link";
 import { Suspense } from "react";
 import { PageHeader, Panel } from "@/components/app/app-shell";
+import { ProfilePhotoUploader } from "@/components/photos/profile-photo-uploader";
+import { staffPhotoKey } from "@/modules/accounts/avatar";
+import { photoStore } from "@/modules/photos/store";
+import { deleteStaffPhoto, uploadStaffPhoto } from "./staff-photo-actions";
 import { Icon } from "@/components/app/icons";
 import { Alert } from "@/components/form";
 import { requireUser } from "@/modules/auth/server";
@@ -68,6 +72,8 @@ async function Details({ searchParams }: Pick<PageProps<"/account">, "searchPara
   const requestedOn = deletion ? new Intl.DateTimeFormat("en-AU", { dateStyle: "long", timeZone: "Australia/Sydney" }).format(deletion.requestedAt) : null;
   const first = user.name.split(" ")[0];
   const accountNumber = await accountNumberOf(getDb(), user.id);
+  const staff = user.roles.some((r) => r === "staff" || r === "admin");
+  const teamPhoto = staff ? await staffPhotoKey(getDb(), user.id) : null;
   return (
     <>
       <PageHeader title={<Greeting name={first} />} intro="Your account details and security." />
@@ -86,6 +92,34 @@ async function Details({ searchParams }: Pick<PageProps<"/account">, "searchPara
             <Shortcut href="/admin" icon="grid" title="Admin Area" text="Review hosts and listings, answer messages." />
           )}
         </div>
+      )}
+
+      {staff && (
+        <Panel title="Team Photo" icon="user" className="mb-6" id="team-photo">
+          <div className="flex flex-wrap items-center gap-4">
+            {teamPhoto ? (
+              // eslint-disable-next-line @next/next/no-img-element
+              <img src={`/api/staff-photos/${encodeURIComponent(user.id)}?v=${encodeURIComponent(teamPhoto.slice(-12))}`} alt="Your team photo" className="size-20 shrink-0 rounded-full object-cover" />
+            ) : (
+              <span className="flex size-20 shrink-0 items-center justify-center rounded-full bg-brand-50 text-brand-700"><Icon name="user" className="size-9" /></span>
+            )}
+            <div className="min-w-0 flex-1">
+              <p className="mb-3 text-sm text-zinc-600">A friendly work photo. Members see it beside your replies in chat and messages, so they know who they&apos;re talking with.</p>
+              {photoStore() ? (
+                <div className="flex flex-wrap items-center gap-3">
+                  <ProfilePhotoUploader hasPhoto={Boolean(teamPhoto)} upload={uploadStaffPhoto} />
+                  {teamPhoto && (
+                    <form action={deleteStaffPhoto}>
+                      <button type="submit" className="text-sm font-medium text-red-700 hover:underline">Remove Photo</button>
+                    </form>
+                  )}
+                </div>
+              ) : (
+                <p className="text-sm text-zinc-500">Photo uploads aren&apos;t switched on yet.</p>
+              )}
+            </div>
+          </div>
+        </Panel>
       )}
 
       <Panel title="Account" icon="grid" className="mb-6">

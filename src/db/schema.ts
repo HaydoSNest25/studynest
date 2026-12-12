@@ -1687,6 +1687,16 @@ export const feeInvoices = pgTable(
 
 // ---- Rate limits on everyday actions (security pass) ----
 // One row per action and person (or address). Counts reset when a new window starts.
+// A team member's photo (D-078), shown to members beside their chat replies so people
+// see who they're talking with. Work photo only; private storage, streamed through our route.
+export const staffPhotos = pgTable("staff_photos", {
+  userId: text("user_id")
+    .primaryKey()
+    .references(() => users.id, { onDelete: "cascade" }),
+  photoKey: text("photo_key").notNull(),
+  updatedAt: updatedAt(),
+});
+
 export const actionLimits = pgTable("action_limits", {
   key: text("key").primaryKey(),
   windowStart: timestamp("window_start", { withTimezone: true }).notNull(),

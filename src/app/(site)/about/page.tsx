@@ -25,7 +25,7 @@ export default function AboutPage() {
     <>
       <PhotoHero photo={PHOTOS.friendsCafe}>
         <Eyebrow>About us</Eyebrow>
-        <Heading level={1}>Somewhere good to live shouldn&apos;t be the hard part of studying.</Heading>
+        <Heading level={1}>Somewhere Good to Live Shouldn&apos;t Be the Hard Part of Studying.</Heading>
         <Lead className="mt-6">
           Every year, students, apprentices and trainees move towns for study or a placement and struggle to find a room
           they can afford, near where they need to be, with people they feel safe around. Meanwhile, homes across Australia
@@ -50,7 +50,7 @@ export default function AboutPage() {
               </p>
               <p>
                 StudyNest is a marketplace, not a landlord or property manager. Hosts run their own homes and choose who
-                stays. We check hosts, help people find a good match, provide the agreement and take payments securely,
+                stays. We check hosts, help people find a good match, provide the agreement template and make sure rent reaches the host safely,
                 so both sides can get on with living.
               </p>
               <p>StudyNest is an Australian company, launching in 2027.</p>
@@ -61,7 +61,7 @@ export default function AboutPage() {
 
       <Section tone="tint">
         <Eyebrow>What we stand for</Eyebrow>
-        <Heading className="mb-10">Our values</Heading>
+        <Heading className="mb-10">Our Values</Heading>
         <ul className="grid gap-6 sm:grid-cols-2">
           {VALUES.map((v) => (
             <li key={v.title}>
@@ -78,7 +78,7 @@ export default function AboutPage() {
       <Section tone="brand">
         <div className="flex flex-col items-start gap-6 md:flex-row md:items-center md:justify-between">
           <div>
-            <Heading>Come and build it with us</Heading>
+            <Heading>Come and Build It with Us</Heading>
             <p className="mt-3 max-w-xl text-lg text-on-brand">
               Whether you need a room, have one to share, or want to work with us, we&apos;d love to hear from you.
             </p>

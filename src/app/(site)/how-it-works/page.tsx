@@ -58,18 +58,18 @@ export default function HowItWorksPage() {
         </div>
         <div className="mt-12 grid gap-6 md:grid-cols-2">
           <Card>
-            <Heading level={3} className="mb-3">What StudyNest does</Heading>
+            <Heading level={3} className="mb-3">What StudyNest Does</Heading>
             <ul className="list-disc space-y-2 pl-5 text-zinc-600">
               <li>Checks identities, hosts&apos; right to rent the room and hosts&apos; police checks</li>
               <li>Reviews listings before they go live</li>
               <li>Shows how well each room fits a student</li>
-              <li>Provides the agreement template, online signing and rent payments</li>
+              <li>Provides the agreement template, online signing and the safe transfer of rent from student to host</li>
               <li>Keeps a record of messages, payments and maintenance requests</li>
               <li>Steps in on safety concerns, scams and disputes</li>
             </ul>
           </Card>
           <Card>
-            <Heading level={3} className="mb-3">What the host does</Heading>
+            <Heading level={3} className="mb-3">What the Host Does</Heading>
             <ul className="list-disc space-y-2 pl-5 text-zinc-600">
               <li>Decides which student to offer the room to</li>
               <li>Sets the rent and house rules</li>

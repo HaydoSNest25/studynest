@@ -4,7 +4,7 @@
 // otherwise replies still arrive by email, as before.
 import { and, desc, eq, gte, ne, or, sql } from "drizzle-orm";
 import type { Database } from "@/db/client";
-import { conversationPresence, conversationReads, conversations, messages, staffPermissions, staffPresence, userRoles, users } from "@/db/schema";
+import { conversationPresence, conversationReads, conversations, messages, staffPermissions, staffPresence, userRoles, users, staffPhotos } from "@/db/schema";
 import { MessagingError, openConversation, sendMessage, startSupportConversation, type Viewer } from "./messaging";
 
 export const ONLINE_WINDOW_MS = 3 * 60_000;
@@ -109,7 +109,8 @@ export async function chatPresence(
   const rows = await db.select().from(conversationPresence).where(and(eq(conversationPresence.conversationId, c.id), ne(conversationPresence.userId, viewer.id)));
   const others = rows.filter((r) => (viewer.staffView ? members.includes(r.userId) : !members.includes(r.userId) || c.kind !== "support"));
   const typing = others.some((r) => r.typingAt && now.getTime() - r.typingAt.getTime() < TYPING_WINDOW_MS);
-  if (viewer.staffView || c.kind !== "support") return { typing, agent: null, agentLeft: false };
+  const none = { typing, agent: null, agentId: null, agentPhoto: null, agentLeft: false };
+  if (viewer.staffView || c.kind !== "support") return none;
   const [last] = await db
     .select({ senderId: messages.senderId, name: users.name })
     .from(messages)
@@ -117,10 +118,13 @@ export async function chatPresence(
     .where(and(eq(messages.conversationId, c.id), eq(messages.fromStaff, true)))
     .orderBy(desc(messages.id))
     .limit(1);
-  if (!last?.senderId) return { typing, agent: null, agentLeft: false };
+  if (!last?.senderId) return none;
   const seen = rows.find((r) => r.userId === last.senderId);
   const agentLeft = !seen || now.getTime() - seen.seenAt.getTime() > LEFT_AFTER_MS;
-  return { typing, agent: last.name.trim().split(/\s+/)[0] ?? null, agentLeft };
+  // D-078: the team member's photo, when they've added one.
+  const [photo] = await db.select({ key: staffPhotos.photoKey }).from(staffPhotos).where(eq(staffPhotos.userId, last.senderId));
+  const agentPhoto = photo ? `/api/staff-photos/${encodeURIComponent(last.senderId)}?v=${encodeURIComponent(photo.key.slice(-12))}` : null;
+  return { typing, agent: last.name.trim().split(/\s+/)[0] ?? null, agentId: last.senderId, agentPhoto, agentLeft };
 }
 
 /** The member ends the live chat: it closes, and they can rate it. */

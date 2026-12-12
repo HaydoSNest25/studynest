@@ -40,7 +40,7 @@ export default function SupportPage() {
     <>
       <Section tone="tint">
         <Eyebrow>Help and support</Eyebrow>
-        <Heading level={1}>Help when you need it</Heading>
+        <Heading level={1}>Help When You Need It</Heading>
         <Lead className="mt-6">Free, confidential services for students and hosts, and the official bodies for renting in each state. StudyNest isn&apos;t linked to these services.</Lead>
       </Section>
       <Section>

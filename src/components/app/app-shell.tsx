@@ -12,10 +12,11 @@ import { Container } from "../ui";
 import { Icon, type IconName } from "./icons";
 import { NavLink } from "./nav-link";
 import { MenuDetails } from "./menu-details";
+import { ownAvatarUrl } from "@/modules/accounts/avatar";
 
 type Item = { href: string; label: string; icon: IconName; exact?: boolean; badge?: number; menu?: boolean };
 
-async function navItems(): Promise<{ items: Item[]; name: string } | null> {
+async function navItems(): Promise<{ items: Item[]; name: string; avatar: string | null } | null> {
   const user = await getCurrentUser();
   if (!user) return null;
   const items: Item[] = [];
@@ -43,7 +44,8 @@ async function navItems(): Promise<{ items: Item[]; name: string } | null> {
   if (user.roles.includes("staff") || user.roles.includes("admin")) items.push({ href: "/admin", label: "Admin", icon: "grid", menu: true });
   items.push({ href: "/account", label: "Account and Security", icon: "key", menu: true });
   items.push({ href: "/support", label: "Help and Support", icon: "heart", menu: true });
-  return { items, name: user.name };
+  const avatar = await ownAvatarUrl(getDb(), user).catch(() => null);
+  return { items, name: user.name, avatar };
 }
 
 function initialsOf(name: string) {
@@ -82,7 +84,13 @@ async function Nav() {
         {/* Account things sit behind your initials, so the bar never gets crowded. */}
         <MenuDetails className="group relative">
           <summary className="flex cursor-pointer list-none items-center gap-2 rounded-full py-1 pl-1 pr-3 text-sm font-semibold text-zinc-800 ring-1 ring-zinc-200 hover:bg-zinc-50 [&::-webkit-details-marker]:hidden">
-            <span aria-hidden className="flex size-8 items-center justify-center rounded-full bg-brand-600 text-sm font-semibold text-white">{initialsOf(nav.name)}</span>
+            {nav.avatar ? (
+              // Your own photo (D-078): only you and the team see it, plus whoever each photo's rule allows.
+              // eslint-disable-next-line @next/next/no-img-element
+              <img src={nav.avatar} alt="" className="size-8 rounded-full object-cover" />
+            ) : (
+              <span aria-hidden className="flex size-8 items-center justify-center rounded-full bg-brand-600 text-sm font-semibold text-white">{initialsOf(nav.name)}</span>
+            )}
             <span translate="no" className="max-w-32 truncate">{nav.name.split(/\s+/)[0]}</span>
             <span className="sr-only">: your account menu</span>
           </summary>

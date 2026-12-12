@@ -16,7 +16,7 @@ export default function StudentsPage() {
     <>
       <PhotoHero photo={PHOTOS.studentDesk}>
         <Eyebrow>For students</Eyebrow>
-        <Heading level={1}>A room that feels like a home, wherever you study.</Heading>
+        <Heading level={1}>A Room That Feels Like a Home, Wherever You Study.</Heading>
         <Lead className="mt-6">
           Moving for uni, TAFE, an apprenticeship or a placement is a big step. StudyNest helps you find a room in a
           welcoming home near any Australian campus, and stays with you for the whole stay.
@@ -51,12 +51,12 @@ export default function StudentsPage() {
 
       <Section tone="tint">
         <Eyebrow>How it works</Eyebrow>
-        <Heading className="mb-10">From enquiry to moving in</Heading>
+        <Heading className="mb-10">From Enquiry to Moving In</Heading>
         <NumberedSteps
           steps={[
             { title: "Tell Us What You Need", body: "Where you're studying, when you start, your budget and how you like to live." },
             { title: "Choose Your Match", body: "We suggest rooms with hosts who suit you. Ask questions before you decide." },
-            { title: "Move in with Support", body: "Sign your agreement, pay rent through StudyNest, and get help whenever you need it." },
+            { title: "Move in with Support", body: "Sign your agreement with your host, pay rent securely online straight to them, and get help whenever you need it." },
           ]}
         />
       </Section>
@@ -64,7 +64,7 @@ export default function StudentsPage() {
       <Section>
         <div className="grid gap-10 md:grid-cols-2 md:items-center">
           <div>
-            <Heading className="mb-4">Who StudyNest is for</Heading>
+            <Heading className="mb-4">Who StudyNest Is For</Heading>
             <CheckList
               items={[
                 "University students at any Australian campus, city or regional.",
