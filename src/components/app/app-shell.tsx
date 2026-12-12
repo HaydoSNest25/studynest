@@ -1,5 +1,6 @@
 // The frame around every signed-in page: header with the menu that fits the
 // person's account, a calm grey canvas and a small footer.
+import { LanguageSlot } from "@/components/i18n/language-slot";
 import Link from "next/link";
 import { QuickSignOut } from "./quick-sign-out";
 import { Suspense, type ReactNode } from "react";
@@ -83,7 +84,7 @@ async function Nav() {
         <MenuDetails className="group relative">
           <summary className="flex cursor-pointer list-none items-center gap-2 rounded-full py-1 pl-1 pr-3 text-sm font-semibold text-zinc-800 ring-1 ring-zinc-200 hover:bg-zinc-50 [&::-webkit-details-marker]:hidden">
             <span aria-hidden className="flex size-8 items-center justify-center rounded-full bg-brand-600 text-sm font-semibold text-white">{initialsOf(nav.name)}</span>
-            <span className="max-w-32 truncate">{nav.name.split(/\s+/)[0]}</span>
+            <span translate="no" className="max-w-32 truncate">{nav.name.split(/\s+/)[0]}</span>
             <span className="sr-only">: your account menu</span>
           </summary>
           <nav aria-label="Your account" className="absolute right-0 top-full mt-2 w-60 rounded-xl border border-zinc-200 bg-surface p-2 shadow-lg">
@@ -130,6 +131,10 @@ export function AppShell({ children, width = "max-w-4xl" }: { children: ReactNod
           <Logo className="text-lg [&_img]:size-9" />
           <Suspense fallback={<span className="h-9" />}>
             <Nav />
+          </Suspense>
+          {/* Signed-in pages translate too (D-074); personal details are marked translate="no". */}
+          <Suspense fallback={null}>
+            <LanguageSlot />
           </Suspense>
         </Container>
       </header>

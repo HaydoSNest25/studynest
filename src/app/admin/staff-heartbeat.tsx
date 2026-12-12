@@ -57,7 +57,7 @@ export function StaffHeartbeat() {
     setDismissedAt(waited);
   };
   return (
-    <div role="status" className={`fixed right-4 bottom-4 z-50 flex max-w-sm items-start gap-3 rounded-2xl border bg-surface p-4 shadow-xl print:hidden ${slow ? "border-amber-400" : "border-zinc-200"}`}>
+    <div role="region" aria-label="Chat alerts" aria-live="polite" className={`fixed right-4 bottom-4 z-50 flex max-w-sm items-start gap-3 rounded-2xl border bg-surface p-4 shadow-xl print:hidden ${slow ? "border-amber-400" : "border-zinc-200"}`}>
       <span aria-hidden className={`mt-1 size-2.5 shrink-0 rounded-full ${slow ? "bg-amber-500" : "bg-brand-600"}`} />
       <div className="text-sm">
         <p className="font-semibold text-zinc-900">{slow ? `No Reply for ${waited} Minutes` : "New Chat Message"}</p>

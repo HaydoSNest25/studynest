@@ -18,7 +18,7 @@ export function EmailCodes({ on, email }: { on: boolean; email: string }) {
     <form action={action} key={state?.attempt}>
       <Outcome state={state} />
       <p className="mb-3 text-sm text-zinc-600">
-        {on ? `Codes go to ${email}.` : `We email a 6-digit code to ${email} each time you sign in. Handy, but an app or text is safer if someone could get into your email.`}
+        {on ? <>Codes go to <span translate="no">{email}</span>.</> : <>We email a 6-digit code to <span translate="no">{email}</span> each time you sign in. Handy, but an app or text is safer if someone could get into your email.</>}
       </p>
       <input type="hidden" name="on" value={on ? "no" : "yes"} />
       {password}

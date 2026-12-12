@@ -24,14 +24,14 @@ export function InboxList({ rows, base, enquiryLabel }: { rows: Row[]; base: str
             </span>
             <span className="min-w-0 flex-1">
               <span className="flex items-baseline justify-between gap-3">
-                <span className={`truncate ${c.unread ? "font-semibold text-zinc-900" : "font-medium text-zinc-800"}`}>{c.subject}</span>
+                <span className={`truncate ${c.unread ? "font-semibold text-zinc-900" : "font-medium text-zinc-800"}`} translate="no">{c.subject}</span>
                 <time dateTime={c.lastMessageAt.toISOString()} className={`shrink-0 text-xs ${c.unread ? "font-semibold text-brand-700" : "text-zinc-600"}`}>
                   {shortWhen(c.lastMessageAt)}
                 </time>
               </span>
               <span className="mt-0.5 flex items-center justify-between gap-3">
                 <span className="truncate text-sm text-zinc-600">
-                  {c.preview ? `${c.lastFromMe ? "You: " : ""}${c.preview.replace(/\s+/g, " ")}` : "No messages"}
+                  {c.preview ? <>{c.lastFromMe ? "You: " : ""}<span translate="no">{c.preview.replace(/\s+/g, " ")}</span></> : "No messages"}
                 </span>
                 {c.unread > 0 && (
                   <span className="shrink-0 rounded-full bg-brand-600 px-2 py-0.5 text-xs font-semibold text-white">

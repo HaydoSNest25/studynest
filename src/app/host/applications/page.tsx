@@ -44,7 +44,7 @@ async function List() {
           <Link href={`/host/applications/${r.application.id}`} className="block rounded-2xl border border-zinc-200 bg-surface p-5 shadow-sm transition hover:border-brand-300">
             <div className="flex flex-wrap items-start justify-between gap-3">
               <div>
-                <p className="font-semibold text-zinc-900">{r.studentName} · {r.title}</p>
+                <p className="font-semibold text-zinc-900"><span translate="no">{r.studentName}</span> · {r.title}</p>
                 <p className="text-sm text-zinc-600">From {shortDate(r.application.moveInOn)} for {r.application.weeks} weeks · {formatAud(r.application.weeklyPriceCents)} a week</p>
               </div>
               <span className="text-sm font-medium text-zinc-700">{STATUS_LABEL[r.application.status]}</span>

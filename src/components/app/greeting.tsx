@@ -34,7 +34,7 @@ export function Greeting({ name }: { name: string }) {
   }, []);
   return (
     <>
-      <span lang={lang === "en" ? undefined : lang} dir={LANGUAGES[lang].rtl ? "rtl" : undefined}>{HELLO[lang]}</span>, {name}
+      <span translate="no" lang={lang === "en" ? undefined : lang} dir={LANGUAGES[lang].rtl ? "rtl" : undefined}>{HELLO[lang]}</span>, <span translate="no">{name}</span>
     </>
   );
 }

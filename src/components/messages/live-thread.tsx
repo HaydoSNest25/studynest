@@ -213,13 +213,13 @@ export function LiveThread({
               <div className={`flex flex-col ${mine ? "items-end" : "items-start"}`}>
                 {!sameRun && (
                   <p className="mb-1 px-1 text-xs font-medium text-zinc-600">
-                    {mine ? "You" : who} · <time dateTime={m.createdAt}>{time(m.createdAt)}</time>
+                    {mine ? "You" : <span translate="no">{who}</span>} · <time dateTime={m.createdAt}>{time(m.createdAt)}</time>
                   </p>
                 )}
                 <div
                   className={`max-w-[85%] rounded-2xl px-4 py-2.5 sm:max-w-[75%] ${mine ? "rounded-br-md bg-brand-600 text-white" : "rounded-bl-md border border-zinc-200 bg-surface"} ${m.hiddenAt ? "opacity-60" : ""}`}
                 >
-                  <p className="break-words whitespace-pre-wrap">{m.body}</p>
+                  <p translate="no" className="break-words whitespace-pre-wrap">{m.body}</p>
                   {sameRun && <span className="sr-only">{`${mine ? "You" : who}, ${time(m.createdAt)}`}</span>}
                   {m.hiddenAt && <p className="mt-2 text-xs font-medium">Hidden by our team. Only staff can see this.</p>}
                   {m.masked && (

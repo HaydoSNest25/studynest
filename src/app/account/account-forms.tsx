@@ -16,7 +16,7 @@ function Section({ title, summary, children, open }: { title: string; summary: s
       <summary className="flex cursor-pointer list-none items-center justify-between gap-4 rounded-md py-1 focus-visible:outline-2 focus-visible:outline-brand-600">
         <span>
           <span className="block font-medium text-zinc-900">{title}</span>
-          <span className="block text-sm text-zinc-600">{summary}</span>
+          <span translate="no" className="block text-sm text-zinc-600">{summary}</span>
         </span>
         <span className="text-sm font-medium text-brand-700 group-open:hidden">Change</span>
         <span className="hidden text-sm font-medium text-brand-700 group-open:inline">Close</span>
