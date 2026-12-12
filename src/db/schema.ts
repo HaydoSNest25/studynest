@@ -771,6 +771,11 @@ export const hostBackgroundChecks = pgTable(
     provider: backgroundCheckProvider("provider").notNull(),
     // The provider's own id for the check; never a certificate number.
     externalRef: text("external_ref"),
+    // National Crime Check (D-076): the link where the person fills in their details,
+    // NCC's latest status word, and when NCC said the result was ready for staff to read.
+    inviteUrl: text("invite_url"),
+    providerStatus: text("provider_status"),
+    resultReadyAt: timestamp("result_ready_at", { withTimezone: true }),
     status: backgroundCheckStatus("status").notNull(),
     checkedOn: date("checked_on", { mode: "string" }),
     expiresOn: date("expires_on", { mode: "string" }),
@@ -781,6 +786,8 @@ export const hostBackgroundChecks = pgTable(
   },
   (t) => [
     index("host_background_checks_host_idx").on(t.hostId),
+    uniqueIndex("host_background_checks_external_uq").on(t.provider, t.externalRef).where(sql`${t.externalRef} is not null`),
+    check("host_background_checks_provider_status", sql`length(coalesce(${t.providerStatus}, '')) <= 60`),
     check("host_background_checks_name_length", sql`length(${t.subjectName}) between 2 and 120`),
     check("host_background_checks_note_length", sql`${t.note} is null or length(${t.note}) <= 500`),
     check("host_background_checks_dates", sql`${t.status} <> 'clear' or (${t.checkedOn} is not null and ${t.expiresOn} > ${t.checkedOn})`),
@@ -1129,7 +1136,9 @@ export const affordabilityLines = pgTable(
 
 // ---- Offers and agreements (milestone 22, D-021) ----
 
-export const agreementKind = pgEnum("agreement_kind", ["lodger"]);
+// lodger: a room in the host's home. tenancy: granny flats and self-contained places
+// (residential tenancy law). occupancy: boarding houses and student residences (D-075).
+export const agreementKind = pgEnum("agreement_kind", ["lodger", "tenancy", "occupancy"]);
 export const templateStatus = pgEnum("agreement_template_status", ["draft_not_final", "lawyer_approved"]);
 
 // Which agreement wording is in use. The wording itself lives in the code
@@ -1186,6 +1195,9 @@ export const agreements = pgTable(
     endsOn: date("ends_on", { mode: "string" }).notNull(),
     weeklyRentCents: integer("weekly_rent_cents").notNull(),
     noticeWeeks: integer("notice_weeks").notNull(),
+    // Bond (tenancy) or security deposit (occupancy) the host asked for, in cents (D-075).
+    // StudyNest never holds it. Lodgers pay none.
+    bondCents: integer("bond_cents").notNull().default(0),
     body: text("body").notNull(),
     bodySha256: text("body_sha256").notNull(),
     offeredAt: timestamp("offered_at", { withTimezone: true }).notNull().defaultNow(),
@@ -1201,6 +1213,29 @@ export const agreements = pgTable(
     check("agreements_rent_positive", sql`${t.weeklyRentCents} > 0`),
     check("agreements_notice", sql`${t.noticeWeeks} between 1 and 8`),
     check("agreements_hash", sql`length(${t.bodySha256}) = 64`),
+    check("agreements_bond", sql`${t.bondCents} between 0 and ${t.weeklyRentCents} * 4`),
+  ],
+);
+
+// An organisation's own occupancy terms (D-075), used inside StudyNest's occupancy
+// agreement instead of StudyNest's draft terms. Each save is a new version, so a signed
+// agreement always points at the words it was made from (they are also frozen in its body).
+export const organisationTerms = pgTable(
+  "organisation_terms",
+  {
+    id: bigserial("id", { mode: "number" }).primaryKey(),
+    hostId: text("host_id")
+      .notNull()
+      .references(() => users.id, { onDelete: "cascade" }),
+    version: integer("version").notNull(),
+    body: text("body").notNull(),
+    active: boolean("active").notNull().default(true),
+    createdAt: createdAt(),
+  },
+  (t) => [
+    uniqueIndex("organisation_terms_host_version_uq").on(t.hostId, t.version),
+    uniqueIndex("organisation_terms_one_active_uq").on(t.hostId).where(sql`${t.active}`),
+    check("organisation_terms_length", sql`length(${t.body}) between 200 and 40000`),
   ],
 );
 
@@ -1301,6 +1336,48 @@ export const bookings = pgTable(
     check("bookings_rent_positive", sql`${t.weeklyRentCents} > 0`),
     check("bookings_payer_name", sql`(${t.payer} = 'organisation') = (${t.payerName} is not null)`),
     check("bookings_fee_range", sql`${t.feeBps} is null or ${t.feeBps} between 0 and 10000`),
+  ],
+);
+
+// Bonds and security deposits (D-075). StudyNest never holds the money: for a tenancy
+// the student pays the state's bond authority (or the host, who must lodge it there);
+// for occupancy agreements and in the NT the host holds it. We record what happened,
+// remind the host to lodge it, and show both people the reference number.
+export const bondStatus = pgEnum("bond_status", ["awaiting_payment", "paid_to_host", "lodged", "held_by_host", "released"]);
+
+export const bookingBonds = pgTable(
+  "booking_bonds",
+  {
+    bookingId: bigint("booking_id", { mode: "number" })
+      .primaryKey()
+      .references(() => bookings.id, { onDelete: "restrict" }),
+    kind: agreementKind("kind").notNull(),
+    // The state whose rules apply (AU state code).
+    state: text("state").notNull(),
+    amountCents: integer("amount_cents").notNull(),
+    status: bondStatus("status").notNull().default("awaiting_payment"),
+    paidOn: date("paid_on", { mode: "string" }),
+    lodgeBy: date("lodge_by", { mode: "string" }),
+    // The bond authority's own number for the bond (not a bank or ID number).
+    lodgementRef: text("lodgement_ref"),
+    lodgedOn: date("lodged_on", { mode: "string" }),
+    releasedOn: date("released_on", { mode: "string" }),
+    toStudentCents: integer("to_student_cents"),
+    toHostCents: integer("to_host_cents"),
+    releaseNote: text("release_note"),
+    createdAt: createdAt(),
+    updatedAt: updatedAt(),
+  },
+  (t) => [
+    index("booking_bonds_status_idx").on(t.status, t.lodgeBy),
+    check("booking_bonds_amount", sql`${t.amountCents} > 0`),
+    check("booking_bonds_ref", sql`${t.lodgementRef} is null or length(${t.lodgementRef}) between 3 and 40`),
+    check("booking_bonds_lodged", sql`${t.status}::text <> 'lodged' or (${t.lodgementRef} is not null and ${t.lodgedOn} is not null)`),
+    check(
+      "booking_bonds_released",
+      sql`${t.status}::text <> 'released' or (${t.releasedOn} is not null and ${t.toStudentCents} >= 0 and ${t.toHostCents} >= 0 and ${t.toStudentCents} + ${t.toHostCents} = ${t.amountCents})`,
+    ),
+    check("booking_bonds_note", sql`length(coalesce(${t.releaseNote}, '')) <= 500`),
   ],
 );
 
@@ -1610,6 +1687,16 @@ export const feeInvoices = pgTable(
 
 // ---- Rate limits on everyday actions (security pass) ----
 // One row per action and person (or address). Counts reset when a new window starts.
+// A team member's photo (D-078), shown to members beside their chat replies so people
+// see who they're talking with. Work photo only; private storage, streamed through our route.
+export const staffPhotos = pgTable("staff_photos", {
+  userId: text("user_id")
+    .primaryKey()
+    .references(() => users.id, { onDelete: "cascade" }),
+  photoKey: text("photo_key").notNull(),
+  updatedAt: updatedAt(),
+});
+
 export const actionLimits = pgTable("action_limits", {
   key: text("key").primaryKey(),
   windowStart: timestamp("window_start", { withTimezone: true }).notNull(),
@@ -2065,27 +2152,6 @@ export const partnerDailyClicks = pgTable(
   },
   (t) => [uniqueIndex("partner_daily_clicks_uq").on(t.partnerId, t.day)],
 );
-
-// Page translation (D-061). Public pages can be shown in other languages through Google
-// Cloud Translation (free tier, approved by Hayden). Every translated string is cached
-// here so each one is paid for once, and a monthly character budget keeps use inside the
-// free 500,000 characters. Only text from public pages is ever sent.
-export const translations = pgTable(
-  "translations",
-  {
-    lang: text("lang").notNull(),
-    hash: text("hash").notNull(),
-    source: text("source").notNull(),
-    text: text("text").notNull(),
-    createdAt: createdAt(),
-  },
-  (t) => [primaryKey({ columns: [t.lang, t.hash] })],
-);
-
-export const translationUsage = pgTable("translation_usage", {
-  month: text("month").primaryKey(),
-  chars: integer("chars").notNull().default(0),
-});
 
 // Privacy-friendly analytics (D-066). No cookies, no tracking scripts, no third party.
 // A page view keeps the page (with ids blanked), the referring site, a coarse device type

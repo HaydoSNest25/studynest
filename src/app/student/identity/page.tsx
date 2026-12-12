@@ -29,7 +29,7 @@ async function Body({ searchParams }: PageProps<"/student/identity">) {
     <>
       <Link href="/student" className="text-sm text-brand-700 underline">Back to your profile</Link>
       <PageHeader
-        title="Verify your photo ID"
+        title="Verify Your Photo ID"
         intro="Before your first application, Stripe checks your photo ID and a quick selfie, once. It's free for you, and hosts see that you're ID-verified."
       />
       <div className="mb-6 space-y-3">

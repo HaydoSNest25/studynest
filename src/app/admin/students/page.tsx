@@ -30,7 +30,7 @@ async function Students({ searchParams }: PageProps<"/admin/students">) {
     <>
       <Notice searchParams={await searchParams} />
       <section className="mb-8 rounded-xl border border-zinc-200 bg-surface p-6">
-        <h2 className="mb-1 text-lg font-bold">Proof of income to check ({income.length})</h2>
+        <h2 className="mb-1 text-lg font-bold">Proof of Income to Check ({income.length})</h2>
         <p className="mb-4 text-sm text-zinc-600">Open the student, read their documents and use the affordability calculator. Saving deletes the files.</p>
         {income.length === 0 ? (
           <p className="text-zinc-600">Nothing waiting.</p>
@@ -47,7 +47,7 @@ async function Students({ searchParams }: PageProps<"/admin/students">) {
       </section>
 
       <section className="mb-8 rounded-xl border border-zinc-200 bg-surface p-6">
-        <h2 className="mb-1 text-lg font-bold">Student documents to check ({pending.length})</h2>
+        <h2 className="mb-1 text-lg font-bold">Student Documents to Check ({pending.length})</h2>
         <p className="mb-4 max-w-2xl text-sm text-zinc-600">
           Accept if it shows the student&apos;s name, the institution and a current study period or placement. Recording the
           outcome deletes the file straight away. Don&apos;t copy ID or student numbers anywhere.
@@ -87,7 +87,7 @@ async function Students({ searchParams }: PageProps<"/admin/students">) {
       </section>
 
       <section className="rounded-xl border border-zinc-200 bg-surface p-6">
-        <h2 className="mb-4 text-lg font-bold">Recent student checks</h2>
+        <h2 className="mb-4 text-lg font-bold">Recent Student Checks</h2>
         {recent.length === 0 ? (
           <p className="text-zinc-600">No checks yet.</p>
         ) : (

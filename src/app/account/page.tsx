@@ -3,6 +3,10 @@ import { Greeting } from "@/components/app/greeting";
 import Link from "next/link";
 import { Suspense } from "react";
 import { PageHeader, Panel } from "@/components/app/app-shell";
+import { ProfilePhotoUploader } from "@/components/photos/profile-photo-uploader";
+import { staffPhotoKey } from "@/modules/accounts/avatar";
+import { photoStore } from "@/modules/photos/store";
+import { deleteStaffPhoto, uploadStaffPhoto } from "./staff-photo-actions";
 import { Icon } from "@/components/app/icons";
 import { Alert } from "@/components/form";
 import { requireUser } from "@/modules/auth/server";
@@ -20,7 +24,7 @@ import { eq } from "drizzle-orm";
 import { nameLocked } from "@/modules/auth/account";
 import { BrandLoader } from "@/components/brand-loader";
 
-export const metadata: Metadata = { title: "Your account · StudyNest" };
+export const metadata: Metadata = { title: "Your Account · StudyNest" };
 
 const roleNames: Record<Role, string> = { student: "Student", host: "Host", staff: "Staff", admin: "Administrator", owner: "Owner" };
 
@@ -68,6 +72,8 @@ async function Details({ searchParams }: Pick<PageProps<"/account">, "searchPara
   const requestedOn = deletion ? new Intl.DateTimeFormat("en-AU", { dateStyle: "long", timeZone: "Australia/Sydney" }).format(deletion.requestedAt) : null;
   const first = user.name.split(" ")[0];
   const accountNumber = await accountNumberOf(getDb(), user.id);
+  const staff = user.roles.some((r) => r === "staff" || r === "admin");
+  const teamPhoto = staff ? await staffPhotoKey(getDb(), user.id) : null;
   return (
     <>
       <PageHeader title={<Greeting name={first} />} intro="Your account details and security." />
@@ -77,15 +83,43 @@ async function Details({ searchParams }: Pick<PageProps<"/account">, "searchPara
       {(user.roles.includes("host") || user.roles.includes("student") || user.roles.some((r) => r === "staff" || r === "admin")) && (
         <div className="mb-6 grid gap-4 sm:grid-cols-2">
           {user.roles.includes("student") && (
-            <Shortcut href="/student" icon="user" title="Your student profile" text="Tell hosts about you and what you're looking for." />
+            <Shortcut href="/student" icon="user" title="Your Student Profile" text="Tell hosts about you and what you're looking for." />
           )}
           {user.roles.includes("host") && (
-            <Shortcut href="/host" icon="home" title="Your hosting" text="Your details, rooms, messages and payouts." />
+            <Shortcut href="/host" icon="home" title="Your Hosting" text="Your details, rooms, messages and payouts." />
           )}
           {user.roles.some((r) => r === "staff" || r === "admin") && (
-            <Shortcut href="/admin" icon="grid" title="Admin area" text="Review hosts and listings, answer messages." />
+            <Shortcut href="/admin" icon="grid" title="Admin Area" text="Review hosts and listings, answer messages." />
           )}
         </div>
+      )}
+
+      {staff && (
+        <Panel title="Team Photo" icon="user" className="mb-6" id="team-photo">
+          <div className="flex flex-wrap items-center gap-4">
+            {teamPhoto ? (
+              // eslint-disable-next-line @next/next/no-img-element
+              <img src={`/api/staff-photos/${encodeURIComponent(user.id)}?v=${encodeURIComponent(teamPhoto.slice(-12))}`} alt="Your team photo" className="size-20 shrink-0 rounded-full object-cover" />
+            ) : (
+              <span className="flex size-20 shrink-0 items-center justify-center rounded-full bg-brand-50 text-brand-700"><Icon name="user" className="size-9" /></span>
+            )}
+            <div className="min-w-0 flex-1">
+              <p className="mb-3 text-sm text-zinc-600">A friendly work photo. Members see it beside your replies in chat and messages, so they know who they&apos;re talking with.</p>
+              {photoStore() ? (
+                <div className="flex flex-wrap items-center gap-3">
+                  <ProfilePhotoUploader hasPhoto={Boolean(teamPhoto)} upload={uploadStaffPhoto} />
+                  {teamPhoto && (
+                    <form action={deleteStaffPhoto}>
+                      <button type="submit" className="text-sm font-medium text-red-700 hover:underline">Remove Photo</button>
+                    </form>
+                  )}
+                </div>
+              ) : (
+                <p className="text-sm text-zinc-500">Photo uploads aren&apos;t switched on yet.</p>
+              )}
+            </div>
+          </div>
+        </Panel>
       )}
 
       <Panel title="Account" icon="grid" className="mb-6">
@@ -95,7 +129,7 @@ async function Details({ searchParams }: Pick<PageProps<"/account">, "searchPara
         </dl>
       </Panel>
 
-      <Panel title="Your details" icon="user" className="mb-6" id="your-details">
+      <Panel title="Your Details" icon="user" className="mb-6" id="your-details">
         <div className="divide-y divide-zinc-100">
           <NameForm name={user.name} locked={locked} />
           <EmailForm email={user.email} />
@@ -104,7 +138,7 @@ async function Details({ searchParams }: Pick<PageProps<"/account">, "searchPara
         </div>
       </Panel>
 
-      <Panel title="Gender and pronouns" icon="users" className="mb-6">
+      <Panel title="Gender and Pronouns" icon="users" className="mb-6">
         <div className="flex flex-wrap items-center justify-between gap-4">
           <p className="max-w-xl text-sm text-zinc-600">
             Optional. Pronouns show next to your name. Gender is never shown to anyone; it only decides which same-gender homes you can see.
@@ -153,7 +187,7 @@ async function Details({ searchParams }: Pick<PageProps<"/account">, "searchPara
         </div>
       </Panel>
 
-      <Panel title="Your data" icon="sparkle" className="mb-6">
+      <Panel title="Your Data" icon="sparkle" className="mb-6">
         <p className="mb-4 text-sm text-zinc-600">
           You own your data. Download a copy of everything StudyNest holds about you: your details, listings, checks and messages.
         </p>
@@ -162,11 +196,11 @@ async function Details({ searchParams }: Pick<PageProps<"/account">, "searchPara
         </a>
       </Panel>
 
-      <Panel title="Delete your account" icon="trash" className="mb-6" id="delete">
+      <Panel title="Delete Your Account" icon="trash" className="mb-6" id="delete">
         <DeleteAccount requestedOn={requestedOn} />
       </Panel>
 
-      <Panel title="Sign out" icon="logout">
+      <Panel title="Sign Out" icon="logout">
         <p className="mb-4 text-sm text-zinc-600">Lost a phone or used a shared computer? Sign out everywhere to be safe.</p>
         <SignOutButtons />
       </Panel>

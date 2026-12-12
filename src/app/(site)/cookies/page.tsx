@@ -32,7 +32,7 @@ export default function CookiesPage() {
         </table>
       </div>
       <section aria-labelledby="choices" className="mt-8 rounded-2xl border border-zinc-200 bg-surface p-6">
-        <h2 id="choices" className="text-lg font-semibold">Your choice for this browser</h2>
+        <h2 id="choices" className="text-lg font-semibold">Your Choice for This Browser</h2>
         <MapsChoice />
       </section>
     </Container>

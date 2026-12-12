@@ -86,7 +86,7 @@ async function Overview({ searchParams }: Pick<PageProps<"/admin">, "searchParam
       <section aria-labelledby="queue" className="animate-rise rounded-2xl border border-zinc-200 bg-surface shadow-sm" style={{ ["--i" as string]: 1 }}>
         <h2 id="queue" className="flex items-center gap-2 border-b border-zinc-100 px-5 py-4 text-base font-semibold text-zinc-900">
           <Icon name="inbox" className="size-5 text-brand-700" />
-          Needs attention
+          Needs Attention
         </h2>
         {waiting.length === 0 ? (
           <p className="flex items-center gap-2 px-5 py-6 text-sm text-zinc-600">
@@ -142,10 +142,10 @@ async function Overview({ searchParams }: Pick<PageProps<"/admin">, "searchParam
 
       <section aria-labelledby="trends">
         <h2 id="trends" className="mb-3 text-base font-semibold text-zinc-900">
-          Weekly activity
+          Weekly Activity
         </h2>
         <div className="grid gap-4 lg:grid-cols-3">
-          <WeeklyBars title="New accounts" weeks={t.signups} unit="new accounts" />
+          <WeeklyBars title="New Accounts" weeks={t.signups} unit="new accounts" />
           <WeeklyBars title="Applications" weeks={t.applications} unit="applications" />
           <WeeklyBars title="Bookings" weeks={t.bookings} unit="bookings" />
         </div>

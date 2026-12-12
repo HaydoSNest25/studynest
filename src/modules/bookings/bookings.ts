@@ -11,7 +11,8 @@ import { randomBytes } from "node:crypto";
 import { and, asc, desc, eq, inArray, isNotNull } from "drizzle-orm";
 import { z } from "zod";
 import type { Database } from "@/db/client";
-import { auditLog, bookings, hostPayoutAccounts, listings, rentCharges, users, type agreements } from "@/db/schema";
+import { agreementTemplates, auditLog, bookingBonds, bookings, hostPayoutAccounts, listings, rentCharges, users, type agreements } from "@/db/schema";
+import { bondRule } from "@/lib/tenancy-rules";
 import { applyRate, formatAud, type Cents } from "@/lib/money";
 import type { Role } from "@/modules/auth/roles";
 import { recordRentPayment, sydneyToday } from "@/modules/ledger/ledger";
@@ -52,9 +53,9 @@ export function paymentTerms(weeks: number, weeklyRent: Cents): string {
 }
 
 /** The amounts owed, in order. The first is due on the day of booking; later weeks on the day their week starts. */
-export function schedule(input: { startsOn: string; weeks: number; weeklyRentCents: Cents; bookedOn: string }) {
+export function schedule(input: { startsOn: string; weeks: number; weeklyRentCents: Cents; bookedOn: string; plan?: Booking["plan"] }) {
   const due = (from: string, seq: number) => (seq === 1 || from < input.bookedOn ? input.bookedOn : from);
-  if (planFor(input.weeks) === "upfront") {
+  if ((input.plan ?? planFor(input.weeks)) === "upfront") {
     return [{ seq: 1, periodFrom: input.startsOn, periodTo: addDays(input.startsOn, input.weeks * 7), weeks: input.weeks, dueOn: input.bookedOn, amountCents: input.weeklyRentCents * input.weeks }];
   }
   return Array.from({ length: input.weeks }, (_, i) => {
@@ -66,7 +67,10 @@ export function schedule(input: { startsOn: string; weeks: number; weeklyRentCen
 /** Makes the booking and its payment schedule. Runs inside the student's signing. */
 export async function createBooking(tx: Tx, ag: typeof agreements.$inferSelect, now: Date) {
   const weeks = Math.round((Date.parse(`${ag.endsOn}T00:00:00Z`) - Date.parse(`${ag.startsOn}T00:00:00Z`)) / (7 * 86_400_000));
-  const plan = planFor(weeks);
+  const [t] = await tx.select({ kind: agreementTemplates.kind }).from(agreementTemplates).where(eq(agreementTemplates.id, ag.templateId));
+  const kind = t?.kind ?? "lodger";
+  // Tenancies and occupancy agreements are always weekly: no more than 2 weeks in advance (D-075).
+  const plan = kind === "lodger" ? planFor(weeks) : "weekly";
   const [l] = await tx.select({ straNumber: listings.straNumber, postcode: listings.postcode }).from(listings).where(eq(listings.id, ag.listingId));
   if (plan === "upfront" && !l?.straNumber && needsShortStayRegistration(l?.postcode)) {
     throw new BookingError("This short stay needs the host's short-term rental registration number, which has been removed from the listing. Message the host.");
@@ -89,8 +93,11 @@ export async function createBooking(tx: Tx, ag: typeof agreements.$inferSelect, 
       updatedAt: now,
     })
     .returning();
-  const rows = schedule({ startsOn: ag.startsOn, weeks, weeklyRentCents: ag.weeklyRentCents, bookedOn: sydneyToday(now) });
+  const rows = schedule({ startsOn: ag.startsOn, weeks, weeklyRentCents: ag.weeklyRentCents, bookedOn: sydneyToday(now), plan });
   await tx.insert(rentCharges).values(rows.map((r) => ({ ...r, bookingId: b!.id, createdAt: now })));
+  if (ag.bondCents > 0 && kind !== "lodger") {
+    await tx.insert(bookingBonds).values({ bookingId: b!.id, kind, state: bondRule(l?.postcode).state, amountCents: ag.bondCents, createdAt: now, updatedAt: now });
+  }
   await tx.insert(auditLog).values({ actorUserId: ag.studentId, action: "booking.created", entityType: "booking", entityId: String(b!.id), details: { plan, weeks } });
   return b!;
 }

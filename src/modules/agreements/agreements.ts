@@ -2,10 +2,11 @@
 // The host makes an offer from an application: start date, length and notice, with
 // rent fixed at what the student applied for. Sending it freezes the full agreement
 // text (with its SHA-256 hash) and records the host's signature. The student reads
-// it and signs, or declines. Offers lapse after 7 days. Only rooms in the host's
-// home (lodgers) can use this agreement: granny flats and self-contained places
-// need the NSW standard residential tenancy agreement, which isn't built yet.
-// Until a lawyer approves the template, every agreement is marked DRAFT.
+// it and signs, or declines. Offers lapse after 7 days. Rooms in the host's home use
+// the lodger agreement; granny flats and self-contained places a residential tenancy
+// agreement for their state with an optional bond; boarding houses and student
+// residences an occupancy agreement, with the organisation's own terms if it added
+// them (D-075). Until a lawyer approves a template, agreements from it are marked DRAFT.
 import { houseRuleLines } from "@/modules/listings/house-rules";
 import { stateFromPostcode } from "@/lib/au-states";
 import { needsShortStayRegistration, shortStayRule, stateAgreementNote } from "@/lib/state-rules";
@@ -20,6 +21,10 @@ import { createBooking, paymentTerms, planFor, SHORT_STAY_MAX_WEEKS } from "@/mo
 import { isListingLive } from "@/modules/search/search";
 import { render, sameName, sha256 } from "./render";
 import { LODGER_V1 } from "./templates/lodger-v1";
+import { OCCUPANCY_DEFAULT_TERMS, OCCUPANCY_V1 } from "./templates/occupancy-v1";
+import { TENANCY_V1 } from "./templates/tenancy-v1";
+import { activeOrganisationTerms } from "@/modules/hosts/organisation-terms";
+import { agreementKindFor, bondClause, bondRule, maxBondCents, STATE_HELP, STATE_NAMES, type AgreementKind } from "@/lib/tenancy-rules";
 
 export class AgreementError extends Error {}
 
@@ -27,7 +32,7 @@ export type Agreement = typeof agreements.$inferSelect;
 export type Signature = typeof agreementSignatures.$inferSelect;
 type Tx = Parameters<Parameters<Database["transaction"]>[0]>[0];
 
-const TEMPLATES: Record<string, string> = { "lodger:1": LODGER_V1 };
+const TEMPLATES: Record<string, string> = { "lodger:1": LODGER_V1, "tenancy:1": TENANCY_V1, "occupancy:1": OCCUPANCY_V1 };
 const OFFER_DAYS = 7;
 
 export const CONSENT_TEXT =
@@ -46,7 +51,7 @@ async function fullName(db: Database | Tx, userId: string) {
 }
 
 /** The template in use for a kind of agreement, with its wording. */
-export async function activeTemplate(db: Database | Tx, kind: "lodger" = "lodger") {
+export async function activeTemplate(db: Database | Tx, kind: AgreementKind = "lodger") {
   const [t] = await db
     .select()
     .from(agreementTemplates)
@@ -80,10 +85,14 @@ export const offerSchema = z.object({
   startsOn: z.string().regex(/^\d{4}-\d{2}-\d{2}$/, { error: "Choose a start date." }).refine((v) => !Number.isNaN(Date.parse(v)), "Choose a real date."),
   weeks: z.coerce.number({ error: "Enter how many weeks." }).int("Whole weeks only.").min(1, "At least 1 week.").max(104, "Up to 104 weeks."),
   noticeWeeks: z.coerce.number({ error: "Enter the notice period." }).int().min(1, "At least 1 week's notice.").max(8, "Up to 8 weeks' notice."),
+  // Bond (tenancy) or security deposit (occupancy), in whole dollars. Lodgers: none.
+  bondDollars: z.preprocess((v) => (v === "" || v === undefined ? 0 : v), z.coerce.number({ error: "Enter the bond in dollars, or 0." }).int("Whole dollars only.").min(0).max(100_000)),
+  // Tenancies: the host confirms they give the state's information statement and a condition report.
+  infoGiven: z.literal("on").optional(),
   typedName: z.string().trim().min(2, "Type your full name to sign.").max(120),
   consent: z.literal("on", { error: "Tick the box to confirm you agree." }),
 });
-export type OfferInput = z.infer<typeof offerSchema>;
+export type OfferInput = Omit<z.infer<typeof offerSchema>, "bondDollars"> & { bondDollars?: number };
 
 export type SignMeta = { ip: string | null; userAgent: string | null };
 
@@ -100,26 +109,29 @@ export async function makeOffer(db: Database, hostId: string, input: OfferInput,
     if (!row || row.l.hostId !== hostId) throw new AgreementError("That application isn't there any more.");
     const { a, l } = row;
     if (a.status !== "submitted" && a.status !== "shortlisted") throw new AgreementError("You can only make an offer on an open application.");
-    if (l.accommodationType !== "room_in_home") {
-      throw new AgreementError(
-        l.accommodationType === "boarding_house_room" || l.accommodationType === "student_residence"
-          ? "Boarding houses and student residences use their own occupancy agreement, which StudyNest can't sign online yet. Contact the StudyNest team and we will help you arrange it."
-          : "Granny flats and self-contained places need the standard residential tenancy agreement for their state, which StudyNest doesn't support yet.",
-      );
+    const kind = agreementKindFor(l.accommodationType ?? "room_in_home");
+    const bondCents = (input.bondDollars ?? 0) * 100;
+    if (kind === "lodger" && bondCents > 0) throw new AgreementError("Rooms in your home don't take a bond through StudyNest.");
+    if (bondCents > maxBondCents(kind, a.weeklyPriceCents)) {
+      throw new AgreementError(kind === "tenancy" ? `The bond can be up to 4 weeks' rent (${formatAud(maxBondCents(kind, a.weeklyPriceCents))}).` : `The security deposit can be up to 2 weeks' fee (${formatAud(maxBondCents(kind, a.weeklyPriceCents))}).`);
     }
+    if (kind === "tenancy" && input.infoGiven !== "on") throw new AgreementError("Confirm you'll give the student the state's information for new tenants and a condition report before they sign.");
     if (!(await isListingLive(tx as unknown as Database, l.id))) throw new AgreementError("This room isn't live, so you can't make an offer on it.");
     const host = await fullName(tx, hostId);
     const student = await fullName(tx, a.studentId);
     if (!host || !student) throw new AgreementError("That application isn't there any more.");
     if (!host.accepted.some((n) => sameName(n, input.typedName))) throw new AgreementError(`Type your full name as it is on your account (${host.display}) to sign.`);
     if (!l.streetAddress || !l.suburb || !l.postcode) throw new AgreementError("Add the full address to your listing first.");
-    const short = planFor(input.weeks) === "upfront";
+    // Tenancies and occupancy agreements are paid weekly: no more than 2 weeks in advance.
+    const short = kind === "lodger" && planFor(input.weeks) === "upfront";
     if (short && !l.straNumber && needsShortStayRegistration(l.postcode)) {
       throw new AgreementError(`Stays of ${SHORT_STAY_MAX_WEEKS} weeks or less need your ${shortStayRule(l.postcode)!.label} on the listing first, or offer a longer stay.`);
     }
     const [payout] = await tx.select({ ready: hostPayoutAccounts.chargesEnabled }).from(hostPayoutAccounts).where(eq(hostPayoutAccounts.userId, hostId));
     if (!payout?.ready) throw new AgreementError("Finish setting up payouts first, so the student can pay you. Go to Payments in your host menu.");
-    const { template, text } = await activeTemplate(tx);
+    const { template, text } = await activeTemplate(tx, kind);
+    const rule = bondRule(l.postcode);
+    const orgTerms = kind === "occupancy" ? await activeOrganisationTerms(tx, hostId) : null;
     const endsOn = addDays(input.startsOn, input.weeks * 7);
     const rendered = render(text, {
       host_name: host.display,
@@ -127,18 +139,22 @@ export async function makeOffer(db: Database, hostId: string, input: OfferInput,
       address: `${l.streetAddress}, ${l.suburb} ${stateFromPostcode(l.postcode) ?? ""} ${l.postcode}`.replace(/  +/g, " "),
       room_title: l.title ?? "Room",
       stra: !short ? "Not needed (a stay longer than 3 months)." : l.straNumber ?? "Not needed: this state has no short-stay register.",
-      payment_terms: paymentTerms(input.weeks, a.weeklyPriceCents),
+      payment_terms: kind === "lodger" ? paymentTerms(input.weeks, a.weeklyPriceCents) : "Paid weekly in advance.",
       start_date: longDate(input.startsOn),
       end_date: longDate(endsOn),
       weeks: String(input.weeks),
       weekly_rent: formatAud(a.weeklyPriceCents),
       bills: l.billsIncluded ? "Bills (power, water and internet) are included in the rent." : "Bills are not included in the rent; the host and student will agree how they are shared.",
       other_charges: l.otherCharges?.trim() || "None.",
-      bond: "No bond is taken under this agreement.",
+      bond: kind === "lodger" ? "No bond is taken under this agreement." : bondClause(kind, rule, bondCents > 0 ? formatAud(bondCents) : null),
+      state_name: STATE_NAMES[rule.state],
+      state_form: rule.form,
+      state_help: STATE_HELP[rule.state],
+      occupancy_terms: orgTerms ? `These are the provider's own terms (version ${orgTerms.version}):\n${orgTerms.body}` : OCCUPANCY_DEFAULT_TERMS,
       house_rules: houseRuleLines(l).map((r) => `- ${r}`).join("\n") || "No extra house rules were listed.",
       notice_weeks: String(input.noticeWeeks),
     });
-    const note = stateAgreementNote(l.postcode);
+    const note = kind === "lodger" ? stateAgreementNote(l.postcode) : null;
     const body = note ? `${rendered}\n\n${note}` : rendered;
     const hash = sha256(body);
     const [ag] = await tx
@@ -154,6 +170,7 @@ export async function makeOffer(db: Database, hostId: string, input: OfferInput,
         endsOn,
         weeklyRentCents: a.weeklyPriceCents,
         noticeWeeks: input.noticeWeeks,
+        bondCents,
         body,
         bodySha256: hash,
         offeredAt: now,

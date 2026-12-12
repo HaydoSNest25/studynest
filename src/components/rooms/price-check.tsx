@@ -24,7 +24,7 @@ export function PriceCheckPanel({ check, price, type }: { check: PriceCheck; pri
   if (!check.ok) {
     return (
       <section aria-labelledby="pricecheck-title" className="rounded-2xl border border-zinc-200 bg-surface p-6 shadow-sm">
-        <h2 id="pricecheck-title" className="text-xl font-semibold">Price check</h2>
+        <h2 id="pricecheck-title" className="text-xl font-semibold">Price Check</h2>
         <p className="mt-2 text-sm text-zinc-600">
           {check.reason === "no_price"
             ? "This room has no set price, so we can't compare it."
@@ -39,7 +39,7 @@ export function PriceCheckPanel({ check, price, type }: { check: PriceCheck; pri
   return (
     <section aria-labelledby="pricecheck-title" className="rounded-2xl border border-zinc-200 bg-surface p-6 shadow-sm">
       <div className="flex flex-wrap items-center justify-between gap-2">
-        <h2 id="pricecheck-title" className="text-xl font-semibold">Price check</h2>
+        <h2 id="pricecheck-title" className="text-xl font-semibold">Price Check</h2>
         <PriceBadge check={check} />
       </div>
       <p className="mt-2 text-zinc-700">
@@ -67,7 +67,7 @@ export function PriceCheckPanel({ check, price, type }: { check: PriceCheck; pri
         <div className="rounded-xl bg-amber-50 p-3 ring-1 ring-amber-200"><dt className="text-amber-900">Above average</dt><dd className="font-semibold text-amber-950">Over {whole(check.p75)}</dd></div>
       </dl>
 
-      <h3 className="mt-6 text-sm font-semibold">Things that often explain the price</h3>
+      <h3 className="mt-6 text-sm font-semibold">Things That Often Explain the Price</h3>
       <ul className="mt-2 space-y-1.5 text-sm text-zinc-700">
         {check.features.map((f) => (
           <li key={f.label} className="flex items-start gap-2">

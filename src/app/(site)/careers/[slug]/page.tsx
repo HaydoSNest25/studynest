@@ -63,7 +63,7 @@ async function Job({ params }: PageProps<"/careers/[slug]">) {
         <div className="grid gap-12 lg:grid-cols-[1.2fr_1fr]">
           <Description text={job.description} />
           <div className="h-fit rounded-2xl border border-zinc-200 bg-surface p-6 shadow-sm lg:sticky lg:top-24">
-            <h2 className="mb-4 text-xl font-semibold">Apply for this role</h2>
+            <h2 className="mb-4 text-xl font-semibold">Apply for This Role</h2>
             <ApplyForm slug={job.slug} title={job.title} />
           </div>
         </div>

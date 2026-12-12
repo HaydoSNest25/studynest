@@ -13,19 +13,19 @@ export const PERMISSION_INFO: Record<Permission, { label: string; detail: string
   listings: { label: "Rooms", detail: "Approve rooms, spot checks, room reports" },
   students: { label: "Students", detail: "Student checks and proof of income" },
   money: { label: "Money", detail: "Bookings, police check fees, ledger corrections, fee changes, payment watch" },
-  messages: { label: "Messages and safety", detail: "Message inbox, message reports, problem reports, reviews" },
+  messages: { label: "Messages and Safety", detail: "Message inbox, message reports, problem reports, reviews" },
   enquiries: { label: "Enquiries", detail: "Contact form and Message us" },
   privacy: { label: "Privacy", detail: "Account deletion requests" },
-  campuses: { label: "Campuses and supply", detail: "Campus list and supply by town" },
-  tech: { label: "Tech and security", detail: "Error log and security monitor" },
+  campuses: { label: "Campuses and Supply", detail: "Campus list and supply by town" },
+  tech: { label: "Tech and Security", detail: "Error log and security monitor" },
   careers: { label: "Careers", detail: "Job posts and job applications (CVs)" },
-  marketing: { label: "Ads and partners", detail: "Ad spaces, ads, partner links and their counts" },
+  marketing: { label: "Ads and Partners", detail: "Ad spaces, ads, partner links and their counts" },
 };
 
 // Ready-made sets of jobs for common team levels (D-057). An admin can still tick
 // individual jobs afterwards.
 export const JOB_PRESETS: Record<string, { label: string; detail: string; jobs: Permission[] }> = {
-  it: { label: "IT support", detail: "Error log and security monitor only", jobs: ["tech"] },
+  it: { label: "IT Support", detail: "Error log and security monitor only", jobs: ["tech"] },
   support: { label: "Support", detail: "Messages, safety, enquiries and privacy requests", jobs: ["messages", "enquiries", "privacy"] },
   operations: { label: "Operations", detail: "Hosts, rooms, students, campuses and supply", jobs: ["hosts", "listings", "students", "campuses"] },
   finance: { label: "Finance", detail: "Bookings and money", jobs: ["money"] },

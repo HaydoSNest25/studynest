@@ -342,6 +342,18 @@ export function offerExpiringEmail(to: string, name: string, title: string, url:
   return linkEmail(to, name, `Your offer for "${title}" expires soon`, `Your offer for "${title}" expires in less than 2 days. Read and sign it to keep the room.`, "Read the offer", url, reminderOutro);
 }
 
+export function bondLodgeEmail(to: string, name: string, title: string, amount: string, authority: string, by: string, url: string): Email {
+  return linkEmail(
+    to,
+    name,
+    `Lodge the ${amount} bond for "${title}"`,
+    `The student paid you a bond of ${amount}. The law says it must be lodged with ${authority}. Please lodge it by ${by}, then record the bond number on the booking so the student can see it.`,
+    "Record the bond number",
+    url,
+    "StudyNest never holds bonds. If you've already lodged it, just add the number.",
+  );
+}
+
 // ---- Error digest to the team (D-038). Messages are already scrubbed of personal details. ----
 export function errorDigestEmail(to: string, errors: { message: string; route: string; count: number }[], url: string): Email {
   const list = errors.slice(0, 20);

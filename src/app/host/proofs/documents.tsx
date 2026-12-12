@@ -23,7 +23,7 @@ export function ProofDocuments({
 }) {
   return (
     <section id="documents" aria-labelledby="documents-title" className="mt-8 scroll-mt-6">
-      <h2 id="documents-title" className="font-display text-xl font-bold">Documents that show you can host</h2>
+      <h2 id="documents-title" className="font-display text-xl font-bold">Documents That Show You Can Host</h2>
       <p className="mt-1 text-zinc-600">
         Our team looks at each document to confirm you can offer a room at this address. As soon as it&apos;s checked we{" "}
         <strong>delete the file</strong> and keep only a note of what it was, the outcome and the date. Only our team ever sees it.

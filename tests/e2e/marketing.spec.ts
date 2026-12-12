@@ -56,7 +56,7 @@ test("staff run an ad in a space they switch on, and add a partner to Student de
 
   // Make sure only this test's ad is live in the search space, then switch it on.
   await sql`update ad_campaigns set status = 'ended' where slot = 'search' and status = 'live' and advertiser <> ${advertiser}`;
-  await page.getByRole("button", { name: "Switch on Room search" }).click();
+  await page.getByRole("button", { name: "Switch On Room Search" }).click();
   await expect(page.getByRole("status")).toContainText("Ad space switched on");
 
   const ctx = await browser.newContext();
@@ -107,6 +107,8 @@ test("ads and partner pages are team-only", async ({ page }) => {
   const email = await signUpConfirmed(page, sql, "Sky Student");
   await signIn(page, email);
   await expect(page).not.toHaveURL(/sign-in/);
+  // Let the sign-in redirect finish, or it aborts the next page load.
+  await page.waitForLoadState("networkidle");
   await page.goto("/admin/marketing");
   await expect(page).toHaveURL(/\/account\?denied=1$/);
 });

@@ -66,7 +66,7 @@ export async function TravelPanel({
 
   return (
     <section id="travel" aria-labelledby="travel-title">
-      <h2 id="travel-title" className="mb-2 text-xl font-semibold">Getting there</h2>
+      <h2 id="travel-title" className="mb-2 text-xl font-semibold">Getting There</h2>
       <form method="get" action="#travel" className="mb-4 flex flex-wrap items-end gap-2">
         <label className="block">
           <span className="mb-1 block text-sm font-medium">Campus</span>

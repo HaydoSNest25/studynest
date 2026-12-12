@@ -1,3 +1,4 @@
+import { nccResultsWaiting } from "@/modules/background-checks/background-checks";
 import { Pagination } from "@/components/pagination";
 import { paginate, pageHref } from "@/lib/paginate";
 import Link from "next/link";
@@ -29,8 +30,22 @@ async function List({ searchParams }: Pick<PageProps<"/admin/hosts">, "searchPar
   const pg = paginate(await listHosts(getDb(), status, photo), q.page);
   const rows = pg.rows;
   const docsToCheck = await pendingProofHosts(getDb(), rows.map((r) => r.userId));
+  const policeReady = await nccResultsWaiting(getDb());
   return (
     <>
+      {policeReady.length > 0 && (
+        <section id="police-results" aria-labelledby="police-results-title" className="mb-6 rounded-2xl border border-amber-300 bg-surface p-5 shadow-sm">
+          <h2 id="police-results-title" className="mb-1 text-lg font-semibold">Police Check Results to Record</h2>
+          <p className="mb-2 text-sm text-zinc-600">National Crime Check has a result. Read it in NCC&apos;s dashboard, then record only the outcome and date on the host&apos;s page.</p>
+          <ul className="divide-y divide-zinc-200 text-sm">
+            {policeReady.map((c) => (
+              <li key={c.id} className="py-2">
+                <Link href={`/admin/hosts/${encodeURIComponent(c.hostId)}`} className="font-medium text-brand-700 underline"><span translate="no">{c.subjectName}</span>, NCC #{c.externalRef}</Link>
+              </li>
+            ))}
+          </ul>
+        </section>
+      )}
       <div className="mb-4 flex flex-wrap gap-2">
         <Tab href="/admin/hosts" active={!status && !photo}>All</Tab>
         {hostStatus.enumValues.map((s) => (

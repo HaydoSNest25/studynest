@@ -195,7 +195,7 @@ async function Content({ params, searchParams }: PageProps<"/host/listings/[id]"
 
       {featurePrice && live && (
         <section id="featured" className={`${box} scroll-mt-24 border-amber-200`} aria-labelledby="featured-title">
-          <h2 id="featured-title" className="mb-1 flex items-center gap-1.5 text-lg font-semibold"><Icon name="star" className="size-5 text-amber-700" />Feature this room</h2>
+          <h2 id="featured-title" className="mb-1 flex items-center gap-1.5 text-lg font-semibold"><Icon name="star" className="size-5 text-amber-700" />Feature This Room</h2>
           <p className="mb-4 text-sm text-zinc-600">
             Show this room first in student searches it already matches, labelled &ldquo;Featured · paid&rdquo; so students know it&apos;s
             a paid placement. It doesn&apos;t change how well it matches anyone. {aud(featurePrice)} a week, paid once by card.

@@ -57,7 +57,7 @@ describe("live chat extras (D-073)", () => {
     await touchPresence(db, conversationId, "staff", true, now);
     expect((await chatPresence(db, c, { id: "stu", staffView: false }, now)).typing).toBe(true);
     await sendMessage(db, staff, conversationId, "Let me check with the host.");
-    expect(await chatPresence(db, c, { id: "stu", staffView: false }, new Date(now.getTime() + 10_000))).toEqual({ typing: false, agent: "staff", agentLeft: false });
+    expect(await chatPresence(db, c, { id: "stu", staffView: false }, new Date(now.getTime() + 10_000))).toEqual({ typing: false, agent: "staff", agentId: "staff", agentPhoto: null, agentLeft: false });
     expect((await chatPresence(db, c, { id: "stu", staffView: false }, new Date(now.getTime() + LEFT_AFTER_MS + 1000))).agentLeft).toBe(true);
     await touchPresence(db, conversationId, "stu", true, now);
     expect((await chatPresence(db, c, { id: "staff", staffView: true }, now)).typing).toBe(true);

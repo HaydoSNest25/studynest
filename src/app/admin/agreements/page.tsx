@@ -10,6 +10,8 @@ import { BrandLoader } from "@/components/brand-loader";
 
 const day = (d: Date) => new Intl.DateTimeFormat("en-AU", { dateStyle: "medium", timeZone: "Australia/Sydney" }).format(d);
 
+const KIND_LABEL = { lodger: "Lodger agreement", tenancy: "Residential tenancy agreement (granny flats, self-contained)", occupancy: "Occupancy agreement (boarding houses, student residences)" } as const;
+
 export default function AgreementsAdminPage(props: PageProps<"/admin/agreements">) {
   return (
     <AdminPage title="Agreements">
@@ -29,7 +31,7 @@ async function Agreements({ searchParams }: PageProps<"/admin/agreements">) {
     <>
       <Notice searchParams={await searchParams} />
       <section className="mb-8 rounded-xl border border-zinc-200 bg-surface p-6">
-        <h2 className="mb-1 text-lg font-bold">Agreement wording</h2>
+        <h2 className="mb-1 text-lg font-bold">Agreement Wording</h2>
         <p className="mb-4 max-w-2xl text-sm text-zinc-600">
           The wording is kept in the code so every change is reviewed. Until a lawyer approves a version, every agreement made from it is marked DRAFT and is for testing only.
         </p>
@@ -37,7 +39,7 @@ async function Agreements({ searchParams }: PageProps<"/admin/agreements">) {
           {templates.map((t) => (
             <li key={t.id} className="rounded-lg border border-zinc-200 p-4 text-sm">
               <p className="flex flex-wrap items-center gap-2">
-                <strong>Lodger agreement, version {t.version}</strong>
+                <strong>{KIND_LABEL[t.kind]}, version {t.version}</strong>
                 {t.status === "lawyer_approved" ? <Badge tone="brand">Lawyer approved {t.approvedAt ? day(t.approvedAt) : ""}</Badge> : <Badge tone="amber">Draft, not legally reviewed</Badge>}
                 {t.active && <Badge>In use</Badge>}
               </p>
@@ -63,7 +65,7 @@ async function Agreements({ searchParams }: PageProps<"/admin/agreements">) {
       </section>
 
       <section className="rounded-xl border border-zinc-200 bg-surface p-6">
-        <h2 className="mb-4 text-lg font-bold">Recent offers and agreements</h2>
+        <h2 className="mb-4 text-lg font-bold">Recent Offers and Agreements</h2>
         {recent.length === 0 ? (
           <p className="text-zinc-600">None yet.</p>
         ) : (

@@ -64,13 +64,6 @@ const envSchema = z.object({
   // otherwise. Daily element cap keeps monthly use under the free 10,000.
   GOOGLE_ROUTES: z.enum(["on", "off"]).default("off"),
   GOOGLE_ROUTES_DAILY_CAP: z.coerce.number().int().min(0).max(320).default(300),
-  // Page translation through Google Cloud Translation (D-061, free tier approved by
-  // Hayden). Off unless "on". Uses GOOGLE_TRANSLATE_KEY, or the Maps server key if the
-  // Cloud Translation API is allowed on it. The monthly cap keeps use under Google's
-  // free 500,000 characters; once reached, pages stay in English until next month.
-  GOOGLE_TRANSLATE: z.enum(["on", "off"]).default("off"),
-  GOOGLE_TRANSLATE_KEY: z.string().trim().regex(/^AIza[\w-]{30,}$/, "must be a Google API key").optional(),
-  GOOGLE_TRANSLATE_MONTHLY_CAP: z.coerce.number().int().min(0).max(500_000).default(450_000),
   // Who issues receipts to hosts. The ABN is printed on every receipt once set;
   // spaces are fine ("12 345 678 901"). Both are public business details.
   BUSINESS_LEGAL_NAME: z.string().trim().min(2).max(120).default(COMPANY.legalName),
@@ -93,6 +86,16 @@ const envSchema = z.object({
     .trim()
     .regex(/^(\+[1-9]\d{6,14}|[A-Za-z0-9 ]{1,11})$/, "must be a +61 number or a sender name of up to 11 letters")
     .optional(),
+  // National Crime Check police checks (D-076, provider approved by Hayden 10 Dec 2026).
+  // The API key and secret from NCC's integration dashboard (use a TEST MODE key until
+  // launch), sent with HTTP Basic auth. NCC_WEBHOOK_TOKEN is a long random value we make
+  // up and enter in NCC's webhook "Authorization header" setting, so we know a webhook
+  // really came from NCC. All three or none: without them staff record checks by hand.
+  NCC_API_KEY: z.string().trim().min(8).optional(),
+  NCC_API_SECRET: z.string().trim().min(8).optional(),
+  NCC_WEBHOOK_TOKEN: z.string().trim().min(24, "must be at least 24 characters").optional(),
+  // The check type NCC's account manager set up for us (e.g. EMPLOYMENT or VOLUNTEER).
+  NCC_CHECK_TYPE: z.string().trim().regex(/^[A-Z_]{3,40}$/, "must be an NCC check type in capitals").default("EMPLOYMENT"),
   // Cloudflare Turnstile CAPTCHA (free) on sign-up, password reset and the contact form.
   // Both or neither. Without them those forms rely on rate limits and the hidden-field trap.
   // The site key is public (shown in the page); the secret key stays on the server.

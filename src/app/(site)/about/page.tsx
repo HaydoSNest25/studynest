@@ -7,17 +7,17 @@ import { PHOTOS } from "@/lib/photos";
 import { ACKNOWLEDGEMENT, COMPANY, formatAbn } from "@/lib/company";
 
 export const metadata: Metadata = {
-  title: "About StudyNest | Student accommodation in real homes",
+  title: "About StudyNest | Student Accommodation in Real Homes",
   description:
     "Why StudyNest exists: to help students, apprentices and trainees find a safe, affordable room near where they study, with hosts who want to welcome them.",
   alternates: { canonical: "/about" },
 };
 
 const VALUES = [
-  { icon: "shield", title: "Safety first", body: "Every host is identity-checked and police-checked before a room goes live. We would rather grow slowly than cut corners." },
-  { icon: "sparkle", title: "Honest and clear", body: "Prices include everything you pay. Paid placements are labelled as paid. If we don't know something yet, we say so." },
-  { icon: "users", title: "Good matches", body: "Homes work when people suit each other. We match on routines, study habits and how people like to live, not just price." },
-  { icon: "home", title: "Your home, your call", body: "Hosts decide who stays and run their own homes. Students and hosts agree the rules together, in writing, before anyone moves in." },
+  { icon: "shield", title: "Safety First", body: "Every host is identity-checked and police-checked before a room goes live. We would rather grow slowly than cut corners." },
+  { icon: "sparkle", title: "Honest and Clear", body: "Prices include everything you pay. Paid placements are labelled as paid. If we don't know something yet, we say so." },
+  { icon: "users", title: "Good Matches", body: "Homes work when people suit each other. We match on routines, study habits and how people like to live, not just price." },
+  { icon: "home", title: "Your Home, Your Call", body: "Hosts decide who stays and run their own homes. Students and hosts agree the rules together, in writing, before anyone moves in." },
 ] as const;
 
 export default function AboutPage() {
@@ -25,7 +25,7 @@ export default function AboutPage() {
     <>
       <PhotoHero photo={PHOTOS.friendsCafe}>
         <Eyebrow>About us</Eyebrow>
-        <Heading level={1}>Somewhere good to live shouldn&apos;t be the hard part of studying.</Heading>
+        <Heading level={1}>Somewhere Good to Live Shouldn&apos;t Be the Hard Part of Studying.</Heading>
         <Lead className="mt-6">
           Every year, students, apprentices and trainees move towns for study or a placement and struggle to find a room
           they can afford, near where they need to be, with people they feel safe around. Meanwhile, homes across Australia
@@ -50,7 +50,7 @@ export default function AboutPage() {
               </p>
               <p>
                 StudyNest is a marketplace, not a landlord or property manager. Hosts run their own homes and choose who
-                stays. We check hosts, help people find a good match, provide the agreement and take payments securely,
+                stays. We check hosts, help people find a good match, provide the agreement template and make sure rent reaches the host safely,
                 so both sides can get on with living.
               </p>
               <p>StudyNest is an Australian company, launching in 2027.</p>
@@ -61,7 +61,7 @@ export default function AboutPage() {
 
       <Section tone="tint">
         <Eyebrow>What we stand for</Eyebrow>
-        <Heading className="mb-10">Our values</Heading>
+        <Heading className="mb-10">Our Values</Heading>
         <ul className="grid gap-6 sm:grid-cols-2">
           {VALUES.map((v) => (
             <li key={v.title}>
@@ -78,7 +78,7 @@ export default function AboutPage() {
       <Section tone="brand">
         <div className="flex flex-col items-start gap-6 md:flex-row md:items-center md:justify-between">
           <div>
-            <Heading>Come and build it with us</Heading>
+            <Heading>Come and Build It with Us</Heading>
             <p className="mt-3 max-w-xl text-lg text-on-brand">
               Whether you need a room, have one to share, or want to work with us, we&apos;d love to hear from you.
             </p>

@@ -24,7 +24,8 @@ import { photoStore } from "@/modules/photos/store";
 import { deleteHostPhoto } from "./profile-photo/actions";
 import { HostPhotoUploader } from "./profile-photo/uploader";
 import { listBackgroundChecks, summariseChecks, type CheckSummary } from "@/modules/background-checks/background-checks";
-import { submitHostApplication } from "./actions";
+import { startPoliceCheckAction, submitHostApplication } from "./actions";
+import { nccFromEnv } from "@/modules/background-checks/server";
 import { LISTING_STATUS, SECTION_ICONS, SECTION_INFO, STATUS_INFO } from "./labels";
 import { addListing } from "./listings/actions";
 import { beginIdentityCheck, checkIdentityStatus } from "./identity/actions";
@@ -51,7 +52,7 @@ export default function HostHome(props: PageProps<"/host">) {
 function OverviewSkeleton() {
   return (
     <div aria-busy className="animate-pulse">
-      <h1 className="font-display text-3xl font-bold tracking-tight sm:text-4xl">Your hosting</h1>
+      <h1 className="font-display text-3xl font-bold tracking-tight sm:text-4xl">Your Hosting</h1>
       <div className="mt-8 h-28 rounded-2xl bg-zinc-200/60" />
       <div className="mt-6 h-48 rounded-2xl bg-zinc-200/60" />
       <span className="sr-only">Loading…</span>
@@ -73,6 +74,8 @@ async function Overview({ searchParams }: PageProps<"/host">) {
     listBackgroundChecks(db, me.id),
   ]);
   const police = summariseChecks(checks, state.host?.adultsInHome ?? null);
+  const nccOn = nccFromEnv() !== null;
+  const openNcc = checks.find((c) => c.provider === "national_crime_check" && (c.status === "requested" || c.status === "in_progress") && c.inviteUrl);
   const status = STATUS_INFO[state.status];
   const done = SECTIONS.filter((s) => state.sections[s]).length;
   // Organisations prove themselves with their ABN and documents, not a personal photo ID (D-067).
@@ -121,9 +124,16 @@ async function Overview({ searchParams }: PageProps<"/host">) {
         </div>
       )}
 
-      {(approved || state.status === "submitted") && <PoliceChecks s={police} />}
+      {(approved || state.status === "submitted") && <PoliceChecks s={police} online={nccOn} openUrl={openNcc?.inviteUrl ?? null} />}
 
       {approved && <ApprovedHost hostId={me.id} rows={rows} account={account} stripeOn={stripeOn} />}
+
+      {approved && organisation && (
+        <p className="mb-6 text-sm text-zinc-700">
+          Using your own resident terms? Add them in{" "}
+          <Link href="/host/agreement-terms" className="font-medium text-brand-700 underline">Agreement Terms</Link>, and your offers will use them.
+        </p>
+      )}
 
       <details open={!approved} className="group mb-6 rounded-2xl border border-zinc-200 bg-surface shadow-sm">
         <summary className="flex cursor-pointer list-none items-center justify-between gap-3 p-5 sm:p-6 [&::-webkit-details-marker]:hidden">
@@ -186,10 +196,10 @@ async function Overview({ searchParams }: PageProps<"/host">) {
   );
 }
 
-function PoliceChecks({ s }: { s: CheckSummary }) {
+function PoliceChecks({ s, online, openUrl }: { s: CheckSummary; online: boolean; openUrl: string | null }) {
   const day = (iso: string) => new Intl.DateTimeFormat("en-AU", { dateStyle: "long", timeZone: "UTC" }).format(new Date(`${iso}T00:00:00Z`));
   return (
-    <Panel className="mb-6" title="Police checks" icon="shield" id="police-checks">
+    <Panel className="mb-6" title="Police Checks" icon="shield" id="police-checks">
       {s.state === "clear" ? (
         <p className={`text-sm font-medium ${s.expiringSoon ? "text-amber-700" : "text-brand-700"}`}>
           {s.expiringSoon ? `Renew soon: valid until ${day(s.until)}` : `✓ Your police check is clear, valid until ${day(s.until)}`}
@@ -203,9 +213,21 @@ function PoliceChecks({ s }: { s: CheckSummary }) {
       )}
       <p className="mt-2 text-sm text-zinc-600">
         To keep students safe, you (the host) need a current National Police Check before a room goes live. Other people in
-        your home don&apos;t need one. Our team will contact you to arrange it. We record only the outcome and date, never a
-        copy of the certificate. Checks are renewed every 3 years.
+        your home don&apos;t need one. {online ? "It's done online with National Crime Check, an accredited provider, and takes about 10 minutes plus their ID check." : "Our team will contact you to arrange it."} We
+        record only the outcome and date, never a copy of the certificate. Checks are renewed every 3 years.
       </p>
+      {online && s.state !== "needs_review" && (s.state !== "clear" || s.expiringSoon) && (
+        openUrl ? (
+          <p className="mt-3 text-sm">
+            <a href={openUrl} className="font-semibold text-brand-700 underline" rel="noopener noreferrer">Continue My Police Check</a>
+            <span className="text-zinc-600"> · We&apos;ll update this page when National Crime Check has a result.</span>
+          </p>
+        ) : (
+          <form action={startPoliceCheckAction} className="mt-3">
+            <button type="submit" className="whitespace-nowrap rounded-full bg-brand-600 px-5 py-2.5 text-sm font-semibold text-white hover:bg-brand-hover">Start My Police Check</button>
+          </form>
+        )
+      )}
     </Panel>
   );
 }
@@ -217,7 +239,7 @@ function YourProfile(props: { hostId: string; firstName: string; host: HostRow; 
   const photo = hostPhotoState(host);
   const place = [host.suburb, host.town].filter(Boolean).join(", ");
   return (
-    <Panel className="mb-6" title="Your profile" icon="user" id="your-profile">
+    <Panel className="mb-6" title="Your Profile" icon="user" id="your-profile">
       <p className="mb-4 text-sm text-zinc-600">
         This is how students will see you once StudyNest opens in your town. A friendly, clear photo of your face helps
         students feel at ease. Your surname, phone and address are never shown.
@@ -326,7 +348,7 @@ function Rooms({ rows, max }: { rows: HostListing[]; max: number }) {
       <div className="mb-4 flex flex-wrap items-center justify-between gap-3">
         <h2 className="flex items-center gap-2.5 text-lg font-semibold">
           <span className="flex size-9 items-center justify-center rounded-xl bg-brand-50 text-brand-700"><Icon name="bed" /></span>
-          Your rooms
+          Your Rooms
         </h2>
         {used < max && (
           <form action={addListing}>
@@ -392,7 +414,7 @@ function Payouts({ account, managementFeeBps }: { account: PayoutAccount | null;
   const state = payoutState(account);
   const info = PAYOUT_INFO[state];
   return (
-    <Panel className="mb-6" title="Getting paid" icon="wallet" id="getting-paid">
+    <Panel className="mb-6" title="Getting Paid" icon="wallet" id="getting-paid">
       <p className={`mb-3 text-sm font-medium ${info.tone}`}>{info.label}</p>
       <p className="mb-3 text-sm text-zinc-600">
         Rent is paid into your own Stripe account and Stripe sends it to your bank. Stripe&apos;s card fee and our{" "}

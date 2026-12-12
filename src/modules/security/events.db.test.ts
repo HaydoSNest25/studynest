@@ -41,16 +41,16 @@ describe("security monitor", () => {
     for (let i = 0; i < 10; i++) await recordSecurityEvent(db, { type: "sign_in_failed", ip: "203.0.113.5", detail: { account: "same" } }, new Date(now.getTime() - i * 60_000));
     for (let i = 0; i < 6; i++) await recordSecurityEvent(db, { type: "sign_in_failed", ip: "198.51.100.7", detail: { account: `acct${i}` } }, new Date(now.getTime() - i * 60_000));
     const alerts = await securityAlerts(db, now);
-    expect(alerts.find((a) => a.ip === "203.0.113.5")?.title).toBe("Password guessing");
-    expect(alerts.find((a) => a.ip === "198.51.100.7")?.title).toMatch(/Many accounts/);
+    expect(alerts.find((a) => a.ip === "203.0.113.5")?.title).toBe("Password Guessing");
+    expect(alerts.find((a) => a.ip === "198.51.100.7")?.title).toMatch(/Many Accounts/);
     expect((await securityCounts(db, now)).sign_in_failed).toBe(16);
   });
   it("flags repeated wrong codes and staff trying locked areas", async () => {
     for (let i = 0; i < 5; i++) await recordSecurityEvent(db, { type: "code_failed", userId: "ann" }, now);
     for (let i = 0; i < 3; i++) await recordSecurityEvent(db, { type: "permission_denied", userId: "sam", path: "money" }, now);
     const titles = (await securityAlerts(db, now)).map((a) => a.title);
-    expect(titles).toContain("Repeated wrong sign-in codes");
-    expect(titles).toContain("Staff member trying locked areas");
+    expect(titles).toContain("Repeated Wrong Sign-In Codes");
+    expect(titles).toContain("Staff Member Trying Locked Areas");
   });
   it("blocks and unblocks addresses, with expiry, audited", async () => {
     await expect(blockIp(db, "boss", "not an ip!", "x", 1, now)).rejects.toThrow(/internet address/);

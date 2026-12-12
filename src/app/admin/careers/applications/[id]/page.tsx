@@ -13,7 +13,7 @@ const input = "block w-full rounded-md border border-zinc-300 bg-surface px-3 py
 
 export default function ApplicationPage(props: PageProps<"/admin/careers/applications/[id]">) {
   return (
-    <AdminPage title="Job application">
+    <AdminPage title="Job Application">
       <Suspense fallback={<BrandLoader />}>
         <Detail {...props} />
       </Suspense>
@@ -56,7 +56,7 @@ async function Detail({ params, searchParams }: PageProps<"/admin/careers/applic
             </div>
             {a.lastReplyAt && <div><dt className="text-sm text-zinc-500">Last reply</dt><dd>{sydney(a.lastReplyAt)}</dd></div>}
           </dl>
-          <h2 className="mb-2 text-sm font-semibold text-zinc-700">Why they&apos;re interested</h2>
+          <h2 className="mb-2 text-sm font-semibold text-zinc-700">Why They&apos;re Interested</h2>
           <p className="whitespace-pre-wrap rounded-lg bg-zinc-50 p-4 leading-relaxed">{a.note}</p>
         </section>
 

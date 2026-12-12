@@ -7,7 +7,7 @@ import { PartnerForm } from "../../forms";
 
 export default function NewPartnerPage({ searchParams }: PageProps<"/admin/marketing/partners/new">) {
   return (
-    <AdminPage title="New partner" actions={<Link href="/admin/marketing" className="text-sm text-brand-700 underline">Back to ads and partners</Link>}>
+    <AdminPage title="New Partner" actions={<Link href="/admin/marketing" className="text-sm text-brand-700 underline">Back to ads and partners</Link>}>
       <Suspense fallback={<BrandLoader />}>
         <Body searchParams={searchParams} />
       </Suspense>

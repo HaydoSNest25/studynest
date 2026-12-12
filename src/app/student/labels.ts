@@ -5,27 +5,27 @@ export const STUDENT_SECTION_ICONS: Record<StudentSection, IconName> = { about: 
 
 export const STUDENT_SECTION_INFO: Record<StudentSection, { title: string; summary: string; why: string }> = {
   about: {
-    title: "About you",
+    title: "About You",
     summary: "Your name, phone and a short hello to hosts.",
     why: "Hosts are choosing who shares their home. A friendly, honest introduction helps them say yes. Your phone number is only for our team and, once a stay is agreed, your host.",
   },
   study: {
-    title: "Your study",
+    title: "Your Study",
     summary: "Where and what you're studying, and when.",
     why: "We use your campus to show travel distance from each room, and your dates to match rooms that fit.",
   },
   needs: {
-    title: "What you're looking for",
+    title: "What You're Looking For",
     summary: "Town, budget, move-in date and must-haves.",
     why: "These drive your matches, so you see rooms that fit first. You can change them any time.",
   },
   living: {
-    title: "How you live",
+    title: "How You Live",
     summary: "Smoking, pets, your routine and the kind of home you like.",
     why: "Sharing a home goes best when habits fit. Hosts see these answers on your application, so be honest.",
   },
   emergency: {
-    title: "Emergency contact",
+    title: "Emergency Contact",
     summary: "Someone we can call if something goes wrong.",
     why: "Only our team sees this, and only uses it in an emergency.",
   },

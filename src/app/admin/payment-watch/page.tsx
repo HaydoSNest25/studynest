@@ -16,7 +16,7 @@ export default function PaymentWatchPage(props: PageProps<"/admin/payment-watch"
   return (
     <>
       <PageHeader
-        title="Payment watch"
+        title="Payment Watch"
         intro={`Signs that rent may be going around StudyNest, or isn't being paid: rent more than ${LATE_DAYS} days late, bank or Centrepay payments not confirmed by the host after ${UNCONFIRMED_DAYS} days, unpaid fee invoices, bookings cancelled after signing, and bookings moved off card. Nothing happens to anyone automatically: look into each one and talk to the people involved.`}
       />
       <Suspense fallback={<BrandLoader />}>

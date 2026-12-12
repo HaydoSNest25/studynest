@@ -9,7 +9,7 @@ import { BrandLoader } from "@/components/brand-loader";
 
 export default function ReportsPage(props: PageProps<"/admin/messages/reports">) {
   return (
-    <AdminPage title="Reported messages" actions={<Link href="/admin/messages" className="text-sm text-brand-700 underline">All messages</Link>}>
+    <AdminPage title="Reported Messages" actions={<Link href="/admin/messages" className="text-sm text-brand-700 underline">All messages</Link>}>
       <Suspense fallback={<BrandLoader />}>
         <Reports {...props} />
       </Suspense>

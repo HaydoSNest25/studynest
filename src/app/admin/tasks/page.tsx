@@ -49,7 +49,7 @@ async function Tasks({ searchParams }: PageProps<"/admin/tasks">) {
           )}
           {done.length > 0 && (
             <>
-              <h2 className="mt-8 mb-3 text-lg font-semibold">Done in the last 30 days ({done.length})</h2>
+              <h2 className="mt-8 mb-3 text-lg font-semibold">Done in the Last 30 Days ({done.length})</h2>
               <ul className="space-y-3">
                 {done.map((t) => <TaskRow key={t.id} t={t} me={me.id} admin={admin} people={people} back="/admin/tasks" />)}
               </ul>
@@ -57,7 +57,7 @@ async function Tasks({ searchParams }: PageProps<"/admin/tasks">) {
           )}
         </section>
         <section id="tasks" aria-labelledby="new-heading" className="h-fit rounded-xl border border-zinc-200 bg-surface p-5">
-          <h2 id="new-heading" className="mb-1 text-lg font-semibold">New task</h2>
+          <h2 id="new-heading" className="mb-1 text-lg font-semibold">New Task</h2>
           <p className="mb-4 text-sm text-zinc-600">For anything not tied to one record. To assign an enquiry, host, room, student, conversation or job application, use the Tasks box on its page.</p>
           <NewTaskForm kind="manual" people={people} back="/admin/tasks" me={me.id} />
         </section>

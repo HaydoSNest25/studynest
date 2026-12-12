@@ -22,5 +22,5 @@ async function List() {
   const me = await requireUser({ roles: ["host"] });
   await finishStays(getDb());
   const rows = await listBookingsForHost(getDb(), me.id);
-  return <BookingList rows={rows} show="student" empty={{ title: "No bookings yet", body: "When a student signs your offer, their booking appears here." }} />;
+  return <BookingList rows={rows} show="student" empty={{ title: "No Bookings Yet", body: "When a student signs your offer, their booking appears here." }} />;
 }

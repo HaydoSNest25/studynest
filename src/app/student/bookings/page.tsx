@@ -10,7 +10,7 @@ import { BrandLoader } from "@/components/brand-loader";
 export default function StudentBookingsPage() {
   return (
     <>
-      <PageHeader title="Your bookings" intro="Rooms you've signed for, and their rent payments." />
+      <PageHeader title="Your Bookings" intro="Rooms you've signed for, and their rent payments." />
       <Suspense fallback={<BrandLoader />}>
         <List />
       </Suspense>
@@ -22,5 +22,5 @@ async function List() {
   const me = await requireUser({ roles: ["student"] });
   await finishStays(getDb());
   const rows = await listBookingsForStudent(getDb(), me.id);
-  return <BookingList rows={rows} show="room" empty={{ title: "No bookings yet", body: "When you sign an agreement for a room, your booking and rent payments appear here." }} />;
+  return <BookingList rows={rows} show="room" empty={{ title: "No Bookings Yet", body: "When you sign an agreement for a room, your booking and rent payments appear here." }} />;
 }

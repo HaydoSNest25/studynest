@@ -21,14 +21,14 @@ export default function CareersPage() {
     <>
       <PhotoHero photo={PHOTOS.lectureBreak} accent="amber">
         <Eyebrow>Careers</Eyebrow>
-        <Heading level={1}>Help students find somewhere good to live.</Heading>
+        <Heading level={1}>Help Students Find Somewhere Good to Live.</Heading>
         <Lead className="mt-6">
           We&apos;re a small Australian team building a fairer way for students, apprentices and trainees to find a room, and for
           hosts to share one. If that sounds like work you&apos;d enjoy, we&apos;d love to hear from you.
         </Lead>
       </PhotoHero>
       <Section>
-        <Heading className="mb-6">Open roles</Heading>
+        <Heading className="mb-6">Open Roles</Heading>
         <Suspense fallback={<p className="text-zinc-600">Loading roles…</p>}>
           <Jobs />
         </Suspense>

@@ -103,8 +103,9 @@ async function Detail({ params, searchParams }: PageProps<"/admin/listings/[id]"
         </dl>
         {l.accommodationType && l.accommodationType !== "room_in_home" && (
           <p className="mt-4 rounded-md bg-amber-50 p-3 text-sm text-amber-900">
-            Granny flat or self-contained: likely a full tenancy under the Residential Tenancies Act (bond, standard lease,
-            fee-free way to pay rent). Check before approving.
+            {l.accommodationType === "granny_flat" || l.accommodationType === "self_contained"
+              ? "Granny flat or self-contained: offers use the residential tenancy agreement for the state, with any bond lodged with the state's bond authority and rent paid weekly (D-075). Check it really is separate from the host's home."
+              : "Boarding house or student residence: offers use the occupancy agreement, with the organisation's own terms if it added them (D-075). Check its registration before approving."}
           </p>
         )}
         {l.reviewNote && <p className="mt-4 text-sm text-zinc-600">Last note to host: {l.reviewNote}</p>}
@@ -112,7 +113,7 @@ async function Detail({ params, searchParams }: PageProps<"/admin/listings/[id]"
 
       {mapsKey && (
         <div className={box}>
-          <h2 className="mb-1 font-semibold">On the map</h2>
+          <h2 className="mb-1 font-semibold">On the Map</h2>
           {l.latitude != null && l.longitude != null ? (
             <>
               <p className="mb-3 text-sm text-zinc-600">
@@ -134,7 +135,7 @@ async function Detail({ params, searchParams }: PageProps<"/admin/listings/[id]"
 
       {l.spotCheckPending && l.status === "approved" && !isOwn && (
         <section className={`${box} border-amber-300`} aria-labelledby="spot">
-          <h2 id="spot" className="mb-1 font-semibold">Spot check</h2>
+          <h2 id="spot" className="mb-1 font-semibold">Spot Check</h2>
           <p className="mb-4 text-sm text-zinc-600">
             This room passed every automatic check and went live{l.autoApprovedAt ? ` on ${sydney(l.autoApprovedAt)}` : ""}. It was picked for a spot check.
             Look over the photos and text above. Photos aren&apos;t checked automatically.
@@ -155,7 +156,7 @@ async function Detail({ params, searchParams }: PageProps<"/admin/listings/[id]"
 
       {auto && !auto.passed && (
         <section className={box} aria-labelledby="why-manual">
-          <h2 id="why-manual" className="mb-1 font-semibold">Why this needs a person</h2>
+          <h2 id="why-manual" className="mb-1 font-semibold">Why This Needs a Person</h2>
           <p className="mb-2 text-sm text-zinc-600">Rooms go live by themselves only when every check passes. This one didn&apos;t, because:</p>
           <ul className="list-disc space-y-1 pl-5 text-sm">
             {auto.reasons.map((r) => <li key={r}>{r}</li>)}

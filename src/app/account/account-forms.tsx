@@ -130,7 +130,7 @@ export function BillingForm({ legalName, address, abnText }: { legalName: string
   const [state, action, pending] = useActionState(saveBillingAction, null);
   const summary = [legalName, abnText && `ABN ${abnText}`].filter(Boolean).join(" · ") || "Not set. Receipts show your account name.";
   return (
-    <Section title="Invoice details" summary={summary} open={Boolean(state)}>
+    <Section title="Invoice Details" summary={summary} open={Boolean(state)}>
       <form action={action} key={state?.attempt}>
         <Outcome state={state} />
         <p className="mb-3 text-sm text-zinc-600">Optional. Add these if you host as a business or an organisation, or your accountant needs them. They print on every new receipt and invoice.</p>

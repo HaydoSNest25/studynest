@@ -1,7 +1,7 @@
 import type { Metadata } from "next";
 import { AppShell } from "@/components/app/app-shell";
 
-export const metadata: Metadata = { title: "Your student profile · StudyNest", robots: { index: false, follow: false } };
+export const metadata: Metadata = { title: "Your Student Profile · StudyNest", robots: { index: false, follow: false } };
 
 // Frame only. Every page and action checks the student role itself.
 export default function StudentLayout({ children }: LayoutProps<"/student">) {

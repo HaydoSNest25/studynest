@@ -23,7 +23,7 @@ import { pinsFor } from "@/modules/maps/maps";
 import { mapsBrowserKey } from "@/modules/maps/server";
 
 export const metadata: Metadata = {
-  title: "Find a room · StudyNest",
+  title: "Find a Room · StudyNest",
   description: "Rooms in checked, welcoming homes near campuses and hospitals across Australia.",
 };
 
@@ -36,7 +36,7 @@ export default function RoomsPage(props: PageProps<"/rooms">) {
     <>
       <section className="border-b border-zinc-200 bg-gradient-to-b from-brand-50 to-surface">
         <Container className="pb-6 pt-10">
-          <h1 className="font-display text-3xl font-bold tracking-tight sm:text-4xl">Find a room</h1>
+          <h1 className="font-display text-3xl font-bold tracking-tight sm:text-4xl">Find a Room</h1>
           <p className="mt-2 max-w-2xl text-zinc-600">
             Rooms in homes our team has checked, and a police check for every host. Exact addresses are shared once a stay is agreed.
           </p>
@@ -297,7 +297,7 @@ async function Results({ searchParams }: PageProps<"/rooms">) {
         {found.featured.length > 0 && (
           <section aria-labelledby="featured-title" className="mt-6 rounded-3xl border border-amber-200 bg-amber-50/60 p-4 sm:p-5">
             <div className="mb-4 flex flex-wrap items-baseline justify-between gap-2">
-              <h3 id="featured-title" className="flex items-center gap-1.5 font-bold text-amber-950"><Icon name="star" className="size-5" />Featured rooms</h3>
+              <h3 id="featured-title" className="flex items-center gap-1.5 font-bold text-amber-950"><Icon name="star" className="size-5" />Featured Rooms</h3>
               <p className="text-sm text-amber-950">Hosts pay to show these first. They match your search, but being featured isn&apos;t a recommendation from StudyNest.</p>
             </div>
             <ul className="grid gap-5 sm:grid-cols-2 xl:grid-cols-3">

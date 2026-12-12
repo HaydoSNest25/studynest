@@ -45,7 +45,7 @@ export function PhotoId({
 }) {
   const info = idInfo(nameField)[state];
   return (
-    <Panel className="mb-6" title="Verify your photo ID" icon="id" id="photo-id">
+    <Panel className="mb-6" title="Verify Your Photo ID" icon="id" id="photo-id">
       <p className={`mb-2 text-sm font-medium ${info.tone}`}>{info.label}</p>
       <p className="mb-3 text-sm text-zinc-600">{info.message}</p>
       {state !== "passed" && state !== "needs_staff" && (

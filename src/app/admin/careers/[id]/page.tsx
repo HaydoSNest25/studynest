@@ -64,7 +64,7 @@ async function Detail({ params, searchParams }: PageProps<"/admin/careers/[id]">
         </ul>
       )}
 
-      <h2 className="mb-3 text-lg font-semibold">Edit job</h2>
+      <h2 className="mb-3 text-lg font-semibold">Edit Job</h2>
       <JobForm job={job} action={updateJobAction} submit="Save changes" />
 
       <form action={deleteJobAction} className="mt-8 max-w-3xl rounded-xl border border-red-200 p-4">

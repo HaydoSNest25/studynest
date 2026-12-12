@@ -41,9 +41,10 @@ beforeAll(async () => {
 afterAll(async () => close());
 
 describe("making an offer", () => {
-  it("only for rooms in the home, with the host's real name", async () => {
-    await expect(offer(await application(flat))).rejects.toThrow(/standard residential tenancy agreement/);
+  it("checks the host's real name, the dates and payouts", async () => {
+    await expect(offer(await application(flat))).rejects.toThrow(/information for new tenants/);
     const a = await application(room);
+    await expect(offer(a, { bondDollars: 100 })).rejects.toThrow(/don't take a bond/);
     await expect(offer(a, { typedName: "Someone Else" })).rejects.toThrow(/Harper Host/);
     await expect(offer(a, { startsOn: "2027-01-01" })).rejects.toThrow(/from today/);
     await expect(offer(a, { weeks: 13 })).rejects.toThrow(/short-term rental registration number/);

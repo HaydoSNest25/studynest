@@ -61,7 +61,7 @@ async function Monitor({ searchParams }: PageProps<"/admin/security">) {
     <div className="space-y-8">
       <Notice searchParams={params} />
       <section aria-labelledby="alerts-title">
-        <h2 id="alerts-title" className="mb-3 font-semibold">Needs a look</h2>
+        <h2 id="alerts-title" className="mb-3 font-semibold">Needs a Look</h2>
         {alerts.length === 0 ? (
           <p className="flex items-center gap-2 rounded-xl border border-green-200 bg-green-50 px-4 py-3 text-sm text-green-900"><Icon name="check" className="size-4" />Nothing unusual right now.</p>
         ) : (
@@ -81,7 +81,7 @@ async function Monitor({ searchParams }: PageProps<"/admin/security">) {
       </section>
 
       <section aria-labelledby="day-title">
-        <h2 id="day-title" className="mb-3 font-semibold">Last 24 hours</h2>
+        <h2 id="day-title" className="mb-3 font-semibold">Last 24 Hours</h2>
         <dl className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
           {tiles.map(({ t, icon }) => (
             <a key={t} href={`/admin/security?type=${t}#events`} className="rounded-2xl border border-zinc-200 bg-surface p-4 shadow-sm hover:border-brand-300">
@@ -94,7 +94,7 @@ async function Monitor({ searchParams }: PageProps<"/admin/security">) {
 
       <div className="grid gap-6 lg:grid-cols-2">
         <section aria-labelledby="top-title" className="rounded-2xl border border-zinc-200 bg-surface p-5 shadow-sm">
-          <h2 id="top-title" className="mb-3 font-semibold">Busiest addresses today</h2>
+          <h2 id="top-title" className="mb-3 font-semibold">Busiest Addresses Today</h2>
           {top.length === 0 ? <p className="text-sm text-zinc-600">None.</p> : (
             <ul className="space-y-2 text-sm">
               {top.map((r) => (
@@ -107,7 +107,7 @@ async function Monitor({ searchParams }: PageProps<"/admin/security">) {
           )}
         </section>
         <section aria-labelledby="block-title" className="rounded-2xl border border-zinc-200 bg-surface p-5 shadow-sm">
-          <h2 id="block-title" className="mb-1 font-semibold">Block an address</h2>
+          <h2 id="block-title" className="mb-1 font-semibold">Block an Address</h2>
           <p className="mb-3 text-sm text-zinc-600">Stops sign-ins and sign-ups from that internet address. Use it for clear attacks: shared networks (unis, cafes) can affect many people.</p>
           <form action={blockIpAction} className="grid gap-2 sm:grid-cols-2">
             <label className="text-sm"><span className="mb-1 block font-medium">Address</span><input name="ip" required maxLength={64} className={`${field} w-full font-mono`} autoComplete="off" /></label>
@@ -133,7 +133,7 @@ async function Monitor({ searchParams }: PageProps<"/admin/security">) {
       </div>
 
       <section aria-labelledby="export-title" className="mb-6 rounded-2xl border border-zinc-200 bg-surface p-5 shadow-sm">
-        <h2 id="export-title" className="mb-1 font-semibold">De-identified export</h2>
+        <h2 id="export-title" className="mb-1 font-semibold">De-Identified Export</h2>
         <p className="mb-3 max-w-3xl text-sm text-zinc-600">
           A spreadsheet you can share with an outside IT or security adviser. Addresses and accounts are replaced with
           codes that are new every download, so they can&apos;t be traced back to anyone. Times are rounded to the hour and

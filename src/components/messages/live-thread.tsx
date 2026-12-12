@@ -7,7 +7,7 @@
 // answering has left, and "(1) New message" in the tab title while it's in the background.
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 
-export type ChatPresence = { typing: boolean; agent: string | null; agentLeft: boolean };
+export type ChatPresence = { typing: boolean; agent: string | null; agentId?: string | null; agentPhoto?: string | null; agentLeft: boolean };
 
 /** Tells the other side "typing…" at most every few seconds while someone types. */
 export function useTypingPing(conversationId: number | null | undefined) {
@@ -103,7 +103,7 @@ export function LiveThread({
       if (!res.ok) return;
       const data = (await res.json()) as { messages: ChatMessage[]; theirRead: number } & Partial<ChatPresence>;
       setTheirRead(data.theirRead);
-      const p = { typing: !!data.typing, agent: data.agent ?? null, agentLeft: !!data.agentLeft };
+      const p = { typing: !!data.typing, agent: data.agent ?? null, agentId: data.agentId ?? null, agentPhoto: data.agentPhoto ?? null, agentLeft: !!data.agentLeft };
       setPresence(p);
       onPresence?.(p);
       if (p.typing) lastActivity.current = Date.now();
@@ -212,8 +212,12 @@ export function LiveThread({
               )}
               <div className={`flex flex-col ${mine ? "items-end" : "items-start"}`}>
                 {!sameRun && (
-                  <p className="mb-1 px-1 text-xs font-medium text-zinc-600">
-                    {mine ? "You" : <span translate="no">{who}</span>} · <time dateTime={m.createdAt}>{time(m.createdAt)}</time>
+                  <p className="mb-1 flex items-center gap-1.5 px-1 text-xs font-medium text-zinc-600">
+                    {!mine && m.fromStaff && presence.agentPhoto && m.senderId === presence.agentId && (
+                      // eslint-disable-next-line @next/next/no-img-element
+                      <img src={presence.agentPhoto} alt="" className="size-6 rounded-full object-cover" />
+                    )}
+                    <span>{mine ? "You" : <span translate="no">{who}</span>} · <time dateTime={m.createdAt}>{time(m.createdAt)}</time></span>
                   </p>
                 )}
                 <div

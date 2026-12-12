@@ -9,7 +9,7 @@ import { formatAud } from "@/lib/money";
 import { bookingRef, getBookingByToken } from "@/modules/bookings/bookings";
 import { sydneyToday } from "@/modules/ledger/ledger";
 
-export const metadata: Metadata = { title: "Pay rent · StudyNest", robots: { index: false, follow: false }, referrer: "no-referrer" };
+export const metadata: Metadata = { title: "Pay Rent · StudyNest", robots: { index: false, follow: false }, referrer: "no-referrer" };
 
 // A pay link for someone paying on a student's behalf (for example a university for a
 // placement). It shows only the amounts, dates, room headline and town.
@@ -35,7 +35,7 @@ async function PayView({ params, searchParams }: PageProps<"/pay/[token]">) {
   const open = b.status === "awaiting_payment" || b.status === "confirmed";
   return (
     <>
-      <h1 className="font-display text-3xl font-bold tracking-tight">Pay rent for a student stay</h1>
+      <h1 className="font-display text-3xl font-bold tracking-tight">Pay Rent for a Student Stay</h1>
       <p className="mt-2 text-zinc-700">
         {data.title}, {data.town} · Booking {bookingRef(b.id)}
         {b.payerName ? ` · Paid by ${b.payerName}` : ""}

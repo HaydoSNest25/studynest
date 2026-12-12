@@ -8,7 +8,7 @@ import { JobForm } from "../job-form";
 
 export default function NewJobPage({ searchParams }: PageProps<"/admin/careers/new">) {
   return (
-    <AdminPage title="New job" actions={<Link href="/admin/careers" className="text-sm text-brand-700 underline">Back to careers</Link>}>
+    <AdminPage title="New Job" actions={<Link href="/admin/careers" className="text-sm text-brand-700 underline">Back to careers</Link>}>
       <Suspense fallback={<BrandLoader />}>
         <Body searchParams={searchParams} />
       </Suspense>
