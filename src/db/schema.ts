@@ -419,6 +419,14 @@ export const platformSettingKey = pgEnum("platform_setting_key", [
   // Auto-approval of rooms (D-028): 1 = on, 0 = off; spot checks as a percentage of automatic approvals.
   "auto_approve_rooms",
   "auto_approve_spot_check_percent",
+  // Student places per private host outside NSW (D-071). NSW uses max_student_rooms_per_host.
+  "max_student_rooms_vic",
+  "max_student_rooms_qld",
+  "max_student_rooms_sa",
+  "max_student_rooms_wa",
+  "max_student_rooms_tas",
+  "max_student_rooms_act",
+  "max_student_rooms_nt",
 ]);
 
 // Versioned operating rules that aren't money, e.g. the most student rooms one host

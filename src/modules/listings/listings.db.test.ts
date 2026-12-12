@@ -220,8 +220,14 @@ describe("host listings", () => {
   });
 
   it("lets an admin change the room limit, effective now", async () => {
-    await changeRoomLimit(db, { value: 3, reason: "Testing a lower limit", actorId: "staff1" }, new Date(Date.now() - 1000));
+    await changeRoomLimit(db, { state: "NSW", value: 3, reason: "Testing a lower limit", actorId: "staff1" }, new Date(Date.now() - 1000));
     expect(await getPlatformSetting(db, "max_student_rooms_per_host")).toBe(3);
+  });
+
+  it("keeps a separate room limit for each state", async () => {
+    await changeRoomLimit(db, { state: "VIC", value: 2, reason: "Testing VIC limit", actorId: "staff1" }, new Date(Date.now() - 1000));
+    expect(await getPlatformSetting(db, "max_student_rooms_vic")).toBe(2);
+    expect(await getPlatformSetting(db, "max_student_rooms_per_host")).not.toBe(2);
   });
 
   it("keeps settings history append-only", async () => {

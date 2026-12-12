@@ -1,11 +1,13 @@
 // access: signed-in students and hosts only (checked below); anyone else learns only
 // whether the team is online. Loads the live chat for the "Message us" button (D-069).
+import { connection } from "next/server";
 import { getDb } from "@/db";
 import { getCurrentUser } from "@/modules/auth/server";
 import { currentChat, teamOnline } from "@/modules/messaging/live-chat";
 import { toChat } from "@/components/messages/thread";
 
 export async function GET() {
+  await connection();
   const db = getDb();
   const [user, online] = await Promise.all([getCurrentUser().catch(() => null), teamOnline(db)]);
   const member = user && (user.roles.includes("student") || user.roles.includes("host")) ? user : null;

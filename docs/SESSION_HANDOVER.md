@@ -1,6 +1,7 @@
 # Session handover
 
 ## Latest: 12 Dec 2026 late morning (launch gaps, Hayden's 11:16am list)
+- D-071 per-state room caps (NSW 4, VIC 3, SA 1, others 4) in Fees and rates; migration 0046 rebuilds the setting-key enum.
 - D-065 uptime workflow (.github/workflows/uptime.yml). Hayden: add repository variable UPTIME_URL.
 - D-066 own analytics (page_views, /api/a beacon, Admin > Analytics, needs Marketing job).
 - D-067 host identity: people need Stripe Identity; organisations give ABN + 3 document types.

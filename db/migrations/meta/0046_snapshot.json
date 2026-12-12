@@ -1,5 +1,5 @@
 {
-  "id": "eb0232c8-9a5b-4f3c-8ac3-579d07b49f8d",
+  "id": "60d02da0-3b55-4ebd-8511-964eedb0115d",
   "prevId": "92dde3de-5fde-4621-bae8-0aaf46cf02d0",
   "version": "7",
   "dialect": "postgresql",
@@ -10264,7 +10264,14 @@
         "gst_registered",
         "affordability_max_rent_percent",
         "auto_approve_rooms",
-        "auto_approve_spot_check_percent"
+        "auto_approve_spot_check_percent",
+        "max_student_rooms_vic",
+        "max_student_rooms_qld",
+        "max_student_rooms_sa",
+        "max_student_rooms_wa",
+        "max_student_rooms_tas",
+        "max_student_rooms_act",
+        "max_student_rooms_nt"
       ]
     },
     "public.price_setting_key": {

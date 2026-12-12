@@ -2,6 +2,13 @@
 
 Newest first. Each entry: date, decision, who approved, why, cost.
 
+## D-071 · 12 Dec 2026 · Room cap per state for private hosts (Hayden, card)
+Each state has its own "max student rooms per host" setting, picked by the host's postcode: NSW 4 (boarding house
+threshold), VIC 3 (rooming house at 4 residents), SA 1 (2+ rooms can be a supported residential facility), others 4.
+All editable in Fees and rates with a reason, versioned like every other setting. Staff can still set a
+host's own limit (organisations, after checking their registration).
+Source: other-states research doc (not legal advice; lawyer to confirm).
+
 ## D-070 · 12 Dec 2026 · Card or direct debit only when StudyNest has to bill the host (Hayden, changes D-064)
 Hosts paid through the Stripe flow never need a payment method on file: our fee comes out of the rent on the way.
 A card or BECS direct debit is required only (a) before a host can offer bank transfer or Centrepay (we then invoice
